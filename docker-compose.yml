@@ -1,0 +1,76 @@
+version: "3.9"
+
+services:
+  auth-postgres:
+    image: postgres:16-alpine
+    container_name: joinreal-auth-postgres
+    environment:
+      POSTGRES_DB: auth_db
+      POSTGRES_USER: auth_user
+      POSTGRES_PASSWORD: auth_password
+    ports:
+      - "5433:5432"
+    volumes:
+      - auth_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U auth_user -d auth_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  user-postgres:
+    image: postgres:16-alpine
+    container_name: joinreal-user-postgres
+    environment:
+      POSTGRES_DB: user_db
+      POSTGRES_USER: user_service_user
+      POSTGRES_PASSWORD: user_service_password
+    ports:
+      - "5434:5432"
+    volumes:
+      - user_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U user_service_user -d user_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  event-postgres:
+    image: postgres:16-alpine
+    container_name: joinreal-event-postgres
+    environment:
+      POSTGRES_DB: event_db
+      POSTGRES_USER: event_service_user
+      POSTGRES_PASSWORD: event_service_password
+    ports:
+      - "5435:5432"
+    volumes:
+      - event_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U event_service_user -d event_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  notification-postgres:
+    image: postgres:16-alpine
+    container_name: joinreal-notification-postgres
+    environment:
+      POSTGRES_DB: notification_db
+      POSTGRES_USER: notification_service_user
+      POSTGRES_PASSWORD: notification_service_password
+    ports:
+      - "5436:5432"
+    volumes:
+      - notification_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U notification_service_user -d notification_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  auth_postgres_data:
+  user_postgres_data:
+  event_postgres_data:
+  notification_postgres_data:
