@@ -1,0 +1,44 @@
+databaseChangeLog:
+  - changeSet:
+      id: 001-create-users
+      author: codex
+      changes:
+        - createTable:
+            tableName: users
+            columns:
+              - column:
+                  name: id
+                  type: BIGINT
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: nickname
+                  type: VARCHAR(100)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: access_status
+                  type: VARCHAR(20)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: city
+                  type: VARCHAR(150)
+              - column:
+                  name: birth_date
+                  type: DATE
+              - column:
+                  name: phone_number
+                  type: VARCHAR(30)
+              - column:
+                  name: about_me
+                  type: CLOB
+              - column:
+                  name: contact_details
+                  type: CLOB
+        - addCheckConstraint:
+            tableName: users
+            constraintName: chk_users_access_status
+            checkConstraint: access_status IN ('UNBLOCKED', 'BLOCKED')
