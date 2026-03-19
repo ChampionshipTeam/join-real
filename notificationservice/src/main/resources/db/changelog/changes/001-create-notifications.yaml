@@ -8,7 +8,7 @@ databaseChangeLog:
             columns:
               - column:
                   name: id
-                  type: BIGINT
+                  type: bigint
                   autoIncrement: true
                   constraints:
                     primaryKey: true
@@ -16,6 +16,11 @@ databaseChangeLog:
               - column:
                   name: message
                   type: varchar(300)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: user_id
+                  type: bigint
                   constraints:
                     nullable: false
               - column:
