@@ -28,3 +28,9 @@ databaseChangeLog:
                   type: boolean
                   constraints:
                     nullable: false
+              - column:
+                  name: created_at
+                  type: timestamp
+                  defaultValue: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
