@@ -26,11 +26,12 @@ databaseChangeLog:
               - column:
                   name: is_read
                   type: boolean
+                  defaultValue: "false"
                   constraints:
                     nullable: false
               - column:
                   name: created_at
-                  type: timestamp
-                  defaultValue: CURRENT_TIMESTAMP
+                  type: timestamptz
+                  defaultValueComputed: CURRENT_TIMESTAMP
                   constraints:
                     nullable: false
