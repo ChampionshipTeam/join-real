@@ -4,7 +4,7 @@ databaseChangeLog:
       author: codex
       changes:
         - createTable:
-            tableName: users
+            tableName: app_users
             columns:
               - column:
                   name: id
@@ -38,7 +38,5 @@ databaseChangeLog:
               - column:
                   name: contact_details
                   type: CLOB
-        - addCheckConstraint:
-            tableName: users
-            constraintName: chk_users_access_status
-            checkConstraint: access_status IN ('UNBLOCKED', 'BLOCKED')
+        - sql:
+            sql: ALTER TABLE app_users ADD CONSTRAINT chk_users_access_status CHECK (access_status IN ('UNBLOCKED', 'BLOCKED'))
