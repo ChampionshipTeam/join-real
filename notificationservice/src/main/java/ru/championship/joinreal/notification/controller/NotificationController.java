@@ -49,7 +49,7 @@ public class NotificationController {
     private Long checkUserForAuthorize(String userJWT) {
         long userId = Long.parseLong(userJWT);
         if (userId > 44) {
-            log.error("User with id: {} is unauthorized", userId);
+            log.debug("User with id: {} is unauthorized", userId);
             return null;
         }
 
