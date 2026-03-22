@@ -25,13 +25,9 @@ public class BaseSecurityConfig {
 
     private final JwtAuthenticationFilter jwtAuthFilter;
 
-    @Configuration
-    public class SecurityConfig {
-
-        @Bean
-        public PasswordEncoder passwordEncoder() {
-            return new BCryptPasswordEncoder();
-        }
+    @Bean
+    public PasswordEncoder passwordEncoder() {
+        return new BCryptPasswordEncoder();
     }
 
     @Value("${internal.system-token:}")
