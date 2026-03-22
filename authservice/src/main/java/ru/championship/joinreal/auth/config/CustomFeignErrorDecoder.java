@@ -24,6 +24,8 @@ public class CustomFeignErrorDecoder implements ErrorDecoder {
                     Map<?, ?> map = objectMapper.readValue(body, Map.class);
                     if (map.containsKey("message")) {
                         message = map.get("message").toString();
+                    } else if (map.containsKey("error")) {
+                        message = map.get("error").toString();
                     } else {
                         message = body;
                     }

@@ -48,9 +48,20 @@ public class AuthService {
         }
 
         // 1. Создание пользователя в UserService через Feign
+        UserInfoDTO userInfo = request.getUserInfo();
+        UserCreateRequest userCreateRequest = UserCreateRequest.builder()
+                .nickname(userInfo.getNickname())
+                .city(userInfo.getCity())
+                .birthDate(userInfo.getBirthDate())
+                .phoneNumber(userInfo.getPhoneNumber())
+                .aboutMe(userInfo.getAboutMe())
+                .contactDetails(userInfo.getContactDetails())
+                .accessStatus("UNBLOCKED")
+                .build();
+
         Map<String, Object> userDto = userClient.createUser(
                 "Bearer " + systemToken,
-                request.getUserInfo()
+                userCreateRequest
         );
         
         if (userDto == null || userDto.get("id") == null) {
@@ -81,10 +92,10 @@ public class AuthService {
     @Transactional
     public TokenResponse login(LoginRequest request) {
         AuthCredentials credentials = repository.findByEmail(request.getLogin())
-                .orElseThrow(() -> new RuntimeException("User not found"));
+                .orElseThrow(() -> new ServiceException("Логин и пароль не совпадают", HttpStatus.UNAUTHORIZED));
 
         if (!passwordEncoder.matches(request.getPassword(), credentials.getPasswordHash())) {
-            throw new RuntimeException("Invalid password");
+            throw new ServiceException("Логин и пароль не совпадают", HttpStatus.UNAUTHORIZED);
         }
 
         String refreshToken = UUID.randomUUID().toString();
@@ -101,18 +112,18 @@ public class AuthService {
     @Transactional
     public TokenResponse refresh(RefreshRequest request) {
         UserSession session = sessionRepository.findByRefreshToken(request.getRefreshToken())
-                .orElseThrow(() -> new RuntimeException("Invalid refresh token"));
+                .orElseThrow(() -> new ServiceException("Invalid refresh token", HttpStatus.UNAUTHORIZED));
 
         if (session.getExpiryDate().isBefore(LocalDateTime.now())) {
             sessionRepository.delete(session);
-            throw new RuntimeException("Refresh token expired");
+            throw new ServiceException("Refresh token expired", HttpStatus.UNAUTHORIZED);
         }
 
         // Удаляем старую сессию (ротация)
         sessionRepository.delete(session);
 
         AuthCredentials credentials = repository.findById(session.getUserId())
-                .orElseThrow(() -> new RuntimeException("User credentials not found"));
+                .orElseThrow(() -> new ServiceException("User credentials not found", HttpStatus.UNAUTHORIZED));
 
         String newRefreshToken = UUID.randomUUID().toString();
         UserSession newSession = UserSession.builder()
