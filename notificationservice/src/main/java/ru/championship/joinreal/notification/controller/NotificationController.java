@@ -19,9 +19,9 @@ public class NotificationController {
     @GetMapping("{id}")
     public ResponseEntity<Notification> getNotification(@PathVariable(name = "id") long notificationId,
                                                         @RequestParam(defaultValue = "123") String userJWT) {
-        long userId = Long.parseLong(userJWT);
-        if (userId > 44) {
-            log.error("User with id: {} is unauthorized", userId);
+        Long userId = checkUserForAuthorize(userJWT);
+
+        if (userId == null) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         }
 
@@ -29,5 +29,30 @@ public class NotificationController {
 
         return notification != null ? ResponseEntity.ok(notification)
                 : ResponseEntity.status(HttpStatus.NOT_FOUND).build();
+    }
+
+    @PostMapping("{id}/read")
+    public ResponseEntity<Notification> readNotification(@PathVariable(name = "id") long notificationId,
+                                                         @RequestParam(defaultValue = "123") String userJWT) {
+        Long userId = checkUserForAuthorize(userJWT);
+
+        if (userId == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+
+        Notification notification = notificationService.markNotificationAsRead(userId, notificationId);
+
+        return notification != null ? ResponseEntity.ok(notification)
+                : ResponseEntity.status(HttpStatus.NOT_FOUND).build();
+    }
+
+    private Long checkUserForAuthorize(String userJWT) {
+        long userId = Long.parseLong(userJWT);
+        if (userId > 44) {
+            log.warn("User with id: {} is unauthorized", userId);
+            return null;
+        }
+
+        return userId;
     }
 }

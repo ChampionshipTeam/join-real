@@ -18,12 +18,32 @@ public class NotificationService {
     public Notification getUserNotification(long userId, long notificationId) {
         Optional<Notification> notification = repository.findById(notificationId);
 
-        if (notification.isPresent() && notification.get().getUserId() == userId) {
-            log.info("Get notification with id={} :{}", notificationId, notification.get());
-            return notification.get();
+        if (notification.isPresent()) {
+            if (notification.get().getUserId() == userId) {
+                log.info("Get notification with id={} :{}", notificationId, notification.get());
+                return notification.get();
+            } else {
+                log.warn("Userid in request and actual userId doesn't match");
+            }
         }
 
-        log.error("Notification with id={} doesn't exists", notificationId);
+        log.warn("Notification with id={} doesn't exists", notificationId);
         return null;
+    }
+
+    public Notification markNotificationAsRead(long userId, long notificationId) {
+        Notification notification = getUserNotification(userId, notificationId);
+
+        if (notification != null) {
+            if (!notification.isRead()) {
+                log.info("Notification with id: {} mark as 'read'", notificationId);
+                notification.readNotification();
+                repository.save(notification);
+            } else {
+                log.warn("Notification with id {} already 'read'", notificationId);
+            }
+        }
+
+        return notification;
     }
 }
