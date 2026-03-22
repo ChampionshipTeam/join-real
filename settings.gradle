@@ -1,5 +1,6 @@
 rootProject.name = 'joinreal'
 
+include 'common'
 include 'jwt'
 include 'authservice'
 include 'userservice'

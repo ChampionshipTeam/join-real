@@ -1,0 +1,11 @@
+databaseChangeLog:
+  - changeSet:
+      id: 002-add-refresh-token
+      author: codex
+      changes:
+        - addColumn:
+            tableName: auth_credentials
+            columns:
+              - column:
+                  name: refresh_token
+                  type: VARCHAR(255)
