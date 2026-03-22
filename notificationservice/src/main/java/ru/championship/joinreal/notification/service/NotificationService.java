@@ -23,11 +23,11 @@ public class NotificationService {
                 log.info("Get notification with id={} :{}", notificationId, notification.get());
                 return notification.get();
             } else {
-                log.debug("Userid in request and actual userId doesn't match");
+                log.warn("Userid in request and actual userId doesn't match");
             }
         }
 
-        log.debug("Notification with id={} doesn't exists", notificationId);
+        log.warn("Notification with id={} doesn't exists", notificationId);
         return null;
     }
 
@@ -40,7 +40,7 @@ public class NotificationService {
                 notification.readNotification();
                 repository.save(notification);
             } else {
-                log.debug("Notification with id {} already 'read'", notificationId);
+                log.warn("Notification with id {} already 'read'", notificationId);
             }
         }
 
