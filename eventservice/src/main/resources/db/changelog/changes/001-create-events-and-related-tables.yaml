@@ -40,7 +40,6 @@ databaseChangeLog:
                   type: INTEGER
                   constraints:
                     nullable: false
-                    checkConstraint: "required_participants >= 1"
               - column:
                   name: owner_id
                   type: BIGINT
@@ -77,6 +76,11 @@ databaseChangeLog:
                 ADD CONSTRAINT chk_events_visibility
                 CHECK (visibility IN ('PUBLIC', 'LINK_ONLY', 'DELETED'));
 
+        - addCheckConstraint:
+            tableName: events
+            constraintName: chk_events_required_participants
+            checkConstraint: "required_participants >= 1"
+
         - createIndex:
             indexName: idx_events_city_date_status
             tableName: events
@@ -95,13 +99,16 @@ databaseChangeLog:
                   type: BIGINT
                   constraints:
                     nullable: false
-                    primaryKey: true
               - column:
                   name: tag
                   type: VARCHAR(80)
                   constraints:
                     nullable: false
-                    primaryKey: true
+
+        - addPrimaryKey:
+            tableName: event_tags
+            columnNames: event_id, tag
+            constraintName: pk_event_tags
 
         - createIndex:
             indexName: idx_event_tags_tag
