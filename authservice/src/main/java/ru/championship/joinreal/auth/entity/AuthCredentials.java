@@ -20,7 +20,4 @@ public class AuthCredentials {
 
     @Column(name = "password_hash", nullable = false)
     private String passwordHash;
-
-    @Column(name = "refresh_token")
-    private String refreshToken;
 }

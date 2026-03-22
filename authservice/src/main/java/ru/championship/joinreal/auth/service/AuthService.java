@@ -7,9 +7,12 @@ import org.springframework.stereotype.Service;
 import ru.championship.joinreal.auth.client.UserClient;
 import ru.championship.joinreal.auth.dto.*;
 import ru.championship.joinreal.auth.entity.AuthCredentials;
+import ru.championship.joinreal.auth.entity.UserSession;
 import ru.championship.joinreal.auth.repository.AuthCredentialsRepository;
+import ru.championship.joinreal.auth.repository.UserSessionRepository;
 import ru.championship.joinreal.jwt.JwtService;
 
+import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -23,6 +26,7 @@ import org.springframework.http.HttpStatus;
 public class AuthService {
 
     private final AuthCredentialsRepository repository;
+    private final UserSessionRepository sessionRepository;
     private final JwtService jwtService;
     private final PasswordEncoder passwordEncoder;
     private final UserClient userClient;
@@ -55,18 +59,26 @@ public class AuthService {
         Long userId = Long.valueOf(userDto.get("id").toString());
 
         // 2. Сохранение учетных данных
-        String refreshToken = UUID.randomUUID().toString();
         AuthCredentials credentials = AuthCredentials.builder()
                 .userId(userId)
                 .email(request.getLogin())
                 .passwordHash(passwordEncoder.encode(request.getPassword()))
-                .refreshToken(refreshToken)
                 .build();
         repository.save(credentials);
+
+        // 3. Создание сессии
+        String refreshToken = UUID.randomUUID().toString();
+        UserSession session = UserSession.builder()
+                .refreshToken(refreshToken)
+                .userId(userId)
+                .expiryDate(LocalDateTime.now().plusSeconds(refreshTokenLifetime))
+                .build();
+        sessionRepository.save(session);
 
         return generateTokenResponse(userId, request.getLogin(), refreshToken);
     }
 
+    @Transactional
     public TokenResponse login(LoginRequest request) {
         AuthCredentials credentials = repository.findByEmail(request.getLogin())
                 .orElseThrow(() -> new RuntimeException("User not found"));
@@ -76,19 +88,39 @@ public class AuthService {
         }
 
         String refreshToken = UUID.randomUUID().toString();
-        credentials.setRefreshToken(refreshToken);
-        repository.save(credentials);
+        UserSession session = UserSession.builder()
+                .refreshToken(refreshToken)
+                .userId(credentials.getUserId())
+                .expiryDate(LocalDateTime.now().plusSeconds(refreshTokenLifetime))
+                .build();
+        sessionRepository.save(session);
 
         return generateTokenResponse(credentials.getUserId(), credentials.getEmail(), refreshToken);
     }
 
+    @Transactional
     public TokenResponse refresh(RefreshRequest request) {
-        AuthCredentials credentials = repository.findByRefreshToken(request.getRefreshToken())
+        UserSession session = sessionRepository.findByRefreshToken(request.getRefreshToken())
                 .orElseThrow(() -> new RuntimeException("Invalid refresh token"));
 
+        if (session.getExpiryDate().isBefore(LocalDateTime.now())) {
+            sessionRepository.delete(session);
+            throw new RuntimeException("Refresh token expired");
+        }
+
+        // Удаляем старую сессию (ротация)
+        sessionRepository.delete(session);
+
+        AuthCredentials credentials = repository.findById(session.getUserId())
+                .orElseThrow(() -> new RuntimeException("User credentials not found"));
+
         String newRefreshToken = UUID.randomUUID().toString();
-        credentials.setRefreshToken(newRefreshToken);
-        repository.save(credentials);
+        UserSession newSession = UserSession.builder()
+                .refreshToken(newRefreshToken)
+                .userId(credentials.getUserId())
+                .expiryDate(LocalDateTime.now().plusSeconds(refreshTokenLifetime))
+                .build();
+        sessionRepository.save(newSession);
 
         return generateTokenResponse(credentials.getUserId(), credentials.getEmail(), newRefreshToken);
     }
