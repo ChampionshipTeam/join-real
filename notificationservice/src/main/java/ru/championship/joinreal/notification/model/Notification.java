@@ -3,12 +3,15 @@ package ru.championship.joinreal.notification.model;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.ToString;
+
 import java.time.OffsetDateTime;
 
 @Entity
 @Table(name = "notifications")
 @NoArgsConstructor
 @Getter
+@ToString
 public class Notification {
 
     @Id
@@ -30,9 +33,11 @@ public class Notification {
     public Notification(String message, long userId) {
         this.message = message;
         this.userId = userId;
+        this.isRead = false;
+        this.createdAt = OffsetDateTime.now();
     }
 
-    private void readNotification() {
+    public void readNotification() {
         this.isRead = true;
     }
 }

@@ -11,7 +11,7 @@ spring:
     url: jdbc:postgresql://localhost:5436/notification_db
   jpa:
     hibernate:
-      ddl-auto: none
+      ddl-auto: validate
 server:
   port: 8084
 
