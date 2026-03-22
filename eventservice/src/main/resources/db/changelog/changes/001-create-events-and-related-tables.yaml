@@ -64,6 +64,7 @@ databaseChangeLog:
                   constraints:
                     nullable: false
 
+        # Чек-констрейнты для events
         - sql:
             sql: |
               ALTER TABLE events
@@ -157,6 +158,11 @@ databaseChangeLog:
               ALTER TABLE event_applications
                 ADD CONSTRAINT chk_applications_status
                 CHECK (status IN ('PENDING', 'APPROVED', 'REJECTED'));
+
+        - addUniqueConstraint:
+            tableName: event_applications
+            constraintName: uk_event_applications_event_applicant
+            columnNames: event_id, applicant_id
 
         - createIndex:
             indexName: idx_applications_event_status
