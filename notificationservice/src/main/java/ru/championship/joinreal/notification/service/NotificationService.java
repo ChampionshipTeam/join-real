@@ -26,4 +26,20 @@ public class NotificationService {
         log.error("Notification with id={} doesn't exists", notificationId);
         return null;
     }
+
+    public Notification markNotificationAsRead(long userId, long notificationId) {
+        Notification notification = getUserNotification(userId, notificationId);
+
+        if (notification != null) {
+            if (!notification.isRead()) {
+                log.info("Notification with id: {} mark as 'read'", notificationId);
+                notification.readNotification();
+                repository.save(notification);
+            } else {
+                log.error("Notification with id {} already 'read'", notificationId);
+            }
+        }
+
+        return notification;
+    }
 }
