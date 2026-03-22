@@ -1,0 +1,178 @@
+databaseChangeLog:
+  - changeSet:
+      id: 001-create-events-and-related-tables
+      author: daniel savushkin
+      changes:
+
+        # 1. Таблица мероприятий (events)
+        - createTable:
+            tableName: events
+            columns:
+              - column:
+                  name: id
+                  type: BIGSERIAL
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: title
+                  type: VARCHAR(255)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: city
+                  type: VARCHAR(120)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: event_date
+                  type: DATE
+                  constraints:
+                    nullable: false
+              - column:
+                  name: start_time
+                  type: TIME
+              - column:
+                  name: end_time_approx
+                  type: TIME
+              - column:
+                  name: required_participants
+                  type: INTEGER
+                  constraints:
+                    nullable: false
+              - column:
+                  name: owner_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+              - column:
+                  name: status
+                  type: VARCHAR(32)
+                  defaultValue: 'OPEN'
+                  constraints:
+                    nullable: false
+              - column:
+                  name: visibility
+                  type: VARCHAR(32)
+                  defaultValue: 'PUBLIC'
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_at
+                  type: TIMESTAMPTZ
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+
+        # Чек-констрейнты для events
+        - sql:
+            sql: |
+              ALTER TABLE events
+                ADD CONSTRAINT chk_events_status
+                CHECK (status IN ('OPEN', 'CLOSED', 'CANCELLED', 'SUSPENDED'));
+
+        - sql:
+            sql: |
+              ALTER TABLE events
+                ADD CONSTRAINT chk_events_visibility
+                CHECK (visibility IN ('PUBLIC', 'LINK_ONLY', 'DELETED'));
+
+        - addCheckConstraint:
+            tableName: events
+            constraintName: chk_events_required_participants
+            checkConstraint: "required_participants >= 1"
+
+        - createIndex:
+            indexName: idx_events_city_date_status
+            tableName: events
+            columns:
+              - column: { name: city }
+              - column: { name: event_date }
+              - column: { name: status }
+              - column: { name: visibility }
+
+        # 2. Тэги мероприятий
+        - createTable:
+            tableName: event_tags
+            columns:
+              - column:
+                  name: event_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+              - column:
+                  name: tag
+                  type: VARCHAR(80)
+                  constraints:
+                    nullable: false
+
+        - addPrimaryKey:
+            tableName: event_tags
+            columnNames: event_id, tag
+            constraintName: pk_event_tags
+
+        - createIndex:
+            indexName: idx_event_tags_tag
+            tableName: event_tags
+            columns:
+              - column: { name: tag }
+
+        # 3. Заявки
+        - createTable:
+            tableName: event_applications
+            columns:
+              - column:
+                  name: id
+                  type: BIGSERIAL
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: event_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+              - column:
+                  name: applicant_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+              - column:
+                  name: status
+                  type: VARCHAR(32)
+                  defaultValue: 'PENDING'
+                  constraints:
+                    nullable: false
+              - column:
+                  name: comment
+                  type: TEXT
+              - column:
+                  name: created_at
+                  type: TIMESTAMPTZ
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+
+        - sql:
+            sql: |
+              ALTER TABLE event_applications
+                ADD CONSTRAINT chk_applications_status
+                CHECK (status IN ('PENDING', 'APPROVED', 'REJECTED'));
+
+        - addUniqueConstraint:
+            tableName: event_applications
+            constraintName: uk_event_applications_event_applicant
+            columnNames: event_id, applicant_id
+
+        - createIndex:
+            indexName: idx_applications_event_status
+            tableName: event_applications
+            columns:
+              - column: { name: event_id }
+              - column: { name: status }
+
+        - createIndex:
+            indexName: idx_applications_applicant
+            tableName: event_applications
+            columns:
+              - column: { name: applicant_id }
