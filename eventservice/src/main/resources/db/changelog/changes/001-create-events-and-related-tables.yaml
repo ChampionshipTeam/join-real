@@ -77,10 +77,11 @@ databaseChangeLog:
                 ADD CONSTRAINT chk_events_visibility
                 CHECK (visibility IN ('PUBLIC', 'LINK_ONLY', 'DELETED'));
 
-        - addCheckConstraint:
-            tableName: events
-            constraintName: chk_events_required_participants
-            checkConstraint: "required_participants >= 1"
+        - sql:
+            sql: |
+              ALTER TABLE events
+                ADD CONSTRAINT chk_events_required_participants
+                CHECK (required_participants >= 1);
 
         - createIndex:
             indexName: idx_events_city_date_status
