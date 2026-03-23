@@ -8,6 +8,8 @@ import org.springframework.web.bind.annotation.*;
 import ru.championship.joinreal.notification.model.Notification;
 import ru.championship.joinreal.notification.service.NotificationService;
 
+import java.util.List;
+
 @RestController
 @RequestMapping("notifications")
 @AllArgsConstructor
@@ -44,6 +46,21 @@ public class NotificationController {
 
         return notification != null ? ResponseEntity.ok(notification)
                 : ResponseEntity.status(HttpStatus.NOT_FOUND).build();
+    }
+
+    @GetMapping
+    public ResponseEntity<List<Notification>> getNotifications(@RequestParam(defaultValue = "false") boolean unread,
+                                                               @RequestParam long last,
+                                                               @RequestParam(defaultValue = "20") int count,
+                                                               @RequestParam(defaultValue = "123") String userJWT) {
+        Long userId = checkUserForAuthorize(userJWT);
+
+        if (userId == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+
+        List<Notification> notifications = notificationService.getUserNotifications(userId, unread, last, count);
+        return ResponseEntity.ok(notifications);
     }
 
     private Long checkUserForAuthorize(String userJWT) {

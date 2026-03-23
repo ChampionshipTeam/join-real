@@ -6,6 +6,7 @@ import org.springframework.stereotype.Service;
 import ru.championship.joinreal.notification.model.Notification;
 import ru.championship.joinreal.notification.repository.NotificationRepository;
 
+import java.util.List;
 import java.util.Optional;
 
 @Service
@@ -46,5 +47,10 @@ public class NotificationService {
         }
 
         return notification;
+    }
+
+    public List<Notification> getUserNotifications(Long userId, boolean unread, long last, int count) {
+
+        return repository.findAllNotificationsFromParams(userId, unread, last, count);
     }
 }
