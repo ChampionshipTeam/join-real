@@ -27,8 +27,12 @@ public class UserService {
     }
 
     public Optional<UserDTO> getUser(Long id) {
+        return getUser(id, true);
+    }
+
+    public Optional<UserDTO> getUser(Long id, boolean fullProfile) {
         return userRepository.findById(id)
-                .map(userMapper::toDTO);
+                .map(user -> userMapper.toDTO(user, fullProfile));
     }
 
     @Transactional

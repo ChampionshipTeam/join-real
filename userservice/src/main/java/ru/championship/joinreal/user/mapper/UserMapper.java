@@ -9,8 +9,12 @@ import ru.championship.joinreal.user.entity.User;
 public class UserMapper {
 
     public UserDTO toDTO(User user) {
+        return toDTO(user, true);
+    }
+
+    public UserDTO toDTO(User user, boolean fullProfile) {
         if (user == null) return null;
-        return UserDTO.builder()
+        UserDTO dto = UserDTO.builder()
                 .id(user.getId())
                 .nickname(user.getNickname())
                 .accessStatus(user.getAccessStatus())
@@ -20,6 +24,13 @@ public class UserMapper {
                 .aboutMe(user.getAboutMe())
                 .contactDetails(user.getContactDetails())
                 .build();
+
+        if (!fullProfile) {
+            dto.setPhoneNumber(null);
+            dto.setContactDetails(null);
+        }
+
+        return dto;
     }
 
     public User toEntity(UserRequest userRequest) {

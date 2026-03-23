@@ -62,10 +62,10 @@ public class UserController {
     }
 
     @GetMapping("/{id}")
-    @PreAuthorize("hasRole('USER')")
-    public ResponseEntity<UserDTO> getUser(@PathVariable Long id) {
-        log.info("Fetching user with id: {}", id);
-        return userService.getUser(id)
+    public ResponseEntity<UserDTO> getUser(@PathVariable Long id, @AuthenticationPrincipal String currentUserId) {
+        log.info("Fetching user profile for id: {}. Current requester userId: {}", id, currentUserId);
+        boolean fullProfile = isInternal() || (currentUserId != null && id.toString().equals(currentUserId));
+        return userService.getUser(id, fullProfile)
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
     }
