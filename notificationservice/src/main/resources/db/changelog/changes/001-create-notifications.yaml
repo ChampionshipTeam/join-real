@@ -30,8 +30,19 @@ databaseChangeLog:
                   constraints:
                     nullable: false
               - column:
+                  name: notification_type
+                  type: varchar(21)
+                  constraints:
+                    nullable: false
+              - column:
                   name: created_at
                   type: timestamptz
                   defaultValueComputed: CURRENT_TIMESTAMP
                   constraints:
                     nullable: false
+        - sql:
+            sql: |
+              ALTER TABLE notifications
+                ADD CONSTRAINT chk_notification_type
+                CHECK (notification_type IN ('APPROVED_APPLICATION', 'REJECTED_APPLICATION', 'CREATED_EVENT',
+                                             'UPDATED_EVENT', 'FINISHED_EVENT'));

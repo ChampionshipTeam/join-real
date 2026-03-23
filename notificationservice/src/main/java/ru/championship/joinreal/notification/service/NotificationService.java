@@ -24,6 +24,7 @@ public class NotificationService {
                 return notification.get();
             } else {
                 log.warn("Userid in request and actual userId doesn't match");
+                return null;
             }
         }
 
