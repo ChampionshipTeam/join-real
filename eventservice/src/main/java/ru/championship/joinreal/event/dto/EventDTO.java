@@ -1,23 +1,28 @@
 package ru.championship.joinreal.event.dto;
 
-import lombok.AllArgsConstructor;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
+import lombok.*;
+import ru.championship.joinreal.event.entity.enums.EventStatus;
+import ru.championship.joinreal.event.entity.enums.Visibility;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.util.List;
 
+@Data
+@Builder
 @NoArgsConstructor
 @AllArgsConstructor
-@Getter
-@Setter
 public class EventDTO {
-    private long eventId;
-    private String eventName;
-    private long userId;
-    private String reason;
-
-    public EventDTO(long eventId, String eventName, long userId) {
-        this.eventId = eventId;
-        this.eventName = eventName;
-        this.userId = userId;
-    }
+    private Long id;
+    private String title;
+    private String city;
+    private LocalDate eventDate;
+    private LocalTime startTime;
+    private LocalTime endTimeApprox;
+    private Integer requiredParticipants;
+    private Long ownerId;
+    private EventStatus status;
+    private Visibility visibility;
+    private List<String> tags;
+    private Instant createdAt;
 }
