@@ -1,5 +1,6 @@
 package ru.championship.joinreal.notification.service;
 
+import jakarta.transaction.Transactional;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -19,20 +20,23 @@ public class NotificationService {
     public Notification getUserNotification(long userId, long notificationId) {
         Optional<Notification> notification = repository.findById(notificationId);
 
-        if (notification.isPresent()) {
-            if (notification.get().getUserId() == userId) {
-                log.info("Get notification with id={} :{}", notificationId, notification.get());
-                return notification.get();
-            } else {
-                log.warn("Userid in request and actual userId doesn't match");
-                return null;
-            }
+        if (notification.isEmpty()) {
+            log.warn("Notification with id={} doesn't exists", notificationId);
+            return null;
         }
 
-        log.warn("Notification with id={} doesn't exists", notificationId);
+        Notification foundNotification = notification.get();
+
+        if (foundNotification.getUserId() == userId) {
+            log.info("Get notification with id={} :{}", notificationId, notification.get());
+            return foundNotification;
+        }
+
+        log.warn("Userid in request and actual userId doesn't match");
         return null;
     }
 
+    @Transactional
     public Notification markNotificationAsRead(long userId, long notificationId) {
         Notification notification = getUserNotification(userId, notificationId);
 
