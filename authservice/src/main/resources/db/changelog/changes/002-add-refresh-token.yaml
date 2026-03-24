@@ -1,0 +1,31 @@
+databaseChangeLog:
+  - changeSet:
+      id: 002-add-refresh-token
+      author: nikita22007
+      changes:
+        - createTable:
+            tableName: user_sessions
+            columns:
+              - column:
+                  name: refresh_token
+                  type: VARCHAR(255)
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: user_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+              - column:
+                  name: expiry_date
+                  type: DATETIME
+                  constraints:
+                    nullable: false
+
+        - createIndex: #для быстрой выборки всех сессий пользователя
+            indexName: idx_user_sessions_user_id
+            tableName: user_sessions
+            columns:
+              - column:
+                  name: user_id
