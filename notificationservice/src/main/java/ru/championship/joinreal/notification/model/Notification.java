@@ -27,12 +27,17 @@ public class Notification {
     @Column(name = "is_read", nullable = false)
     private boolean isRead;
 
+    @Column(name = "notification_type", nullable = false)
+    @Enumerated(EnumType.STRING)
+    private NotificationType notificationType;
+
     @Column(name = "created_at", nullable = false)
     private OffsetDateTime createdAt;
 
-    public Notification(String message, long userId) {
+    public Notification(String message, long userId, NotificationType type) {
         this.message = message;
         this.userId = userId;
+        this.notificationType = type;
         this.isRead = false;
         this.createdAt = OffsetDateTime.now();
     }
