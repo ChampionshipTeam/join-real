@@ -1,0 +1,29 @@
+spring:
+  application:
+    name: authservice
+  datasource:
+    url: jdbc:postgresql://localhost:5433/auth_db
+    username: auth_user
+    password: auth_password
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: none
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+  liquibase:
+    change-log: "classpath:db/changelog/db.changelog-master.yaml"
+
+server:
+  port: 8081
+
+jwt:
+  access-expiration: 3600
+  refresh-expiration: 2592000
+
+user-service:
+  url: http://localhost:8082
+
+internal:
+  system-token: my_super_secret_system_token_123
