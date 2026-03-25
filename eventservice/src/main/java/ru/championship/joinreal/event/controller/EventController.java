@@ -64,7 +64,7 @@ public class EventController {
         return ResponseEntity.ok(eventService.patchEvent(id, req, user));
     }
 
-    @GetMapping
+    @GetMapping()
     @PreAuthorize("hasRole('USER')")
     @Operation(summary = "Получить ленту мероприятий", description = "Возвращает пагинированный список мероприятий с фильтрацией")
     @ApiResponse(responseCode = "200", description = "Лента мероприятий успешно получена")

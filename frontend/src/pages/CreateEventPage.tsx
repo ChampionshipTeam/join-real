@@ -34,7 +34,7 @@ export const CreateEventPage = () => {
         tags: formData.tags.split(',').map(t => t.trim()).filter(t => t !== '')
       };
       
-      await api.post('/event/', payload);
+      await api.post('/event', payload);
       navigate('/');
     } catch (err: any) {
       setError(err.response?.data?.message || 'Ошибка при создании события');

@@ -7,7 +7,7 @@ export const NotificationsPage = () => {
   const { data: notificationsData, isLoading } = useQuery({
     queryKey: ['notifications'],
     queryFn: async () => {
-      const response = await api.get('/notifications/');
+      const response = await api.get('/notifications');
       return response.data;
     }
   });
