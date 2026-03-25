@@ -49,11 +49,16 @@ export const EventDetailsPage = () => {
 
   const applications = applicationsData?.applications || [];
   const myApplication = applications.find(a => a.applicant_id === currentUser?.id);
+  const [submitError, setSubmitError] = useState('');
 
   const joinMutation = useMutation({
     mutationFn: (comment: string) => api.post(`/application/submit/${id}`, { comment }),
     onSuccess: () => {
+      setSubmitError('');
       queryClient.invalidateQueries({ queryKey: ['event-applications', id] });
+    },
+    onError: (err: any) => {
+      setSubmitError(err.response?.data?.message || 'Не удалось отправить заявку. Возможно, вы уже подавали её.');
     }
   });
 
@@ -111,6 +116,13 @@ export const EventDetailsPage = () => {
               ) : (
                 <div>
                   <h3 className="text-xl font-bold mb-4">Присоединиться</h3>
+                  
+                  {submitError && (
+                    <div className="mb-4 p-3 bg-red-50 border-l-4 border-red-500 text-red-700 text-sm font-bold rounded-r-lg">
+                      {submitError}
+                    </div>
+                  )}
+
                   <textarea
                     className="w-full p-4 border border-slate-200 rounded-xl mb-4 outline-none focus:ring-2 focus:ring-blue-500"
                     placeholder="Ваш комментарий..."

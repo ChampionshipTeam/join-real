@@ -50,8 +50,15 @@ export const CreateEventPage = () => {
   return (
     <Layout>
       <div className="max-w-2xl mx-auto">
-        <h1 className="text-3xl font-bold text-slate-900 mb-8">Создать событие</h1>
-        <form onSubmit={handleSubmit} className="space-y-6 bg-white p-8 rounded-2xl shadow-sm border border-slate-100">
+        <h1 className="text-3xl font-black text-slate-900 mb-8 tracking-tight">Создать событие</h1>
+        
+        <form onSubmit={handleSubmit} className="space-y-6 bg-white p-8 rounded-3xl shadow-xl shadow-slate-100 border border-slate-100">
+          {error && (
+            <div className="p-4 bg-red-50 border-l-4 border-red-500 text-red-700 text-sm font-bold rounded-r-xl flex items-center gap-3">
+              <span className="flex-1">{error}</span>
+            </div>
+          )}
+          
           <input
             type="text"
             name="title"
