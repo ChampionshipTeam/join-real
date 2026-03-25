@@ -14,5 +14,7 @@ spring:
       ddl-auto: none
   kafka:
     bootstrap-servers: localhost:9092
+  jackson:
+    property-naming-strategy: SNAKE_CASE
 server:
   port: 8083
