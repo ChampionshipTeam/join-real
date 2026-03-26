@@ -57,7 +57,8 @@ public class NotificationController {
         log.info("Getting notifications for user with id: {} with parameters: unread = {}, count = {}",
                 userId, unread, count);
 
-        List<Notification> notifications = notificationService.getUserNotifications(userId, unread, 1, count);
+        List<Notification> notifications = notificationService.getUserNotifications(userId, unread, count);
+
         return ResponseEntity.ok(notifications);
     }
 }
