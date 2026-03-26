@@ -54,7 +54,6 @@ public class NotificationService {
     }
 
     public List<Notification> getUserNotifications(Long userId, boolean unread, long last, int count) {
-
         return repository.findAllNotificationsFromParams(userId, unread, last, count);
     }
 }
