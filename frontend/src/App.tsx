@@ -8,7 +8,15 @@ import { EventDetailsPage } from './pages/EventDetailsPage';
 import { ProfilePage } from './pages/ProfilePage';
 import { NotificationsPage } from './pages/NotificationsPage';
 
-const queryClient = new QueryClient();
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      refetchOnWindowFocus: false, // Отключаем автообновление при смене фокуса
+      retry: false, // Отключаем повторные попытки при ошибке (удобнее для отладки)
+      staleTime: 5 * 60 * 1000, // Данные считаются свежими 5 минут
+    },
+  },
+});
 
 // Simple auth check component
 const PrivateRoute = ({ children }: { children: React.ReactNode }) => {
