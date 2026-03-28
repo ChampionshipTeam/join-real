@@ -4,6 +4,8 @@ import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import ru.championship.joinreal.notification.model.Notification;
 import ru.championship.joinreal.notification.service.NotificationService;
@@ -19,13 +21,12 @@ public class NotificationController {
     private final NotificationService notificationService;
 
     @GetMapping("{id}")
+    @PreAuthorize("hasRole('USER')")
     public ResponseEntity<Notification> getNotification(@PathVariable(name = "id") long notificationId,
-                                                        @RequestParam(defaultValue = "123") String userJWT) {
-        Long userId = checkUserForAuthorize(userJWT);
-
-        if (userId == null) {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
-        }
+                                                        @AuthenticationPrincipal String userIdFromJWT) {
+        long userId = Long.parseLong(userIdFromJWT);
+        log.info("Getting notification with id: {} for user with id: {}",
+                notificationId, userId);
 
         Notification notification = notificationService.getUserNotification(userId, notificationId);
 
@@ -34,13 +35,12 @@ public class NotificationController {
     }
 
     @PostMapping("{id}/read")
+    @PreAuthorize("hasRole('USER')")
     public ResponseEntity<Notification> readNotification(@PathVariable(name = "id") long notificationId,
-                                                         @RequestParam(defaultValue = "123") String userJWT) {
-        Long userId = checkUserForAuthorize(userJWT);
-
-        if (userId == null) {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
-        }
+                                                         @AuthenticationPrincipal String userIdFromJWT) {
+        long userId = Long.parseLong(userIdFromJWT);
+        log.info("Marking notification with id: {} as 'read' for user with id: {}",
+                notificationId, userId);
 
         Notification notification = notificationService.markNotificationAsRead(userId, notificationId);
 
@@ -49,27 +49,16 @@ public class NotificationController {
     }
 
     @GetMapping
+    @PreAuthorize("hasRole('USER')")
     public ResponseEntity<List<Notification>> getNotifications(@RequestParam(defaultValue = "false") boolean unread,
-                                                               @RequestParam long last,
                                                                @RequestParam(defaultValue = "20") int count,
-                                                               @RequestParam(defaultValue = "123") String userJWT) {
-        Long userId = checkUserForAuthorize(userJWT);
+                                                               @AuthenticationPrincipal String userIdFromJWT) {
+        long userId = Long.parseLong(userIdFromJWT);
+        log.info("Getting notifications for user with id: {} with parameters: unread = {}, count = {}",
+                userId, unread, count);
 
-        if (userId == null) {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
-        }
+        List<Notification> notifications = notificationService.getUserNotifications(userId, unread, count);
 
-        List<Notification> notifications = notificationService.getUserNotifications(userId, unread, last, count);
         return ResponseEntity.ok(notifications);
-    }
-
-    private Long checkUserForAuthorize(String userJWT) {
-        long userId = Long.parseLong(userJWT);
-        if (userId > 44) {
-            log.warn("User with id: {} is unauthorized", userId);
-            return null;
-        }
-
-        return userId;
     }
 }
