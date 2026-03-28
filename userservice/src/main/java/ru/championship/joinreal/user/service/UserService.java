@@ -9,6 +9,8 @@ import ru.championship.joinreal.user.entity.User;
 import ru.championship.joinreal.user.mapper.UserMapper;
 import ru.championship.joinreal.user.repository.UserRepository;
 
+import ru.championship.joinreal.common.exception.ServiceException;
+import org.springframework.http.HttpStatus;
 import java.util.Optional;
 
 @Service
@@ -21,6 +23,9 @@ public class UserService {
 
     @Transactional
     public UserDTO createUser(UserRequest userRequest) {
+        if (userRepository.existsByNickname(userRequest.getNickname())) {
+            throw new ServiceException("Nickname '" + userRequest.getNickname() + "' is already taken", HttpStatus.CONFLICT);
+        }
         User user = userMapper.toEntity(userRequest);
         User savedUser = userRepository.save(user);
         return userMapper.toDTO(savedUser);
@@ -39,6 +44,11 @@ public class UserService {
     public Optional<UserDTO> updateUser(Long id, UserRequest userRequest) {
         return userRepository.findById(id)
                 .map(user -> {
+                    if (userRequest.getNickname() != null && !userRequest.getNickname().equals(user.getNickname())) {
+                        if (userRepository.existsByNickname(userRequest.getNickname())) {
+                            throw new ServiceException("Nickname '" + userRequest.getNickname() + "' is already taken", HttpStatus.CONFLICT);
+                        }
+                    }
                     userMapper.updateEntity(user, userRequest);
                     return userRepository.save(user);
                 })
@@ -49,6 +59,11 @@ public class UserService {
     public Optional<UserDTO> patchUser(Long id, UserRequest userRequest) {
         return userRepository.findById(id)
                 .map(user -> {
+                    if (userRequest.getNickname() != null && !userRequest.getNickname().equals(user.getNickname())) {
+                        if (userRepository.existsByNickname(userRequest.getNickname())) {
+                            throw new ServiceException("Nickname '" + userRequest.getNickname() + "' is already taken", HttpStatus.CONFLICT);
+                        }
+                    }
                     userMapper.patchEntity(user, userRequest);
                     return userRepository.save(user);
                 })
