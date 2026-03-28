@@ -34,9 +34,6 @@ public class UserController {
     @PutMapping("/me")
     @PreAuthorize("hasRole('USER')")
     public ResponseEntity<UserDTO> updateMe(@AuthenticationPrincipal String userId, @Valid @RequestBody UserRequest userRequest) {
-        if (userRequest.getAccessStatus() != null) {
-            return ResponseEntity.badRequest().build();
-        }
         log.info("Updating current user profile for userId: {}", userId);
         return userService.updateUser(Long.valueOf(userId), userRequest)
                 .map(ResponseEntity::ok)
@@ -46,9 +43,6 @@ public class UserController {
     @PatchMapping("/me")
     @PreAuthorize("hasRole('USER')")
     public ResponseEntity<UserDTO> patchMe(@AuthenticationPrincipal String userId, @Valid @RequestBody UserRequest userRequest) {
-        if (userRequest.getAccessStatus() != null) {
-            return ResponseEntity.badRequest().build();
-        }
         log.info("Patching current user profile for userId: {}", userId);
         return userService.patchUser(Long.valueOf(userId), userRequest)
                 .map(ResponseEntity::ok)
@@ -74,9 +68,6 @@ public class UserController {
     @PutMapping("/{id}")
     @PreAuthorize("hasRole('INTERNAL') or (hasRole('USER') and #id.toString() == authentication.principal)")
     public ResponseEntity<UserDTO> updateUser(@PathVariable Long id, @Valid @RequestBody UserRequest userRequest) {
-        if (!isInternal() && userRequest.getAccessStatus() != null) {
-            return ResponseEntity.badRequest().build();
-        }
         log.info("Updating user with id: {}", id);
         return userService.updateUser(id, userRequest)
                 .map(ResponseEntity::ok)
@@ -86,9 +77,6 @@ public class UserController {
     @PatchMapping("/{id}")
     @PreAuthorize("hasRole('INTERNAL') or (hasRole('USER') and #id.toString() == authentication.principal)")
     public ResponseEntity<UserDTO> patchUser(@PathVariable Long id, @Valid @RequestBody UserRequest userRequest) {
-        if (!isInternal() && userRequest.getAccessStatus() != null) {
-            return ResponseEntity.badRequest().build();
-        }
         log.info("Patching user with id: {}", id);
         return userService.patchUser(id, userRequest)
                 .map(ResponseEntity::ok)

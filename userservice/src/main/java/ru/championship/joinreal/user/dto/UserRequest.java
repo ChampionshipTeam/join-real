@@ -18,9 +18,6 @@ public class UserRequest {
     @JsonProperty("nickname")
     private String nickname;
 
-    @JsonProperty("access_status")
-    private AccessStatus accessStatus;
-
     @Size(max = 150, message = "City must be less than 150 characters")
     @JsonProperty("city")
     private String city;

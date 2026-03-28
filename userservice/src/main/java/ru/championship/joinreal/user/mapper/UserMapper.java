@@ -37,7 +37,7 @@ public class UserMapper {
         if (userRequest == null) return null;
         return User.builder()
                 .nickname(userRequest.getNickname())
-                .accessStatus(userRequest.getAccessStatus())
+                .accessStatus(ru.championship.joinreal.user.entity.AccessStatus.UNBLOCKED)
                 .city(userRequest.getCity())
                 .birthDate(userRequest.getBirthDate())
                 .phoneNumber(userRequest.getPhoneNumber())
@@ -49,7 +49,6 @@ public class UserMapper {
     public void updateEntity(User user, UserRequest userRequest) {
         if (userRequest == null) return;
         user.setNickname(userRequest.getNickname());
-        user.setAccessStatus(userRequest.getAccessStatus());
         user.setCity(userRequest.getCity());
         user.setBirthDate(userRequest.getBirthDate());
         user.setPhoneNumber(userRequest.getPhoneNumber());
@@ -60,7 +59,6 @@ public class UserMapper {
     public void patchEntity(User user, UserRequest userRequest) {
         if (userRequest == null) return;
         if (userRequest.getNickname() != null) user.setNickname(userRequest.getNickname());
-        if (userRequest.getAccessStatus() != null) user.setAccessStatus(userRequest.getAccessStatus());
         if (userRequest.getCity() != null) user.setCity(userRequest.getCity());
         if (userRequest.getBirthDate() != null) user.setBirthDate(userRequest.getBirthDate());
         if (userRequest.getPhoneNumber() != null) user.setPhoneNumber(userRequest.getPhoneNumber());

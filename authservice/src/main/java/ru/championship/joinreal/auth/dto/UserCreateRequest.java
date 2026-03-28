@@ -13,7 +13,6 @@ import java.time.LocalDate;
 @AllArgsConstructor
 public class UserCreateRequest {
     private String nickname;
-    private String accessStatus;
     private String city;
     private LocalDate birthDate;
     private String phoneNumber;
