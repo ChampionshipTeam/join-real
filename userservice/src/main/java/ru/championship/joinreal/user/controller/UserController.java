@@ -1,6 +1,7 @@
 package ru.championship.joinreal.user.controller;
 
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
@@ -56,7 +57,7 @@ public class UserController {
 
     @PostMapping("/create")
     @PreAuthorize("hasRole('INTERNAL')")
-    public ResponseEntity<UserDTO> createUser(@Valid @RequestBody UserRequest userRequest) {
+    public ResponseEntity<UserDTO> createUser(@Valid @RequestBody @NotNull UserRequest userRequest) {
         log.info("Creating user: {}", userRequest.getNickname());
         return ResponseEntity.ok(userService.createUser(userRequest));
     }
