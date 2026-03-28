@@ -1,8 +1,10 @@
 package ru.championship.joinreal.auth.dto;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import lombok.Data;
@@ -20,5 +22,7 @@ public class RegisterRequest {
     private String password;
 
     @JsonProperty("user-info")
+    @NotNull(message = "User info is required")
+    @Valid
     private UserInfoDTO userInfo;
 }
