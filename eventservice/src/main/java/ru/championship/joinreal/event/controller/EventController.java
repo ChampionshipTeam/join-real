@@ -2,6 +2,7 @@ package ru.championship.joinreal.event.controller;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
@@ -22,9 +23,9 @@ public class EventController {
 
     @PostMapping
     @PreAuthorize("hasRole('USER')")
-    @Operation(summary = "Создать мероприятие", description = "Создаёт новое мероприятие от имени авторизованного пользователя")
+    @Operation(summary = "Создать мероприятие")
     public ResponseEntity<EventDTO> create(@AuthenticationPrincipal String userId,
-                                           @RequestBody EventRequest req) {
+                                           @Valid @RequestBody EventRequest req) {
         Long user = Long.valueOf(userId);
         log.info("User {} is creating a new event", user);
         return ResponseEntity.ok(eventService.createEvent(req, user));
@@ -32,7 +33,7 @@ public class EventController {
 
     @GetMapping("/{id}")
     @PreAuthorize("hasRole('USER')")
-    @Operation(summary = "Получить мероприятие по ID", description = "Возвращает полную информацию о мероприятии по его уникальному идентификатору")
+    @Operation(summary = "Получить мероприятие по ID")
     public ResponseEntity<EventDTO> getById(@AuthenticationPrincipal String userId,
                                             @PathVariable Long id) {
         log.info("User {} is fetching event {}", userId, id);
@@ -41,10 +42,10 @@ public class EventController {
 
     @PatchMapping("/{id}")
     @PreAuthorize("hasRole('USER')")
-    @Operation(summary = "Обновить мероприятие частично", description = "Обновляет только указанные поля мероприятия. Требует прав владельца или модератора")
+    @Operation(summary = "Обновить мероприятие")
     public ResponseEntity<EventDTO> patch(@AuthenticationPrincipal String userId,
                                           @PathVariable Long id,
-                                          @RequestBody EventRequest req) {
+                                          @Valid @RequestBody EventRequest req) {
         Long user = Long.valueOf(userId);
         log.info("User {} is attempting to patch event {}", user, id);
         return ResponseEntity.ok(eventService.patchEvent(id, req, user));
@@ -52,7 +53,7 @@ public class EventController {
 
     @GetMapping
     @PreAuthorize("hasRole('USER')")
-    @Operation(summary = "Получить ленту мероприятий", description = "Возвращает пагинированный список мероприятий. Поддерживает курсорную пагинацию через параметр start")
+    @Operation(summary = "Получить ленту мероприятий")
     public ResponseEntity<EventFeedResponse> getFeed(@AuthenticationPrincipal String userId,
                                                      @RequestParam(required = false) Long start,
                                                      @RequestParam(defaultValue = "20") Integer count) {

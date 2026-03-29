@@ -32,10 +32,12 @@ public class ApplicationController {
 
     @GetMapping("/event/{eventId}")
     @PreAuthorize("hasRole('USER')")
-    @Operation(summary = "Получить заявки по мероприятию", description = "Возвращает список всех заявок, связанных с указанным мероприятием")
-    public ResponseEntity<ApplicationListResponse> getByEvent(@PathVariable Long eventId) {
-        log.info("Fetching applications for event {}", eventId);
-        return ResponseEntity.ok(eventService.getApplicationsByEvent(eventId));
+    @Operation(summary = "Получить заявки на мероприятие")
+    public ResponseEntity<ApplicationListResponse> getByEvent(@AuthenticationPrincipal String userId,
+                                                              @PathVariable Long eventId) {
+        Long requesterId = Long.valueOf(userId);
+        log.info("User {} is fetching applications for event {}", requesterId, eventId);
+        return ResponseEntity.ok(eventService.getApplicationsByEvent(eventId, requesterId));
     }
 
     @GetMapping("/{id}")
