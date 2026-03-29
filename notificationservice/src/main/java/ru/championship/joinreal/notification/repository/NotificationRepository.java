@@ -19,4 +19,6 @@ public interface NotificationRepository extends JpaRepository<Notification, Long
 
     Optional<List<Notification>> findNotificationsByUserIdAndIsReadAndIdGreaterThanEqualOrderByIdAsc
             (Long userId, boolean b, long id, Limit of);
+
+    Optional<Notification> findByIdAndUserId(long id, long userId);
 }
