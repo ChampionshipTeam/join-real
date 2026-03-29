@@ -45,7 +45,7 @@ public class EventService {
     }
 
     public EventFeedResponse getFeed(Long start, Integer count) {
-        int limit = (count == null || count < 1) ? 20 : Math.min(count, 100); // мягкий лимит 100
+        int limit = (count == null || count < 1) ? 20 : Math.min(count, 100);
 
         Pageable pageable = PageRequest.of(0, limit);
 
@@ -63,31 +63,27 @@ public class EventService {
     public EventDTO getEvent(Long id) {
         return eventRepository.findById(id)
                 .map(eventMapper::toDTO)
-                .orElseThrow(() -> new RuntimeException("Event not found"));
-                //.orElseThrow(() -> new ServiceException("Event not found", HTTP_STATUS.NOT_FOUND));
+                .orElseThrow(() -> new ServiceException("Event not found", HttpStatus.NOT_FOUND));
     }
 
     @Transactional
     public EventDTO patchEvent(Long id, EventRequest req, Long userId) {
         Event event = eventRepository.findById(id)
-                //.orElseThrow(() -> new RuntimeException("Event not found"));
                 .orElseThrow(() -> new ServiceException("Event not found", HttpStatus.NOT_FOUND));
 
         if (!event.getOwnerId().equals(userId)) {
-            throw new RuntimeException("Access denied: You are not the owner of this event");
-            //throw new ServiceException("Access denied: You are not the owner of this event", HTTP_STATUS.FORBIDDEN);
+            throw new ServiceException("Access denied: You are not the owner of this event", HttpStatus.FORBIDDEN);
         }
 
         // Проверка, что событие ещё не началось
         if (event.getEventDate().isBefore(java.time.LocalDate.now())) {
-            throw new RuntimeException("Cannot edit event that has already started");
-            //throw new ServiceException("Cannot edit event that has already started", HTTP_STATUS.BAD_REQUEST);
+            throw new ServiceException("Cannot edit event that has already started", HttpStatus.BAD_REQUEST);
         }
 
-        // Дополнительная проверка времени (если приходит в реквесте)
+        // Дополнительная проверка времени
         if (req.getStartTime() != null && req.getEndTimeApprox() != null &&
                 !req.getEndTimeApprox().isAfter(req.getStartTime())) {
-            throw new RuntimeException("End time must be after start time");
+            throw new ServiceException("End time must be after start time", HttpStatus.BAD_REQUEST);
         }
 
         eventMapper.patchEntity(event, req);
@@ -96,22 +92,18 @@ public class EventService {
 
     @Transactional
     public ApplicationSubmitResponse submitApplication(Long eventId, Long applicantId) {
-        // Проверка существования события
         Event event = eventRepository.findById(eventId)
-                .orElseThrow(() -> new RuntimeException("Event not found"));
+                .orElseThrow(() -> new ServiceException("Event not found", HttpStatus.NOT_FOUND));
 
-        // Запрет подачи заявки на своё событие
         if (event.getOwnerId().equals(applicantId)) {
-            throw new RuntimeException("Cannot apply to your own event");
+            throw new ServiceException("Cannot apply to your own event", HttpStatus.BAD_REQUEST);
         }
 
-        // Проверка, не подана ли уже заявка
         List<Application> existingApps = applicationRepository.findByEventId(eventId).stream()
                 .filter(app -> app.getApplicantId().equals(applicantId))
                 .toList();
 
         if (!existingApps.isEmpty()) {
-            // Возвращаем существующую заявку
             return new ApplicationSubmitResponse(existingApps.get(0).getId());
         }
 
@@ -127,15 +119,13 @@ public class EventService {
 
     public ApplicationListResponse getApplicationsByEvent(Long eventId, Long userId) {
         Event event = eventRepository.findById(eventId)
-                .orElseThrow(() -> new RuntimeException("Event not found"));
+                .orElseThrow(() -> new ServiceException("Event not found", HttpStatus.NOT_FOUND));
 
         List<Application> applications;
 
         if (event.getOwnerId().equals(userId)) {
-            // Автор события видит все заявки
             applications = applicationRepository.findByEventId(eventId);
         } else {
-            // Обычный пользователь видит только свою заявку (если есть)
             applications = applicationRepository.findByEventId(eventId).stream()
                     .filter(app -> app.getApplicantId().equals(userId))
                     .toList();
@@ -151,23 +141,21 @@ public class EventService {
     public ApplicationDTO getApplication(Long id) {
         return applicationRepository.findById(id)
                 .map(applicationMapper::toDTO)
-                .orElseThrow(() -> new RuntimeException("Application not found"));
+                .orElseThrow(() -> new ServiceException("Application not found", HttpStatus.NOT_FOUND));
     }
 
-    // В approveApplication и rejectApplication — улучшаем логику переходов статусов
     @Transactional
     public void approveApplication(Long id, Long userId) {
         Application app = applicationRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Application not found"));
+                .orElseThrow(() -> new ServiceException("Application not found", HttpStatus.NOT_FOUND));
 
         Event event = eventRepository.findById(app.getEventId())
-                .orElseThrow(() -> new RuntimeException("Event not found"));
+                .orElseThrow(() -> new ServiceException("Event not found", HttpStatus.NOT_FOUND));
 
         if (!event.getOwnerId().equals(userId)) {
-            throw new RuntimeException("Access denied: You are not the owner of this event");
+            throw new ServiceException("Access denied: You are not the owner of this event", HttpStatus.FORBIDDEN);
         }
 
-        // Простое правило перехода статусов
         if (app.getStatus() == ApplicationStatus.REJECTED) {
             log.warn("Attempt to approve already REJECTED application with id: {}", id);
         }
@@ -175,6 +163,7 @@ public class EventService {
         app.setStatus(ApplicationStatus.APPROVED);
         applicationRepository.save(app);
 
+        // Автоматическое закрытие события при достижении лимита участников
         long approvedCount = applicationRepository.findByEventId(app.getEventId()).stream()
                 .filter(a -> a.getStatus() == ApplicationStatus.APPROVED)
                 .count();
@@ -189,13 +178,13 @@ public class EventService {
     @Transactional
     public void rejectApplication(Long id, Long userId) {
         Application app = applicationRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Application not found"));
+                .orElseThrow(() -> new ServiceException("Application not found", HttpStatus.NOT_FOUND));
 
         Event event = eventRepository.findById(app.getEventId())
-                .orElseThrow(() -> new RuntimeException("Event not found"));
+                .orElseThrow(() -> new ServiceException("Event not found", HttpStatus.NOT_FOUND));
 
         if (!event.getOwnerId().equals(userId)) {
-            throw new RuntimeException("Access denied: You are not the owner of this event");
+            throw new ServiceException("Access denied: You are not the owner of this event", HttpStatus.FORBIDDEN);
         }
 
         if (app.getStatus() == ApplicationStatus.APPROVED) {
@@ -208,10 +197,10 @@ public class EventService {
 
     public ApplicationListResponse getMyApplications(Long applicantId, Long start, Integer count) {
         if (count != null && count < 1) {
-            throw new RuntimeException("Count must be greater than 0"); // жёсткая проверка по просьбе Никиты))
+            throw new ServiceException("Count must be greater than 0", HttpStatus.BAD_REQUEST);
         }
 
-        int limit = (count == null) ? 20 : Math.min(count, 100); // мягкий лимит
+        int limit = (count == null) ? 20 : Math.min(count, 100);
 
         Pageable pageable = PageRequest.of(0, limit);
 
