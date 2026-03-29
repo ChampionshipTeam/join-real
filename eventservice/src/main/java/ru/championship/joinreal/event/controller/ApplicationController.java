@@ -49,18 +49,21 @@ public class ApplicationController {
     @PostMapping("/{id}/approve")
     @PreAuthorize("hasRole('USER')")
     @Operation(summary = "Одобрить заявку", description = "Меняет статус заявки на 'одобрено'. Требует прав организатора мероприятия")
-    public ResponseEntity<Void> approve(@PathVariable Long id) {
-        log.info("Approving application {}", id);
-        eventService.approveApplication(id);
+    public ResponseEntity<Void> approve(@AuthenticationPrincipal String userId,
+                                        @PathVariable Long id) {
+        Long ownerId = Long.valueOf(userId);
+        log.info("User {} is approving application {}", ownerId, id);
+        eventService.approveApplication(id, ownerId);
         return ResponseEntity.ok().build();
     }
 
     @PostMapping("/{id}/reject")
     @PreAuthorize("hasRole('USER')")
-    @Operation(summary = "Отклонить заявку", description = "Меняет статус заявки на 'отклонено'. Требует прав организатора мероприятия")
-    public ResponseEntity<Void> reject(@PathVariable Long id) {
-        log.info("Rejecting application {}", id);
-        eventService.rejectApplication(id);
+    public ResponseEntity<Void> reject(@AuthenticationPrincipal String userId,
+                                       @PathVariable Long id) {
+        Long ownerId = Long.valueOf(userId);
+        log.info("User {} is rejecting application {}", ownerId, id);
+        eventService.rejectApplication(id, ownerId);
         return ResponseEntity.ok().build();
     }
 
