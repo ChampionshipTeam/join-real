@@ -12,6 +12,7 @@ dependencies {
     implementation 'org.springframework.boot:spring-boot-starter-jdbc'
     implementation 'org.springframework.boot:spring-boot-starter-liquibase'
     implementation 'org.yaml:snakeyaml'
+    implementation("io.swagger.core.v3:swagger-annotations:2.2.43")
 
     runtimeOnly 'org.postgresql:postgresql'
 }

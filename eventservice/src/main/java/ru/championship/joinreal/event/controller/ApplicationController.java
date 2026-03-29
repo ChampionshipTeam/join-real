@@ -1,5 +1,7 @@
 package ru.championship.joinreal.event.controller;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
@@ -11,6 +13,7 @@ import ru.championship.joinreal.event.service.EventService;
 
 @RestController
 @RequestMapping("/application")
+@Tag(name = "Applications", description = "Управление заявками на мероприятия")
 @Slf4j
 @RequiredArgsConstructor
 public class ApplicationController {
@@ -19,6 +22,7 @@ public class ApplicationController {
 
     @PostMapping("/submit/{eventId}")
     @PreAuthorize("hasRole('USER')")
+    @Operation(summary = "Подать заявку на мероприятие", description = "Создаёт новую заявку от имени авторизованного пользователя на указанное мероприятие")
     public ResponseEntity<ApplicationSubmitResponse> submit(@AuthenticationPrincipal String userId,
                                                             @PathVariable Long eventId) {
         Long applicantId = Long.valueOf(userId);
@@ -28,6 +32,7 @@ public class ApplicationController {
 
     @GetMapping("/event/{eventId}")
     @PreAuthorize("hasRole('USER')")
+    @Operation(summary = "Получить заявки по мероприятию", description = "Возвращает список всех заявок, связанных с указанным мероприятием")
     public ResponseEntity<ApplicationListResponse> getByEvent(@PathVariable Long eventId) {
         log.info("Fetching applications for event {}", eventId);
         return ResponseEntity.ok(eventService.getApplicationsByEvent(eventId));
@@ -35,6 +40,7 @@ public class ApplicationController {
 
     @GetMapping("/{id}")
     @PreAuthorize("hasRole('USER')")
+    @Operation(summary = "Получить заявку по ID", description = "Возвращает детальную информацию о заявке по её уникальному идентификатору")
     public ResponseEntity<ApplicationDTO> getApplication(@PathVariable Long id) {
         log.info("Fetching application details for id {}", id);
         return ResponseEntity.ok(eventService.getApplication(id));
@@ -42,6 +48,7 @@ public class ApplicationController {
 
     @PostMapping("/{id}/approve")
     @PreAuthorize("hasRole('USER')")
+    @Operation(summary = "Одобрить заявку", description = "Меняет статус заявки на 'одобрено'. Требует прав организатора мероприятия")
     public ResponseEntity<Void> approve(@PathVariable Long id) {
         log.info("Approving application {}", id);
         eventService.approveApplication(id);
@@ -50,6 +57,7 @@ public class ApplicationController {
 
     @PostMapping("/{id}/reject")
     @PreAuthorize("hasRole('USER')")
+    @Operation(summary = "Отклонить заявку", description = "Меняет статус заявки на 'отклонено'. Требует прав организатора мероприятия")
     public ResponseEntity<Void> reject(@PathVariable Long id) {
         log.info("Rejecting application {}", id);
         eventService.rejectApplication(id);
@@ -58,6 +66,7 @@ public class ApplicationController {
 
     @GetMapping("/my")
     @PreAuthorize("hasRole('USER')")
+    @Operation(summary = "Получить мои заявки", description = "Возвращает пагинированный список заявок текущего пользователя. Поддерживает курсорную пагинацию через параметр start")
     public ResponseEntity<ApplicationListResponse> getMy(@AuthenticationPrincipal String userId,
                                                          @RequestParam(required = false) Long start,
                                                          @RequestParam(defaultValue = "20") Integer count) {
