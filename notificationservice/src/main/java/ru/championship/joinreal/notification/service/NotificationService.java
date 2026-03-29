@@ -45,7 +45,7 @@ public class NotificationService {
         if (notification != null) {
             if (!notification.isRead()) {
                 log.info("Notification with id: {} mark as 'read'", notificationId);
-                notification.readNotification();
+                notification.setRead(true);
             } else {
                 log.warn("Notification with id {} already 'read'", notificationId);
             }
