@@ -23,7 +23,7 @@ public class NotificationService {
         Optional<Notification> notification = repository.findByIdAndUserId(notificationId, userId);
 
         if (notification.isEmpty()) {
-            log.warn("Notification with id={} doesn't exists", notificationId);
+            log.warn("Notification with id={} for user with id={} doesn't exists", notificationId, userId);
             return null;
         }
 
