@@ -22,7 +22,6 @@ public class EventMapper {
                 .endTimeApprox(req.getEndTimeApprox())
                 .requiredParticipants(req.getRequiredParticipants())
                 .ownerId(ownerId)
-                .status(req.getStatus() != null ? req.getStatus() : EventStatus.OPEN)
                 .visibility(req.getVisibility() != null ? req.getVisibility() : Visibility.PUBLIC)
                 .build();
         if (req.getTags() != null) event.getTags().addAll(req.getTags());
@@ -55,7 +54,6 @@ public class EventMapper {
         if (req.getStartTime() != null) event.setStartTime(req.getStartTime());
         if (req.getEndTimeApprox() != null) event.setEndTimeApprox(req.getEndTimeApprox());
         if (req.getRequiredParticipants() != null) event.setRequiredParticipants(req.getRequiredParticipants());
-        if (req.getStatus() != null) event.setStatus(req.getStatus());
         if (req.getVisibility() != null) event.setVisibility(req.getVisibility());
         if (req.getTags() != null) {
             event.getTags().clear();
