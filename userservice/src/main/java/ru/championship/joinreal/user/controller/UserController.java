@@ -8,6 +8,8 @@ import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
 import ru.championship.joinreal.user.dto.UserDTO;
 import ru.championship.joinreal.user.dto.UserRequest;
@@ -15,7 +17,6 @@ import ru.championship.joinreal.user.service.UserService;
 
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.security.core.context.SecurityContextHolder;
 
 @RestController
 @RequestMapping("/user")
@@ -106,7 +107,8 @@ public class UserController {
     }
 
     private boolean isInternal() {
-        return SecurityContextHolder.getContext().getAuthentication().getAuthorities().stream()
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        return auth != null && auth.getAuthorities().stream()
                 .anyMatch(a -> a.getAuthority().equals("ROLE_INTERNAL"));
     }
 }
