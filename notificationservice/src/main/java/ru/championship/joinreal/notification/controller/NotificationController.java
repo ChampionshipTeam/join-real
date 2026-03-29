@@ -6,7 +6,6 @@ import io.swagger.v3.oas.annotations.media.ArraySchema;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
-import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
@@ -34,11 +33,9 @@ public class NotificationController {
             description = "Returns a specific notification of the current user. " +
                     "If the notification is not found or does not belong to the user, returns 404."
     )
-    @ApiResponses({
-            @ApiResponse(responseCode = "200", description = "Notification found",
-                    content = @Content(schema = @Schema(implementation = Notification.class))),
-            @ApiResponse(responseCode = "404", description = "Notification not found", content = @Content)
-    })
+    @ApiResponse(responseCode = "200", description = "Notification found",
+                    content = @Content(schema = @Schema(implementation = Notification.class)))
+    @ApiResponse(responseCode = "404", description = "Notification not found", content = @Content)
     public ResponseEntity<Notification> getNotification(
             @Parameter(description = "Notification ID", required = true, example = "1")
             @PathVariable(name = "id") long notificationId,
@@ -60,11 +57,9 @@ public class NotificationController {
             summary = "Mark notification as read",
             description = "Changes the notification status to 'read'. Returns the updated notification."
     )
-    @ApiResponses({
-            @ApiResponse(responseCode = "200", description = "Notification successfully updated",
-                    content = @Content(schema = @Schema(implementation = Notification.class))),
-            @ApiResponse(responseCode = "404", description = "Notification not found", content = @Content)
-    })
+    @ApiResponse(responseCode = "200", description = "Notification successfully updated",
+                    content = @Content(schema = @Schema(implementation = Notification.class)))
+    @ApiResponse(responseCode = "404", description = "Notification not found", content = @Content)
     public ResponseEntity<Notification> readNotification(
             @Parameter(description = "Notification ID", required = true, example = "1")
             @PathVariable(name = "id") long notificationId,
