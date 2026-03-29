@@ -14,14 +14,16 @@ public class RegisterRequest {
     
     @NotBlank(message = "Login (email) cannot be empty")
     @Email(message = "Login must be a valid email address")
+    @JsonProperty("login")
     private String login;
 
     @NotBlank(message = "Password cannot be empty")
     @Size(min = 8, message = "Password must be at least 8 characters long")
     @Pattern(regexp = "^(?=.*[0-9])(?=.*[a-zA-Z]).*$", message = "Password must contain at least one letter and one number")
+    @JsonProperty("password")
     private String password;
 
-    @JsonProperty("user-info")
+    @JsonProperty("user_info")
     @NotNull(message = "User info is required")
     @Valid
     private UserInfoDTO userInfo;
