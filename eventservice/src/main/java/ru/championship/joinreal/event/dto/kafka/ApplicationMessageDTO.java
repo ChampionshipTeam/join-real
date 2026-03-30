@@ -17,11 +17,11 @@ public class ApplicationMessageDTO {
     @JsonProperty("application_id")
     private String id;
 
-    @JsonProperty("event_id")
-    private long eventId;
-
     @JsonProperty("event_name")
     private String eventName;
+
+    @JsonProperty("event_owner_id")
+    private long eventOwnerId;
 
     @JsonProperty("status")
     private ApplicationStatus status;
