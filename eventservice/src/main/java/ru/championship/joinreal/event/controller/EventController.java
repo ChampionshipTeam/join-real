@@ -1,6 +1,7 @@
 package ru.championship.joinreal.event.controller;
 
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -23,7 +24,9 @@ public class EventController {
 
     @PostMapping
     @PreAuthorize("hasRole('USER')")
-    @Operation(summary = "Создать мероприятие")
+    @Operation(summary = "Создать мероприятие", description = "Создаёт новое мероприятие от имени авторизованного пользователя")
+    @ApiResponse(responseCode = "200", description = "Мероприятие успешно создано")
+    @ApiResponse(responseCode = "401", description = "Не авторизован")
     public ResponseEntity<EventDTO> create(@AuthenticationPrincipal String userId,
                                            @Valid @RequestBody EventRequest req) {
         Long user = Long.valueOf(userId);
@@ -33,7 +36,10 @@ public class EventController {
 
     @GetMapping("/{id}")
     @PreAuthorize("hasRole('USER')")
-    @Operation(summary = "Получить мероприятие по ID")
+    @Operation(summary = "Получить мероприятие по ID", description = "Возвращает детальную информацию о мероприятии по его уникальному идентификатору")
+    @ApiResponse(responseCode = "200", description = "Мероприятие успешно получено")
+    @ApiResponse(responseCode = "401", description = "Не авторизован")
+    @ApiResponse(responseCode = "404", description = "Мероприятие не найдено")
     public ResponseEntity<EventDTO> getById(@AuthenticationPrincipal String userId,
                                             @PathVariable Long id) {
         log.info("User {} is fetching event {}", userId, id);
@@ -42,7 +48,11 @@ public class EventController {
 
     @PatchMapping("/{id}")
     @PreAuthorize("hasRole('USER')")
-    @Operation(summary = "Обновить мероприятие")
+    @Operation(summary = "Обновить мероприятие", description = "Обновляет данные мероприятия. Доступно только организатору")
+    @ApiResponse(responseCode = "200", description = "Мероприятие успешно обновлено")
+    @ApiResponse(responseCode = "401", description = "Не авторизован")
+    @ApiResponse(responseCode = "403", description = "Доступ запрещён: требуется быть организатором мероприятия")
+    @ApiResponse(responseCode = "404", description = "Мероприятие не найдено")
     public ResponseEntity<EventDTO> patch(@AuthenticationPrincipal String userId,
                                           @PathVariable Long id,
                                           @Valid @RequestBody EventRequest req) {
@@ -53,7 +63,9 @@ public class EventController {
 
     @GetMapping
     @PreAuthorize("hasRole('USER')")
-    @Operation(summary = "Получить ленту мероприятий")
+    @Operation(summary = "Получить ленту мероприятий", description = "Возвращает пагинированный список мероприятий в ленте")
+    @ApiResponse(responseCode = "200", description = "Лента мероприятий успешно получена")
+    @ApiResponse(responseCode = "401", description = "Не авторизован")
     public ResponseEntity<EventFeedResponse> getFeed(@AuthenticationPrincipal String userId,
                                                      @RequestParam(required = false) Long start,
                                                      @RequestParam(defaultValue = "20") Integer count) {
