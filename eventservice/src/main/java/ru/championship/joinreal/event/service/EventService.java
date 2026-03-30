@@ -88,23 +88,24 @@ public class EventService {
             throw new ServiceException("Access denied: You are not the owner of this event", HttpStatus.FORBIDDEN);
         }
 
-        if (event.getEventDate().isBefore(java.time.LocalDate.now())) {
-            throw new ServiceException("Cannot edit event that has already started", HttpStatus.BAD_REQUEST);
+        LocalDate effectiveDate = (req.getEventDate() != null) ? req.getEventDate() : event.getEventDate();
+        LocalTime effectiveStartTime = (req.getStartTime() != null) ? req.getStartTime() : event.getStartTime();
+        LocalTime effectiveEndTime = (req.getEndTimeApprox() != null) ? req.getEndTimeApprox() : event.getEndTimeApprox();
+
+        java.time.LocalDateTime eventStartDateTime = java.time.LocalDateTime.of(effectiveDate, effectiveStartTime);
+        if (eventStartDateTime.isBefore(java.time.LocalDateTime.now())) {
+            throw new ServiceException("Event start time cannot be in the past", HttpStatus.BAD_REQUEST);
         }
 
-        if (req.getStartTime() != null) {
-            if (req.getStartTime().isBefore(LocalTime.from(java.time.LocalDateTime.now()))) {
-                throw new ServiceException("Event start time cannot be in the past", HttpStatus.BAD_REQUEST);
-            }
-        }
-
-        if (req.getStartTime() != null && req.getEndTimeApprox() != null &&
-                !req.getEndTimeApprox().isAfter(req.getStartTime())) {
+        if (effectiveEndTime != null && !effectiveEndTime.isAfter(effectiveStartTime)) {
             throw new ServiceException("End time must be after start time", HttpStatus.BAD_REQUEST);
         }
 
         eventMapper.patchEntity(event, req);
-        return eventMapper.toDTO(eventRepository.save(event));
+        Event savedEvent = eventRepository.save(event);
+
+        log.info("Event {} updated by user {}", id, userId);
+        return eventMapper.toDTO(savedEvent);
     }
 
     @Transactional
