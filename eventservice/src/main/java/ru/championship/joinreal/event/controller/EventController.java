@@ -6,12 +6,16 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import ru.championship.joinreal.event.dto.*;
 import ru.championship.joinreal.event.service.EventService;
+
+import java.time.LocalDate;
+import java.util.List;
 
 @RestController
 @RequestMapping("/event")
@@ -63,13 +67,22 @@ public class EventController {
 
     @GetMapping
     @PreAuthorize("hasRole('USER')")
-    @Operation(summary = "Получить ленту мероприятий", description = "Возвращает пагинированный список мероприятий в ленте")
+    @Operation(summary = "Получить ленту мероприятий", description = "Возвращает пагинированный список мероприятий с фильтрацией")
     @ApiResponse(responseCode = "200", description = "Лента мероприятий успешно получена")
     @ApiResponse(responseCode = "401", description = "Не авторизован")
-    public ResponseEntity<EventFeedResponse> getFeed(@AuthenticationPrincipal String userId,
-                                                     @RequestParam(required = false) Long start,
-                                                     @RequestParam(defaultValue = "20") Integer count) {
-        log.info("User {} is requesting event feed (start: {}, count: {})", userId, start, count);
-        return ResponseEntity.ok(eventService.getFeed(start, count));
+    @ApiResponse(responseCode = "403", description = "Доступ запрещен (нет нужной роли)")
+    public ResponseEntity<EventFeedResponse> getFeed(
+            @RequestParam(required = false) Long start,
+            @RequestParam(defaultValue = "20") Integer count,
+            @RequestParam(required = false) String city,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate eventDateFrom,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate eventDateTo,
+            @RequestParam(required = false) List<String> tags) {
+
+        log.info("User requesting feed: city={}, dates=[{} - {}], tags={}, start={}, count={}",
+                city, eventDateFrom, eventDateTo, tags, start, count);
+
+        EventFeedResponse response = eventService.getFeed(start, count, city, eventDateFrom, eventDateTo, tags);
+        return ResponseEntity.ok(response);
     }
 }
