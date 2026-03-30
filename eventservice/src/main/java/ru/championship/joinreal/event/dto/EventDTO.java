@@ -1,23 +1,67 @@
 package ru.championship.joinreal.event.dto;
 
-import lombok.AllArgsConstructor;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
+import com.fasterxml.jackson.annotation.JsonProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
+import lombok.*;
+import ru.championship.joinreal.event.entity.enums.EventStatus;
+import ru.championship.joinreal.event.entity.enums.Visibility;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.util.List;
 
+@Data
+@Builder
 @NoArgsConstructor
 @AllArgsConstructor
-@Getter
-@Setter
+@Schema(description = "Детальная информация о мероприятии")
 public class EventDTO {
-    private long eventId;
-    private String eventName;
-    private long userId;
-    private String reason;
 
-    public EventDTO(long eventId, String eventName, long userId) {
-        this.eventId = eventId;
-        this.eventName = eventName;
-        this.userId = userId;
-    }
+    @JsonProperty("id")
+    @Schema(description = "Уникальный идентификатор мероприятия", example = "101", accessMode = Schema.AccessMode.READ_ONLY)
+    private Long id;
+
+    @JsonProperty("title")
+    @Schema(description = "Название мероприятия", example = "Турнир по футболу 5x5")
+    private String title;
+
+    @JsonProperty("city")
+    @Schema(description = "Город проведения", example = "Москва")
+    private String city;
+
+    @JsonProperty("eventDate")
+    @Schema(description = "Дата проведения мероприятия (формат YYYY-MM-DD)", example = "2024-06-15")
+    private LocalDate eventDate;
+
+    @JsonProperty("startTime")
+    @Schema(description = "Время начала мероприятия (формат HH:MM)", example = "18:00")
+    private LocalTime startTime;
+
+    @JsonProperty("endTimeApprox")
+    @Schema(description = "Приблизительное время окончания (формат HH:MM)", example = "20:00", nullable = true)
+    private LocalTime endTimeApprox;
+
+    @JsonProperty("requiredParticipants")
+    @Schema(description = "Необходимое количество участников для старта", example = "10", minimum = "1")
+    private Integer requiredParticipants;
+
+    @JsonProperty("ownerId")
+    @Schema(description = "ID владельца (организатора) мероприятия", example = "55", accessMode = Schema.AccessMode.READ_ONLY)
+    private Long ownerId;
+
+    @JsonProperty("status")
+    @Schema(description = "Текущий статус мероприятия", example = "OPEN", allowableValues = {"DRAFT", "OPEN", "CLOSED", "COMPLETED", "CANCELLED"})
+    private EventStatus status;
+
+    @JsonProperty("visibility")
+    @Schema(description = "Видимость мероприятия", example = "PUBLIC", allowableValues = {"PUBLIC", "PRIVATE", "FRIENDS_ONLY"})
+    private Visibility visibility;
+
+    @JsonProperty("tags")
+    @Schema(description = "Список тегов для категоризации", example = "[\"спорт\", \"футбол\", \"любители\"]")
+    private List<String> tags;
+
+    @JsonProperty("createdAt")
+    @Schema(description = "Дата и время создания записи (ISO 8601)", example = "2024-05-01T12:00:00Z", accessMode = Schema.AccessMode.READ_ONLY)
+    private Instant createdAt;
 }
