@@ -3,7 +3,7 @@ import { useParams, Link } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Layout } from '../components/Layout';
 import api from '../api/client';
-import { MapPin, Calendar, Info, Edit, Phone, X, Save, ChevronLeft } from 'lucide-react';
+import { MapPin, Calendar, Info, Edit, Phone, X, Save, ChevronLeft, AlertCircle } from 'lucide-react';
 
 interface UserProfile {
   id: number;
@@ -21,6 +21,7 @@ export const ProfilePage = () => {
   const queryClient = useQueryClient();
   const [isEditing, setIsEditing] = useState(false);
   const [editData, setEditData] = useState<Partial<UserProfile>>({});
+  const [updateError, setUpdateError] = useState('');
 
   // 1. Получаем данные о СЕБЕ, чтобы знать свой ID
   const { data: me } = useQuery<UserProfile>({
@@ -51,6 +52,14 @@ export const ProfilePage = () => {
       queryClient.invalidateQueries({ queryKey: ['me'] });
       queryClient.invalidateQueries({ queryKey: ['user', 'me'] });
       setIsEditing(false);
+      setUpdateError('');
+    },
+    onError: (err: any) => {
+      if (err.response?.status === 409) {
+        setUpdateError('Никнейм уже занят');
+      } else {
+        setUpdateError(err.response?.data?.message || 'Ошибка при обновлении профиля');
+      }
     }
   });
 
@@ -111,11 +120,19 @@ export const ProfilePage = () => {
               {isEditing ? (
                 <div className="space-y-3 max-w-sm">
                   <input 
-                    className="text-2xl font-black w-full border-b-2 border-blue-500 outline-none"
+                    className={`text-2xl font-black w-full border-b-2 outline-none ${updateError ? 'border-red-500 text-red-600' : 'border-blue-500 text-slate-900'}`}
                     value={editData.nickname || ''}
-                    onChange={e => setEditData({...editData, nickname: e.target.value})}
+                    onChange={e => {
+                      setEditData({...editData, nickname: e.target.value});
+                      if (updateError) setUpdateError('');
+                    }}
                     placeholder="Никнейм"
                   />
+                  {updateError && (
+                    <p className="text-red-500 text-xs font-bold flex items-center gap-1">
+                      <AlertCircle className="w-3 h-3" /> {updateError}
+                    </p>
+                  )}
                   <input 
                     className="text-slate-500 font-medium w-full border-b border-slate-200 outline-none"
                     value={editData.city || ''}
