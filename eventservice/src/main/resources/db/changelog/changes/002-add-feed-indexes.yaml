@@ -1,0 +1,15 @@
+databaseChangeLog:
+  - changeSet:
+      id: 002-add-feed-indexes
+      author: daniel savushkin
+      changes:
+        - sql:
+            sql: CREATE INDEX IF NOT EXISTS idx_events_city_lower ON events (LOWER(city));
+        - sql:
+            sql: CREATE INDEX IF NOT EXISTS idx_events_event_date ON events (event_date);
+        - sql:
+            sql: CREATE INDEX IF NOT EXISTS idx_events_feed_cursor ON events (event_date, LOWER(city), id DESC);
+        - sql:
+            sql: CREATE INDEX IF NOT EXISTS idx_event_tags_tag_event_id ON event_tags (tag, event_id);
+        - sql:
+            sql: ANALYZE events; ANALYZE event_tags;
