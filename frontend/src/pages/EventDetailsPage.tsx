@@ -251,13 +251,13 @@ export const EventDetailsPage = () => {
                 <UserIcon className="w-3 h-3" /> Организатор
               </h3>
               <div className="flex items-center gap-4">
-                 <div className="w-14 h-14 bg-gradient-to-br from-blue-400 to-blue-600 rounded-2xl flex items-center justify-center font-black text-2xl shadow-lg uppercase">
+                 <Link to={isCreator ? "/profile" : `/profile/${event.owner_id}`} className="w-14 h-14 bg-gradient-to-br from-blue-400 to-blue-600 rounded-2xl flex items-center justify-center font-black text-2xl shadow-lg uppercase hover:scale-105 transition-transform shrink-0">
                     {isCreator ? 'ВЫ' : <UserIcon className="w-8 h-8 text-white opacity-50" />}
-                 </div>
-                 <div>
-                    <div className="font-black text-lg tracking-tight">
+                 </Link>
+                 <div className="min-w-0">
+                    <Link to={isCreator ? "/profile" : `/profile/${event.owner_id}`} className="font-black text-lg tracking-tight hover:text-blue-400 transition-colors block truncate">
                       {isCreator ? 'Это ваше событие' : <UserNickname userId={event.owner_id} />}
-                    </div>
+                    </Link>
                     <div className="text-xs font-bold text-blue-400 uppercase tracking-widest mt-0.5">В сети</div>
                  </div>
               </div>
