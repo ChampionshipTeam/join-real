@@ -15,7 +15,7 @@ databaseChangeLog:
                     nullable: false
               - column:
                   name: message
-                  type: varchar(300)
+                  type: varchar(500)
                   constraints:
                     nullable: false
               - column:
@@ -44,5 +44,5 @@ databaseChangeLog:
             sql: |
               ALTER TABLE notifications
                 ADD CONSTRAINT chk_notification_type
-                CHECK (notification_type IN ('APPROVED_APPLICATION', 'REJECTED_APPLICATION', 'CREATED_EVENT',
-                                             'UPDATED_EVENT', 'FINISHED_EVENT'));
+                CHECK (notification_type IN ('APPROVED_APPLICATION', 'REJECTED_APPLICATION', 'PENDING_APPLICATION', 
+                                             'OPEN_EVENT', 'CLOSED_EVENT', 'CANCELLED_EVENT', 'SUSPENDED_EVENT'));

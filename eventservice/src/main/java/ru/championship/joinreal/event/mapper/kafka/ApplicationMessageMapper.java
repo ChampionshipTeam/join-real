@@ -10,6 +10,7 @@ import ru.championship.joinreal.event.service.EventService;
 public interface ApplicationMessageMapper {
 
     @Mapping(target = "id", expression = "java(application.getStatus().name() + \"_\" + application.getId())")
+    @Mapping(target = "status", expression = "java(application.getStatus().name())")
     @Mapping(source = "comment", target = "reason")
     @Mapping(source = "applicantId", target = "ownerId")
     @Mapping(target = "eventName", ignore = true)

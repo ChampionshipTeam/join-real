@@ -32,5 +32,5 @@ public class Notification {
     private final NotificationType notificationType;
 
     @Column(name = "created_at", nullable = false)
-    private OffsetDateTime createdAt;
+    private final OffsetDateTime createdAt;
 }

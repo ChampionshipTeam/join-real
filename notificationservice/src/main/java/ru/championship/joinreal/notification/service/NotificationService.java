@@ -5,9 +5,13 @@ import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Limit;
 import org.springframework.stereotype.Service;
+import ru.championship.joinreal.notification.dto.ApplicationMessageDTO;
+import ru.championship.joinreal.notification.dto.EventMessageDTO;
 import ru.championship.joinreal.notification.model.Notification;
+import ru.championship.joinreal.notification.model.NotificationType;
 import ru.championship.joinreal.notification.repository.NotificationRepository;
 
+import java.time.ZoneOffset;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Optional;
@@ -80,5 +84,92 @@ public class NotificationService {
 
         log.info("User with id: {} hasn't notifications yet", userId);
         return new LinkedList<>();
+    }
+
+    public void handleApplicationType(ApplicationMessageDTO applicationMessage) {
+        NotificationType notificationType = NotificationType.fromStatusString(applicationMessage.getStatus());
+
+        switch (notificationType) {
+            case PENDING_APPLICATION -> {
+                String messageForParticipant = "Ваша заявка на событие '" + applicationMessage.getEventName() +
+                        "' находится на рассмотрении";
+                makeNotificationFromApplication(applicationMessage, applicationMessage.getOwnerId(),
+                        notificationType, messageForParticipant);
+
+                String messageForEventOwner = "На ваше событие '" + applicationMessage.getEventName() + "' поступила новая заявка " +
+                        getApplicationIdFromMessageId(applicationMessage.getId());
+                makeNotificationFromApplication(applicationMessage, applicationMessage.getEventOwnerId(),
+                        notificationType, messageForEventOwner);
+            }
+
+            case APPROVED_APPLICATION -> {
+                String message = "Ваша заявка на событие '" + applicationMessage.getEventName() + "' была принята!";
+                makeNotificationFromApplication(applicationMessage, applicationMessage.getOwnerId(),
+                        notificationType, message);
+            }
+
+            case REJECTED_APPLICATION -> {
+                String message = "Ваша заявка на событие '" + applicationMessage.getEventName() +
+                        "' была отклонена по причине: " +
+                        applicationMessage.getReason();
+                makeNotificationFromApplication(applicationMessage, applicationMessage.getOwnerId(),
+                        notificationType, message);
+            }
+        }
+    }
+
+    private void makeNotificationFromApplication(ApplicationMessageDTO applicationMessage, long ownerId,
+                                                 NotificationType notificationType, String message) {
+        Notification notification = new Notification(
+                message,
+                ownerId,
+                notificationType,
+                applicationMessage.getCreatedAt().atOffset(ZoneOffset.UTC)
+        );
+
+        repository.save(notification);
+    }
+
+    private long getApplicationIdFromMessageId(String messageId) {
+        return Long.parseLong(messageId.split("_")[1]);
+    }
+
+    public void handleEventType(EventMessageDTO eventMessage) {
+        NotificationType notificationType = NotificationType.fromStatusString(eventMessage.getStatus());
+
+        switch (notificationType) {
+            case OPEN_EVENT -> {
+                String message = "Ваше событие '" + eventMessage.getEventName() + "' успешно создано!";
+                makeNotificationFromEvent(eventMessage, notificationType, message);
+            }
+
+            case CLOSED_EVENT -> {
+                String message = "Ваше событие '" + eventMessage.getEventName() +
+                        "' закрыто по истечению срока проведения>!";
+                makeNotificationFromEvent(eventMessage, notificationType, message);
+            }
+
+            case CANCELLED_EVENT -> {
+                String message = "Ваше событие '" + eventMessage.getEventName() + "' отменено!";
+                makeNotificationFromEvent(eventMessage, notificationType, message);
+            }
+
+            case SUSPENDED_EVENT -> {
+                String message = "Ваше событие '" + eventMessage.getEventName() + "' приостановлено!";
+                makeNotificationFromEvent(eventMessage, notificationType, message);
+            }
+        }
+    }
+
+    private void  makeNotificationFromEvent(EventMessageDTO eventMessage, NotificationType notificationType,
+                                            String message) {
+        Notification notification = new Notification(
+                message,
+                eventMessage.getOwnerId(),
+                notificationType,
+                eventMessage.getCreatedAt().atOffset(ZoneOffset.UTC)
+        );
+
+        repository.save(notification);
     }
 }

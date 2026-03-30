@@ -5,7 +5,6 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-import ru.championship.joinreal.event.entity.enums.ApplicationStatus;
 
 import java.time.Instant;
 
@@ -24,7 +23,7 @@ public class ApplicationMessageDTO {
     private long eventOwnerId;
 
     @JsonProperty("status")
-    private ApplicationStatus status;
+    private String status;
 
     @JsonProperty("owner_id")
     private long ownerId;
