@@ -143,8 +143,9 @@ export const EventDetailsPage = () => {
                 ) : (
                   <div className="space-y-3">
                     {applications.map((req) => (
-                      <div key={req.id} className="p-6 bg-slate-50 rounded-3xl border border-slate-100 flex items-center justify-between group hover:bg-white hover:shadow-lg hover:shadow-slate-100 transition-all">
-                        <div className="flex items-center gap-4 min-w-0">
+                      <div key={req.id} className="bg-slate-50 rounded-3xl border border-slate-100 flex items-stretch overflow-hidden group hover:bg-white hover:shadow-xl hover:shadow-slate-100 transition-all">
+                        {/* Левая часть: Игрок */}
+                        <div className="flex-1 p-6 flex items-center gap-4 min-w-0">
                            <div className="w-12 h-12 bg-white rounded-2xl flex items-center justify-center shadow-sm border border-slate-100 shrink-0">
                               <UserIcon className="w-6 h-6 text-slate-300" />
                            </div>
@@ -153,23 +154,26 @@ export const EventDetailsPage = () => {
                            </div>
                         </div>
 
-                        <div className="flex items-center gap-3 shrink-0">
+                        {/* Правая часть: Статус или Кнопки */}
+                        <div className="shrink-0 flex">
                           {req.status === 'PENDING' ? (
-                            <>
+                            <div className="px-6 flex items-center gap-2 border-l border-slate-200 bg-slate-50/50">
                               <button onClick={() => handleApprove.mutate(req.id)} className="px-6 py-2.5 bg-green-600 text-white rounded-xl text-xs font-black uppercase hover:bg-green-700 transition-all shadow-lg shadow-green-100">Принять</button>
                               <button onClick={() => handleReject.mutate(req.id)} className="px-6 py-2.5 bg-white text-red-500 border border-red-100 rounded-xl text-xs font-black uppercase hover:bg-red-50 transition-all">Отказ</button>
-                            </>
+                            </div>
                           ) : (
-                            <div className={`flex items-center gap-2 px-4 py-2 rounded-xl font-black text-sm uppercase tracking-wider ${
-                              req.status === 'APPROVED' ? 'text-green-600' : 'text-red-500 opacity-60'
+                            <div className={`w-32 sm:w-40 flex flex-col items-center justify-center border-l border-white/20 transition-all ${
+                              req.status === 'APPROVED' ? 'bg-green-600 text-white' : 'bg-red-500 text-white opacity-80'
                             }`}>
                               {req.status === 'APPROVED' ? (
                                 <>
-                                  <CheckCircle className="w-5 h-5" /> Принято
+                                  <CheckCircle className="w-6 h-6 mb-1" />
+                                  <span className="text-[10px] font-black uppercase tracking-widest text-center">Принято</span>
                                 </>
                               ) : (
                                 <>
-                                  <XCircle className="w-5 h-5" /> Отклонено
+                                  <XCircle className="w-6 h-6 mb-1" />
+                                  <span className="text-[10px] font-black uppercase tracking-widest text-center">Отклонено</span>
                                 </>
                               )}
                             </div>
