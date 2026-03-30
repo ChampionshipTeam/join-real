@@ -10,13 +10,9 @@ import java.time.LocalDate;
 import java.util.List;
 
 public interface EventRepository extends JpaRepository<Event, Long> {
-    /**
-     * Основной запрос для ленты с поддержкой всех фильтров.
-     * Все параметры optional (если null — условие пропускается).
-     */
     @Query("SELECT e FROM Event e " +
             "WHERE (:startId IS NULL OR e.id < :startId) " +
-            "AND (:city IS NULL OR LOWER(e.city) = LOWER(:city)) " +
+            "AND (:city IS NULL OR LOWER(e.city) = LOWER(CAST(:city AS string))) " +
             "AND (:eventDateFrom IS NULL OR e.eventDate >= :eventDateFrom) " +
             "AND (:eventDateTo IS NULL OR e.eventDate <= :eventDateTo) " +
             "AND (:tags IS NULL OR EXISTS (SELECT t FROM e.tags t WHERE t IN :tags)) " +
