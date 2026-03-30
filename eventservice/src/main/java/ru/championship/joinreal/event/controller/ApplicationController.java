@@ -1,6 +1,7 @@
 package ru.championship.joinreal.event.controller;
 
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -23,6 +24,9 @@ public class ApplicationController {
     @PostMapping("/submit/{eventId}")
     @PreAuthorize("hasRole('USER')")
     @Operation(summary = "Подать заявку на мероприятие", description = "Создаёт новую заявку от имени авторизованного пользователя на указанное мероприятие")
+    @ApiResponse(responseCode = "200", description = "Заявка успешно подана")
+    @ApiResponse(responseCode = "401", description = "Не авторизован")
+    @ApiResponse(responseCode = "404", description = "Мероприятие не найдено")
     public ResponseEntity<ApplicationSubmitResponse> submit(@AuthenticationPrincipal String userId,
                                                             @PathVariable Long eventId) {
         Long applicantId = Long.valueOf(userId);
@@ -32,7 +36,9 @@ public class ApplicationController {
 
     @GetMapping("/event/{eventId}")
     @PreAuthorize("hasRole('USER')")
-    @Operation(summary = "Получить заявки на мероприятие")
+    @Operation(summary = "Получить заявки на мероприятие", description = "Возвращает список всех заявок на указанное мероприятие (доступно организатору)")
+    @ApiResponse(responseCode = "200", description = "Список заявок успешно получен")
+    @ApiResponse(responseCode = "401", description = "Не авторизован")
     public ResponseEntity<ApplicationListResponse> getByEvent(@AuthenticationPrincipal String userId,
                                                               @PathVariable Long eventId) {
         Long requesterId = Long.valueOf(userId);
@@ -43,6 +49,9 @@ public class ApplicationController {
     @GetMapping("/{id}")
     @PreAuthorize("hasRole('USER')")
     @Operation(summary = "Получить заявку по ID", description = "Возвращает детальную информацию о заявке по её уникальному идентификатору")
+    @ApiResponse(responseCode = "200", description = "Заявка успешно получена")
+    @ApiResponse(responseCode = "401", description = "Не авторизован")
+    @ApiResponse(responseCode = "404", description = "Заявка не найдена")
     public ResponseEntity<ApplicationDTO> getApplication(@AuthenticationPrincipal String userId,
                                                          @PathVariable Long id) {
         Long ownerId = Long.valueOf(userId);
@@ -53,6 +62,10 @@ public class ApplicationController {
     @PostMapping("/{id}/approve")
     @PreAuthorize("hasRole('USER')")
     @Operation(summary = "Одобрить заявку", description = "Меняет статус заявки на 'одобрено'. Требует прав организатора мероприятия")
+    @ApiResponse(responseCode = "200", description = "Заявка успешно одобрена")
+    @ApiResponse(responseCode = "401", description = "Не авторизован")
+    @ApiResponse(responseCode = "403", description = "Доступ запрещён: требуется быть организатором мероприятия")
+    @ApiResponse(responseCode = "404", description = "Заявка не найдена")
     public ResponseEntity<Void> approve(@AuthenticationPrincipal String userId,
                                         @PathVariable Long id) {
         Long ownerId = Long.valueOf(userId);
@@ -63,6 +76,11 @@ public class ApplicationController {
 
     @PostMapping("/{id}/reject")
     @PreAuthorize("hasRole('USER')")
+    @Operation(summary = "Отклонить заявку", description = "Меняет статус заявки на 'отклонено'. Требует прав организатора мероприятия")
+    @ApiResponse(responseCode = "200", description = "Заявка успешно отклонена")
+    @ApiResponse(responseCode = "401", description = "Не авторизован")
+    @ApiResponse(responseCode = "403", description = "Доступ запрещён: требуется быть организатором мероприятия")
+    @ApiResponse(responseCode = "404", description = "Заявка не найдена")
     public ResponseEntity<Void> reject(@AuthenticationPrincipal String userId,
                                        @PathVariable Long id) {
         Long ownerId = Long.valueOf(userId);
@@ -74,6 +92,8 @@ public class ApplicationController {
     @GetMapping("/my")
     @PreAuthorize("hasRole('USER')")
     @Operation(summary = "Получить мои заявки", description = "Возвращает пагинированный список заявок текущего пользователя. Поддерживает курсорную пагинацию через параметр start")
+    @ApiResponse(responseCode = "200", description = "Список моих заявок успешно получен")
+    @ApiResponse(responseCode = "401", description = "Не авторизован")
     public ResponseEntity<ApplicationListResponse> getMy(@AuthenticationPrincipal String userId,
                                                          @RequestParam(required = false) Long start,
                                                          @RequestParam(defaultValue = "20") Integer count) {

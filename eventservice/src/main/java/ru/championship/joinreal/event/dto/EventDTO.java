@@ -29,23 +29,23 @@ public class EventDTO {
     @Schema(description = "Город проведения", example = "Москва")
     private String city;
 
-    @JsonProperty("eventDate")
+    @JsonProperty("event_date")
     @Schema(description = "Дата проведения мероприятия (формат YYYY-MM-DD)", example = "2024-06-15")
     private LocalDate eventDate;
 
-    @JsonProperty("startTime")
+    @JsonProperty("start_time")
     @Schema(description = "Время начала мероприятия (формат HH:MM)", example = "18:00")
     private LocalTime startTime;
 
-    @JsonProperty("endTimeApprox")
+    @JsonProperty("end_time_approx")
     @Schema(description = "Приблизительное время окончания (формат HH:MM)", example = "20:00", nullable = true)
     private LocalTime endTimeApprox;
 
-    @JsonProperty("requiredParticipants")
+    @JsonProperty("required_participants")
     @Schema(description = "Необходимое количество участников для старта", example = "10", minimum = "1")
     private Integer requiredParticipants;
 
-    @JsonProperty("ownerId")
+    @JsonProperty("owner_id")
     @Schema(description = "ID владельца (организатора) мероприятия", example = "55", accessMode = Schema.AccessMode.READ_ONLY)
     private Long ownerId;
 
@@ -61,7 +61,7 @@ public class EventDTO {
     @Schema(description = "Список тегов для категоризации", example = "[\"спорт\", \"футбол\", \"любители\"]")
     private List<String> tags;
 
-    @JsonProperty("createdAt")
+    @JsonProperty("created_at")
     @Schema(description = "Дата и время создания записи (ISO 8601)", example = "2024-05-01T12:00:00Z", accessMode = Schema.AccessMode.READ_ONLY)
     private Instant createdAt;
 }
