@@ -3,14 +3,13 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Layout } from '../components/Layout';
 import api from '../api/client';
-import { Calendar, MapPin, Users, ChevronLeft, MessageSquare, CheckCircle, Clock, XCircle, AlertCircle, User as UserIcon } from 'lucide-react';
+import { Calendar, MapPin, Users, ChevronLeft, CheckCircle, Clock, XCircle, AlertCircle, User as UserIcon } from 'lucide-react';
 
 interface Application {
   id: string;
   event_id: string;
   user_id: string;
   status: 'PENDING' | 'APPROVED' | 'REJECTED';
-  comment?: string;
 }
 
 // Вспомогательный компонент для загрузки никнейма пользователя по ID
@@ -21,7 +20,7 @@ const UserNickname = ({ userId, className }: { userId: string | number, classNam
       const response = await api.get(`/user/${userId}`);
       return response.data;
     },
-    staleTime: 5 * 60 * 1000, // Кэшируем на 5 минут
+    staleTime: 5 * 60 * 1000,
   });
 
   if (isLoading) return <span className="animate-pulse bg-slate-200 h-4 w-20 rounded inline-block"></span>;
@@ -32,7 +31,6 @@ export const EventDetailsPage = () => {
   const { id } = useParams();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const [comment, setComment] = useState('');
   const [submitError, setSubmitError] = useState('');
 
   const { data: currentUser } = useQuery({
@@ -65,7 +63,7 @@ export const EventDetailsPage = () => {
   const myApplication = applications.find(a => String(a.user_id) === String(currentUser?.id));
 
   const joinMutation = useMutation({
-    mutationFn: (comment: string) => api.post(`/application/submit/${id}`, { comment }),
+    mutationFn: () => api.post(`/application/submit/${id}`),
     onSuccess: () => {
       setSubmitError('');
       queryClient.invalidateQueries({ queryKey: ['event-applications', id] });
@@ -96,6 +94,7 @@ export const EventDetailsPage = () => {
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         <div className="lg:col-span-2 space-y-6">
+          {/* Основная карточка события */}
           <div className="bg-white p-8 md:p-10 rounded-[2.5rem] shadow-xl shadow-slate-100 border border-slate-100">
             <h1 className="text-4xl font-black text-slate-900 mb-6 tracking-tight">{event.title}</h1>
             
@@ -125,60 +124,123 @@ export const EventDetailsPage = () => {
             )}
           </div>
 
-          {!isCreator && (
-            <div className="bg-white p-8 md:p-10 rounded-[2.5rem] shadow-xl shadow-slate-100 border border-slate-100">
-              {myApplication ? (
-                <div className={`p-8 rounded-3xl border-2 flex flex-col items-center text-center gap-4 ${
-                  myApplication.status === 'APPROVED' ? 'bg-green-50 border-green-200' :
-                  myApplication.status === 'REJECTED' ? 'bg-red-50 border-red-200' :
-                  'bg-slate-50 border-slate-200'
-                }`}>
-                  {myApplication.status === 'APPROVED' ? (
-                    <>
-                      <div className="w-16 h-16 bg-green-500 rounded-full flex items-center justify-center text-white shadow-lg shadow-green-200">
-                        <CheckCircle className="w-10 h-10" />
-                      </div>
-                      <h3 className="text-2xl font-black text-green-900">Вас приняли!</h3>
-                    </>
-                  ) : myApplication.status === 'REJECTED' ? (
-                    <>
-                      <div className="w-16 h-16 bg-red-500 rounded-full flex items-center justify-center text-white shadow-lg shadow-red-200">
-                        <XCircle className="w-10 h-10" />
-                      </div>
-                      <h3 className="text-2xl font-black text-red-900">Заявка отклонена</h3>
-                    </>
-                  ) : (
-                    <>
-                      <div className="w-16 h-16 bg-slate-400 rounded-full flex items-center justify-center text-white shadow-lg shadow-slate-200">
-                        <Clock className="w-10 h-10" />
-                      </div>
-                      <h3 className="text-2xl font-black text-slate-700">Заявка подана</h3>
-                    </>
-                  )}
+          {/* Блок действий: Подача заявки для игрока ИЛИ Список заявок для организатора */}
+          <div className="bg-white p-8 md:p-10 rounded-[2.5rem] shadow-xl shadow-slate-100 border border-slate-100">
+            {isCreator ? (
+              <div className="space-y-6">
+                <div className="flex items-center justify-between mb-4">
+                  <h3 className="text-2xl font-black text-slate-900 tracking-tight">Заявки на участие</h3>
+                  <span className="px-4 py-1.5 bg-blue-50 text-blue-600 rounded-2xl text-xs font-black uppercase tracking-widest border border-blue-100/50">
+                    Всего: {applications.length}
+                  </span>
                 </div>
-              ) : (
-                <div className="space-y-6 flex flex-col items-center">
-                  <h3 className="text-2xl font-black text-slate-900 tracking-tight">Присоединиться к игре</h3>
-                  {submitError && (
-                    <div className="w-full p-4 bg-red-50 border-l-4 border-red-500 text-red-700 text-sm font-bold rounded-r-2xl flex items-center gap-3">
-                      <AlertCircle className="w-5 h-5 shrink-0" />
-                      <span>{submitError}</span>
+
+                {applications.length === 0 ? (
+                  <div className="text-center py-12 bg-slate-50 rounded-[2rem] border-2 border-dashed border-slate-100">
+                    <Users className="w-12 h-12 text-slate-200 mx-auto mb-4" />
+                    <p className="text-slate-400 font-bold uppercase text-[10px] tracking-widest">Пока заявок нет</p>
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    {applications.map((req) => (
+                      <div key={req.id} className="p-6 bg-slate-50 rounded-3xl border border-slate-100 flex items-center justify-between group hover:bg-white hover:shadow-lg hover:shadow-slate-100 transition-all">
+                        <div className="flex items-center gap-4 min-w-0">
+                           <div className="w-12 h-12 bg-white rounded-2xl flex items-center justify-center shadow-sm border border-slate-100 shrink-0">
+                              <UserIcon className="w-6 h-6 text-slate-300" />
+                           </div>
+                           <div className="font-black text-slate-900 tracking-tight text-lg truncate">
+                              <UserNickname userId={req.user_id} />
+                           </div>
+                        </div>
+
+                        <div className="flex items-center gap-3 shrink-0">
+                          {req.status === 'PENDING' ? (
+                            <>
+                              <button onClick={() => handleApprove.mutate(req.id)} className="px-6 py-2.5 bg-green-600 text-white rounded-xl text-xs font-black uppercase hover:bg-green-700 transition-all shadow-lg shadow-green-100">Принять</button>
+                              <button onClick={() => handleReject.mutate(req.id)} className="px-6 py-2.5 bg-white text-red-500 border border-red-100 rounded-xl text-xs font-black uppercase hover:bg-red-50 transition-all">Отказ</button>
+                            </>
+                          ) : (
+                            <div className={`flex items-center gap-2 px-4 py-2 rounded-xl font-black text-sm uppercase tracking-wider ${
+                              req.status === 'APPROVED' ? 'text-green-600' : 'text-red-500 opacity-60'
+                            }`}>
+                              {req.status === 'APPROVED' ? (
+                                <>
+                                  <CheckCircle className="w-5 h-5" /> Принято
+                                </>
+                              ) : (
+                                <>
+                                  <XCircle className="w-5 h-5" /> Отклонено
+                                </>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            ) : myApplication ? (
+              <div className={`p-10 rounded-[2.5rem] border-2 flex flex-col items-center text-center gap-6 ${
+                myApplication.status === 'APPROVED' ? 'bg-green-50 border-green-200' :
+                myApplication.status === 'REJECTED' ? 'bg-red-50 border-red-200' :
+                'bg-slate-50 border-slate-200'
+              }`}>
+                {myApplication.status === 'APPROVED' ? (
+                  <>
+                    <div className="w-20 h-20 bg-green-500 rounded-full flex items-center justify-center text-white shadow-xl shadow-green-200">
+                      <CheckCircle className="w-12 h-12" />
                     </div>
-                  )}
-                  <p className="text-slate-500 text-center font-medium">Отправьте заявку, и организатор рассмотрит вашу кандидатуру.</p>
-                  <button 
-                    onClick={() => joinMutation.mutate()}
-                    disabled={joinMutation.isPending}
-                    className="w-full bg-blue-600 hover:bg-blue-700 text-white py-5 rounded-3xl font-black text-lg shadow-xl shadow-blue-200 transition-all active:scale-[0.98] disabled:opacity-50"
-                  >
-                    {joinMutation.isPending ? 'Отправка...' : 'Отправить заявку'}
-                  </button>
-                </div>
-              )}
-            </div>
-          )}
+                    <div>
+                      <h3 className="text-3xl font-black text-green-900 tracking-tight mb-2">Вас приняли!</h3>
+                      <p className="text-green-700 font-medium">Готовьтесь к игре, организатор ждет вас.</p>
+                    </div>
+                  </>
+                ) : myApplication.status === 'REJECTED' ? (
+                  <>
+                    <div className="w-20 h-20 bg-red-500 rounded-full flex items-center justify-center text-white shadow-xl shadow-red-200">
+                      <XCircle className="w-12 h-12" />
+                    </div>
+                    <div>
+                      <h3 className="text-3xl font-black text-red-900 tracking-tight mb-2">Заявка отклонена</h3>
+                      <p className="text-red-700 font-medium">К сожалению, на этот раз не получилось.</p>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <div className="w-20 h-20 bg-slate-400 rounded-full flex items-center justify-center text-white shadow-xl shadow-slate-200">
+                      <Clock className="w-12 h-12" />
+                    </div>
+                    <div>
+                      <h3 className="text-3xl font-black text-slate-700 tracking-tight mb-2">Заявка на рассмотрении</h3>
+                      <p className="text-slate-500 font-medium">Организатор скоро примет решение.</p>
+                    </div>
+                  </>
+                )}
+              </div>
+            ) : (
+              <div className="space-y-6 flex flex-col items-center py-4 text-center">
+                <h3 className="text-3xl font-black text-slate-900 tracking-tight">Присоединиться к игре</h3>
+                {submitError && (
+                  <div className="w-full p-4 bg-red-50 border-l-4 border-red-500 text-red-700 text-sm font-bold rounded-r-2xl flex items-center gap-3">
+                    <AlertCircle className="w-5 h-5 shrink-0" />
+                    <span>{submitError}</span>
+                  </div>
+                )}
+                <p className="text-slate-500 font-medium max-w-sm">Отправьте заявку, и организатор рассмотрит вашу кандидатуру.</p>
+                <button 
+                  onClick={() => joinMutation.mutate()}
+                  disabled={joinMutation.isPending}
+                  className="w-full max-w-md bg-blue-600 hover:bg-blue-700 text-white py-6 rounded-3xl font-black text-xl shadow-xl shadow-blue-200 transition-all active:scale-[0.98] disabled:opacity-50"
+                >
+                  {joinMutation.isPending ? 'Отправка...' : 'Отправить заявку'}
+                </button>
+              </div>
+            )}
+          </div>
         </div>
 
+        {/* Правая колонка с информацией об организаторе */}
         <div className="space-y-6">
            <div className="bg-slate-900 p-8 rounded-[2.5rem] text-white shadow-xl shadow-slate-200">
               <h3 className="text-xs font-black uppercase tracking-[0.2em] opacity-50 mb-6 flex items-center gap-2">
@@ -196,46 +258,6 @@ export const EventDetailsPage = () => {
                  </div>
               </div>
            </div>
-
-           {isCreator && (
-              <div className="bg-white p-8 rounded-[2.5rem] shadow-xl shadow-slate-100 border border-slate-100">
-                <div className="flex items-center justify-between mb-6">
-                  <h3 className="font-black text-slate-900 uppercase text-xs tracking-widest">Заявки</h3>
-                  <span className="px-3 py-1 bg-slate-100 text-slate-500 rounded-full text-[10px] font-black">{applications.length}</span>
-                </div>
-                
-                {applications.length === 0 ? (
-                  <div className="text-center py-10">
-                    <Users className="w-10 h-10 text-slate-100 mx-auto mb-3" />
-                    <p className="text-sm font-bold text-slate-300">Пока никто не откликнулся</p>
-                  </div>
-                ) : (
-                  <div className="space-y-4">
-                    {applications.map((req) => (
-                      <div key={req.id} className="p-5 bg-slate-50 rounded-3xl border border-slate-100 group transition-all hover:bg-white hover:shadow-lg hover:shadow-slate-100">
-                        <div className="font-black text-sm text-slate-900 mb-1">
-                          <UserNickname userId={req.user_id} />
-                        </div>
-                        {req.comment && <p className="text-xs text-slate-500 mb-4 italic leading-relaxed">"{req.comment}"</p>}
-                        
-                        {req.status === 'PENDING' ? (
-                          <div className="flex gap-2">
-                            <button onClick={() => handleApprove.mutate(req.id)} className="flex-1 bg-green-600 text-white py-2 rounded-xl text-xs font-black uppercase hover:bg-green-700 transition-all shadow-lg shadow-green-100">Принять</button>
-                            <button onClick={() => handleReject.mutate(req.id)} className="flex-1 bg-white text-red-500 border border-red-100 py-2 rounded-xl text-xs font-black uppercase hover:bg-red-50 transition-all">Отказ</button>
-                          </div>
-                        ) : (
-                          <div className={`text-[10px] font-black text-center py-2 rounded-xl uppercase tracking-[0.2em] ${
-                            req.status === 'APPROVED' ? 'bg-green-100 text-green-600' : 'bg-red-100 text-red-600'
-                          }`}>
-                            {req.status === 'APPROVED' ? 'Принят' : 'Отклонен'}
-                          </div>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-           )}
         </div>
       </div>
     </Layout>
