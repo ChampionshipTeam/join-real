@@ -93,14 +93,14 @@ export const ProfilePage = () => {
         )}
 
         <div className="bg-white p-8 rounded-3xl shadow-xl shadow-slate-100 border border-slate-100 relative overflow-hidden">
-          {/* Status Badge */}
-          <div className="absolute top-0 right-0">
-             <div className={`px-6 py-2 rounded-bl-3xl text-[10px] font-black uppercase tracking-widest ${
-                user.access_status === 'UNBLOCKED' ? 'bg-green-500 text-white' : 'bg-red-500 text-white'
-             }`}>
-                {user.access_status === 'UNBLOCKED' ? 'Активен' : 'Заблокирован'}
-             </div>
-          </div>
+          {/* Status Badge (Only show if blocked) */}
+          {user.access_status !== 'UNBLOCKED' && (
+            <div className="absolute top-0 right-0">
+               <div className="px-6 py-2 rounded-bl-3xl text-[10px] font-black uppercase tracking-widest bg-red-500 text-white shadow-sm">
+                  Заблокирован
+               </div>
+            </div>
+          )}
 
           <div className="flex flex-col md:flex-row items-center gap-8 mb-8">
             <div className="w-32 h-32 bg-gradient-to-br from-blue-500 to-blue-700 rounded-3xl flex items-center justify-center text-white text-5xl font-black shadow-lg shadow-blue-200">
