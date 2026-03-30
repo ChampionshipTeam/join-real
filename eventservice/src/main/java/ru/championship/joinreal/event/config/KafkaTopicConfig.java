@@ -10,10 +10,10 @@ public class KafkaTopicConfig {
 
     @Bean
     public NewTopic applicationTopic() {
-        return TopicBuilder.name("application-topic").partitions(2).build();
+        return TopicBuilder.name("application-topic").build();
     }
 
     @Bean NewTopic eventTopic() {
-        return TopicBuilder.name("event-topic").partitions(3).build();
+        return TopicBuilder.name("event-topic").build();
     }
 }
