@@ -43,9 +43,11 @@ public class ApplicationController {
     @GetMapping("/{id}")
     @PreAuthorize("hasRole('USER')")
     @Operation(summary = "Получить заявку по ID", description = "Возвращает детальную информацию о заявке по её уникальному идентификатору")
-    public ResponseEntity<ApplicationDTO> getApplication(@PathVariable Long id) {
+    public ResponseEntity<ApplicationDTO> getApplication(@AuthenticationPrincipal String userId,
+                                                         @PathVariable Long id) {
+        Long ownerId = Long.valueOf(userId);
         log.info("Fetching application details for id {}", id);
-        return ResponseEntity.ok(eventService.getApplication(id));
+        return ResponseEntity.ok(eventService.getApplication(id, ownerId));
     }
 
     @PostMapping("/{id}/approve")

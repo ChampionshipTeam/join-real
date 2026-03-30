@@ -19,6 +19,7 @@ import ru.championship.joinreal.event.mapper.EventMapper;
 import ru.championship.joinreal.event.repository.ApplicationRepository;
 import ru.championship.joinreal.event.repository.EventRepository;
 
+import java.time.LocalTime;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -80,6 +81,12 @@ public class EventService {
             throw new ServiceException("Cannot edit event that has already started", HttpStatus.BAD_REQUEST);
         }
 
+        if (req.getStartTime() != null) {
+            if (req.getStartTime().isBefore(LocalTime.from(java.time.LocalDateTime.now()))) {
+                throw new ServiceException("Event start time cannot be in the past", HttpStatus.BAD_REQUEST);
+            }
+        }
+
         // Дополнительная проверка времени
         if (req.getStartTime() != null && req.getEndTimeApprox() != null &&
                 !req.getEndTimeApprox().isAfter(req.getStartTime())) {
@@ -121,27 +128,39 @@ public class EventService {
         Event event = eventRepository.findById(eventId)
                 .orElseThrow(() -> new ServiceException("Event not found", HttpStatus.NOT_FOUND));
 
-        List<Application> applications;
+        List<ApplicationDTO> dtos;
 
         if (event.getOwnerId().equals(userId)) {
-            applications = applicationRepository.findByEventId(eventId);
+            // Владелец события видит все заявки
+            List<Application> applications = applicationRepository.findByEventId(eventId);
+            dtos = applications.stream()
+                    .map(applicationMapper::toDTO)
+                    .collect(Collectors.toList());
         } else {
-            applications = applicationRepository.findByEventId(eventId).stream()
-                    .filter(app -> app.getApplicantId().equals(userId))
-                    .toList();
-        }
+            // Не-владелец видит только свою заявку
+            Application app = applicationRepository
+                    .findByEventIdAndApplicantId(eventId, userId)
+                    .orElseThrow(() -> new ServiceException("Application not found", HttpStatus.NOT_FOUND));
 
-        List<ApplicationDTO> dtos = applications.stream()
-                .map(applicationMapper::toDTO)
-                .collect(Collectors.toList());
+            dtos = List.of(applicationMapper.toDTO(app));
+        }
 
         return new ApplicationListResponse(dtos);
     }
 
-    public ApplicationDTO getApplication(Long id) {
-        return applicationRepository.findById(id)
-                .map(applicationMapper::toDTO)
+    public ApplicationDTO getApplication(Long id, Long userId) {
+        Application app = applicationRepository.findById(id)
                 .orElseThrow(() -> new ServiceException("Application not found", HttpStatus.NOT_FOUND));
+
+        Event event = eventRepository.findById(app.getEventId())
+                .orElseThrow(() -> new ServiceException("Event not found", HttpStatus.NOT_FOUND));
+
+        // Проверка прав: заявитель ИЛИ владелец события
+        if (!app.getApplicantId().equals(userId) && !event.getOwnerId().equals(userId)) {
+            throw new ServiceException("Access denied: You cannot view this application", HttpStatus.FORBIDDEN);
+        }
+
+        return applicationMapper.toDTO(app);
     }
 
     @Transactional
@@ -162,17 +181,6 @@ public class EventService {
 
         app.setStatus(ApplicationStatus.APPROVED);
         applicationRepository.save(app);
-
-        // Автоматическое закрытие события при достижении лимита участников
-        long approvedCount = applicationRepository.findByEventId(app.getEventId()).stream()
-                .filter(a -> a.getStatus() == ApplicationStatus.APPROVED)
-                .count();
-
-        if (approvedCount >= event.getRequiredParticipants()) {
-            event.setStatus(EventStatus.CLOSED);
-            eventRepository.save(event);
-            log.info("Event {} is now full with {} approved participants", event.getId(), approvedCount);
-        }
     }
 
     @Transactional
