@@ -157,22 +157,17 @@ export const EventDetailsPage = () => {
                   )}
                 </div>
               ) : (
-                <div className="space-y-6">
+                <div className="space-y-6 flex flex-col items-center">
                   <h3 className="text-2xl font-black text-slate-900 tracking-tight">Присоединиться к игре</h3>
                   {submitError && (
-                    <div className="p-4 bg-red-50 border-l-4 border-red-500 text-red-700 text-sm font-bold rounded-r-2xl flex items-center gap-3">
+                    <div className="w-full p-4 bg-red-50 border-l-4 border-red-500 text-red-700 text-sm font-bold rounded-r-2xl flex items-center gap-3">
                       <AlertCircle className="w-5 h-5 shrink-0" />
                       <span>{submitError}</span>
                     </div>
                   )}
-                  <textarea
-                    className="w-full p-6 bg-slate-50 border border-slate-100 rounded-3xl outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition-all min-h-[120px] resize-none font-medium"
-                    placeholder="Напишите организатору пару слов о себе..."
-                    value={comment}
-                    onChange={(e) => setComment(e.target.value)}
-                  />
+                  <p className="text-slate-500 text-center font-medium">Отправьте заявку, и организатор рассмотрит вашу кандидатуру.</p>
                   <button 
-                    onClick={() => joinMutation.mutate(comment)}
+                    onClick={() => joinMutation.mutate()}
                     disabled={joinMutation.isPending}
                     className="w-full bg-blue-600 hover:bg-blue-700 text-white py-5 rounded-3xl font-black text-lg shadow-xl shadow-blue-200 transition-all active:scale-[0.98] disabled:opacity-50"
                   >
