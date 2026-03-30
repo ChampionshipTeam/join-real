@@ -57,6 +57,12 @@ function App() {
             </PrivateRoute>
           } />
 
+          <Route path="/profile/:id" element={
+            <PrivateRoute>
+              <ProfilePage />
+            </PrivateRoute>
+          } />
+
           <Route path="/notifications" element={
             <PrivateRoute>
               <NotificationsPage />

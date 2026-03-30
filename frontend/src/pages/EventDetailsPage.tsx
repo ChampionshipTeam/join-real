@@ -146,12 +146,12 @@ export const EventDetailsPage = () => {
                       <div key={req.id} className="bg-slate-50 rounded-3xl border border-slate-100 flex items-stretch overflow-hidden group hover:bg-white hover:shadow-xl hover:shadow-slate-100 transition-all">
                         {/* Левая часть: Игрок */}
                         <div className="flex-1 p-6 flex items-center gap-4 min-w-0">
-                           <div className="w-12 h-12 bg-white rounded-2xl flex items-center justify-center shadow-sm border border-slate-100 shrink-0">
+                           <Link to={`/profile/${req.user_id}`} className="w-12 h-12 bg-white rounded-2xl flex items-center justify-center shadow-sm border border-slate-100 shrink-0 hover:scale-105 transition-transform">
                               <UserIcon className="w-6 h-6 text-slate-300" />
-                           </div>
-                           <div className="font-black text-slate-900 tracking-tight text-lg truncate">
+                           </Link>
+                           <Link to={`/profile/${req.user_id}`} className="font-black text-slate-900 tracking-tight text-lg truncate hover:text-blue-600 transition-colors">
                               <UserNickname userId={req.user_id} />
-                           </div>
+                           </Link>
                         </div>
 
                         {/* Правая часть: Статус или Кнопки */}
