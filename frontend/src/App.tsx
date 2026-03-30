@@ -7,6 +7,7 @@ import { CreateEventPage } from './pages/CreateEventPage';
 import { EventDetailsPage } from './pages/EventDetailsPage';
 import { ProfilePage } from './pages/ProfilePage';
 import { NotificationsPage } from './pages/NotificationsPage';
+import { ApplicationsPage } from './pages/ApplicationsPage';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -59,6 +60,12 @@ function App() {
           <Route path="/notifications" element={
             <PrivateRoute>
               <NotificationsPage />
+            </PrivateRoute>
+          } />
+
+          <Route path="/applications" element={
+            <PrivateRoute>
+              <ApplicationsPage />
             </PrivateRoute>
           } />
         </Routes>

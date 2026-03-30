@@ -99,7 +99,7 @@ export const EventDetailsPage = () => {
           <div className="bg-white p-8 md:p-10 rounded-[2.5rem] shadow-xl shadow-slate-100 border border-slate-100">
             <h1 className="text-4xl font-black text-slate-900 mb-6 tracking-tight">{event.title}</h1>
             
-            <div className="flex flex-wrap gap-3 mb-10">
+            <div className="flex flex-wrap gap-3 mb-6">
               <div className="flex items-center gap-2 bg-blue-50/50 px-5 py-2.5 rounded-2xl border border-blue-100/50">
                 <Calendar className="w-5 h-5 text-blue-500" />
                 <span className="text-sm font-bold text-blue-700">{event.event_date} в {event.start_time}</span>
@@ -114,14 +114,15 @@ export const EventDetailsPage = () => {
               </div>
             </div>
 
-            <div className="prose prose-slate max-w-none">
-              <h3 className="text-xl font-black text-slate-900 mb-4 flex items-center gap-2">
-                <MessageSquare className="w-6 h-6 text-blue-600" /> Описание
-              </h3>
-              <p className="text-slate-600 leading-relaxed whitespace-pre-wrap font-medium">
-                {event.description || 'Организатор не добавил подробного описания.'}
-              </p>
-            </div>
+            {event.tags && event.tags.length > 0 && (
+              <div className="flex flex-wrap gap-2 pt-6 border-t border-slate-50">
+                {event.tags.map((tag: string) => (
+                  <span key={tag} className="px-4 py-1.5 bg-slate-100 text-slate-500 rounded-xl text-[10px] font-black uppercase tracking-widest border border-slate-200/50">
+                    #{tag}
+                  </span>
+                ))}
+              </div>
+            )}
           </div>
 
           {!isCreator && (

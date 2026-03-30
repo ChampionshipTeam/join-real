@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Home, PlusSquare, User, LogOut, Bell } from 'lucide-react';
+import { Home, PlusSquare, User, LogOut, Bell, ClipboardList } from 'lucide-react';
 
 interface LayoutProps {
   children: React.ReactNode;
@@ -30,6 +30,9 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
             </Link>
             <Link to="/events/create" className="p-2 text-slate-600 hover:bg-slate-100 rounded-lg transition-colors" title="Создать событие">
               <PlusSquare className="w-6 h-6" />
+            </Link>
+            <Link to="/applications" className="p-2 text-slate-600 hover:bg-slate-100 rounded-lg transition-colors" title="Мои заявки">
+              <ClipboardList className="w-6 h-6" />
             </Link>
             <Link to="/notifications" className="p-2 text-slate-600 hover:bg-slate-100 rounded-lg transition-colors relative" title="Уведомления">
               <Bell className="w-6 h-6" />
@@ -62,6 +65,10 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
          <Link to="/events/create" className="flex flex-col items-center text-slate-500">
             <PlusSquare className="w-6 h-6" />
             <span className="text-[10px]">Создать</span>
+         </Link>
+         <Link to="/applications" className="flex flex-col items-center text-slate-500">
+            <ClipboardList className="w-6 h-6" />
+            <span className="text-[10px]">Заявки</span>
          </Link>
          <Link to="/profile" className="flex flex-col items-center text-slate-500">
             <User className="w-6 h-6" />

@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Layout } from '../components/Layout';
 import api from '../api/client';
-import { Calendar, MapPin, Users, Tag, AlignLeft, Type, Clock } from 'lucide-react';
+import { Calendar, MapPin, Users, Tag, Clock, Eye, Type, AlignLeft } from 'lucide-react';
 
 export const CreateEventPage = () => {
   const navigate = useNavigate();
@@ -10,11 +10,12 @@ export const CreateEventPage = () => {
   const [error, setError] = useState('');
   const [formData, setFormData] = useState({
     title: '',
-    description: '',
     event_date: '',
     start_time: '',
+    end_time_approx: '',
     city: '',
     required_participants: 5,
+    visibility: 'PUBLIC',
     tags: ''
   });
 
@@ -26,24 +27,28 @@ export const CreateEventPage = () => {
     try {
       const payload = {
         title: formData.title,
-        description: formData.description,
+        city: formData.city,
         event_date: formData.event_date,
         start_time: formData.start_time,
-        city: formData.city,
+        end_time_approx: formData.end_time_approx,
         required_participants: Number(formData.required_participants),
+        visibility: formData.visibility,
         tags: formData.tags.split(',').map(t => t.trim()).filter(t => t !== '')
       };
       
       await api.post('/event', payload);
       navigate('/');
     } catch (err: any) {
-      setError(err.response?.data?.message || 'Ошибка при создании события');
+      const errorMsg = err.response?.data?.errors 
+        ? Object.entries(err.response.data.errors).map(([k, v]) => `${k}: ${v}`).join('; ')
+        : err.response?.data?.message || 'Ошибка при создании события';
+      setError(errorMsg);
     } finally {
       setLoading(false);
     }
   };
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
   };
 
@@ -52,74 +57,131 @@ export const CreateEventPage = () => {
       <div className="max-w-2xl mx-auto">
         <h1 className="text-3xl font-black text-slate-900 mb-8 tracking-tight">Создать событие</h1>
         
-        <form onSubmit={handleSubmit} className="space-y-6 bg-white p-8 rounded-3xl shadow-xl shadow-slate-100 border border-slate-100">
+        <form onSubmit={handleSubmit} className="space-y-6 bg-white p-8 rounded-[2.5rem] shadow-xl shadow-slate-100 border border-slate-100">
           {error && (
-            <div className="p-4 bg-red-50 border-l-4 border-red-500 text-red-700 text-sm font-bold rounded-r-xl flex items-center gap-3">
-              <span className="flex-1">{error}</span>
+            <div className="p-4 bg-red-50 border-l-4 border-red-500 text-red-700 text-sm font-bold rounded-r-xl">
+              {error}
             </div>
           )}
           
-          <input
-            type="text"
-            name="title"
-            placeholder="Название"
-            required
-            className="w-full px-4 py-2 border border-slate-200 rounded-lg outline-none focus:ring-2 focus:ring-blue-500"
-            onChange={handleChange}
-          />
-          <textarea
-            name="description"
-            placeholder="Описание"
-            required
-            rows={4}
-            className="w-full px-4 py-2 border border-slate-200 rounded-lg outline-none focus:ring-2 focus:ring-blue-500 resize-none"
-            onChange={handleChange}
-          />
-          <div className="grid grid-cols-2 gap-4">
-            <input
-              type="date"
-              name="event_date"
-              required
-              className="w-full px-4 py-2 border border-slate-200 rounded-lg outline-none focus:ring-2 focus:ring-blue-500"
-              onChange={handleChange}
-            />
-            <input
-              type="time"
-              name="start_time"
-              required
-              className="w-full px-4 py-2 border border-slate-200 rounded-lg outline-none focus:ring-2 focus:ring-blue-500"
-              onChange={handleChange}
-            />
+          <div className="space-y-4">
+            <div className="relative">
+              <Type className="absolute left-4 top-3.5 w-5 h-5 text-slate-400" />
+              <input
+                type="text"
+                name="title"
+                placeholder="Название мероприятия"
+                required
+                className="w-full pl-12 pr-4 py-3 bg-slate-50 border border-slate-100 rounded-2xl outline-none focus:ring-2 focus:ring-blue-500 font-bold"
+                onChange={handleChange}
+              />
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="relative">
+                <Calendar className="absolute left-4 top-3.5 w-5 h-5 text-slate-400" />
+                <input
+                  type="date"
+                  name="event_date"
+                  required
+                  className="w-full pl-12 pr-4 py-3 bg-slate-50 border border-slate-100 rounded-2xl outline-none focus:ring-2 focus:ring-blue-500 font-bold"
+                  onChange={handleChange}
+                />
+              </div>
+              <div className="relative">
+                <MapPin className="absolute left-4 top-3.5 w-5 h-5 text-slate-400" />
+                <input
+                  type="text"
+                  name="city"
+                  placeholder="Город"
+                  required
+                  className="w-full pl-12 pr-4 py-3 bg-slate-50 border border-slate-100 rounded-2xl outline-none focus:ring-2 focus:ring-blue-500 font-bold"
+                  onChange={handleChange}
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="relative">
+                <Clock className="absolute left-4 top-3.5 w-5 h-5 text-slate-400" />
+                <div className="flex items-center">
+                   <span className="absolute left-12 text-[10px] uppercase font-black text-slate-400 mt-[-18px]">Начало</span>
+                   <input
+                    type="time"
+                    name="start_time"
+                    required
+                    className="w-full pl-12 pr-4 pt-6 pb-2 bg-slate-50 border border-slate-100 rounded-2xl outline-none focus:ring-2 focus:ring-blue-500 font-bold"
+                    onChange={handleChange}
+                  />
+                </div>
+              </div>
+              <div className="relative">
+                <Clock className="absolute left-4 top-3.5 w-5 h-5 text-slate-400" />
+                <div className="flex items-center">
+                   <span className="absolute left-12 text-[10px] uppercase font-black text-slate-400 mt-[-18px]">Конец (примерно)</span>
+                   <input
+                    type="time"
+                    name="end_time_approx"
+                    required
+                    className="w-full pl-12 pr-4 pt-6 pb-2 bg-slate-50 border border-slate-100 rounded-2xl outline-none focus:ring-2 focus:ring-blue-500 font-bold"
+                    onChange={handleChange}
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="relative">
+                <Users className="absolute left-4 top-3.5 w-5 h-5 text-slate-400" />
+                <div className="flex items-center">
+                   <span className="absolute left-12 text-[10px] uppercase font-black text-slate-400 mt-[-18px]">Участников</span>
+                   <input
+                    type="number"
+                    name="required_participants"
+                    value={formData.required_participants}
+                    required
+                    min="1"
+                    className="w-full pl-12 pr-4 pt-6 pb-2 bg-slate-50 border border-slate-100 rounded-2xl outline-none focus:ring-2 focus:ring-blue-500 font-bold"
+                    onChange={handleChange}
+                  />
+                </div>
+              </div>
+              <div className="relative">
+                <Eye className="absolute left-4 top-3.5 w-5 h-5 text-slate-400" />
+                <div className="flex items-center">
+                   <span className="absolute left-12 text-[10px] uppercase font-black text-slate-400 mt-[-18px]">Видимость</span>
+                   <select
+                    name="visibility"
+                    className="w-full pl-12 pr-4 pt-6 pb-2 bg-slate-50 border border-slate-100 rounded-2xl outline-none focus:ring-2 focus:ring-blue-500 font-bold appearance-none"
+                    value={formData.visibility}
+                    onChange={handleChange}
+                  >
+                    <option value="PUBLIC">Публичное</option>
+                    <option value="PRIVATE">Приватное</option>
+                    <option value="FRIENDS_ONLY">Для друзей</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <div className="relative">
+              <Tag className="absolute left-4 top-3.5 w-5 h-5 text-slate-400" />
+              <input
+                type="text"
+                name="tags"
+                placeholder="Теги (через запятую)"
+                className="w-full pl-12 pr-4 py-3 bg-slate-50 border border-slate-100 rounded-2xl outline-none focus:ring-2 focus:ring-blue-500 font-bold"
+                onChange={handleChange}
+              />
+            </div>
           </div>
-          <input
-            type="text"
-            name="city"
-            placeholder="Город"
-            required
-            className="w-full px-4 py-2 border border-slate-200 rounded-lg outline-none focus:ring-2 focus:ring-blue-500"
-            onChange={handleChange}
-          />
-          <input
-            type="number"
-            name="required_participants"
-            placeholder="Кол-во участников"
-            required
-            className="w-full px-4 py-2 border border-slate-200 rounded-lg outline-none focus:ring-2 focus:ring-blue-500"
-            onChange={handleChange}
-          />
-          <input
-            type="text"
-            name="tags"
-            placeholder="Теги (через запятую)"
-            className="w-full px-4 py-2 border border-slate-200 rounded-lg outline-none focus:ring-2 focus:ring-blue-500"
-            onChange={handleChange}
-          />
+
           <button
             type="submit"
             disabled={loading}
-            className="w-full btn-primary py-3 font-semibold"
+            className="w-full py-4 bg-blue-600 text-white rounded-2xl font-black text-lg hover:bg-blue-700 transition-all shadow-xl shadow-blue-100 disabled:opacity-50 disabled:shadow-none"
           >
-            {loading ? 'Создание...' : 'Опубликовать'}
+            {loading ? 'Публикуем...' : 'Опубликовать событие'}
           </button>
         </form>
       </div>
