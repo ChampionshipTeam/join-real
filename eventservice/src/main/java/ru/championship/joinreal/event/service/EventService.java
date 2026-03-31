@@ -20,6 +20,7 @@ import ru.championship.joinreal.event.repository.EventRepository;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -49,15 +50,14 @@ public class EventService {
                                      String city,
                                      LocalDate eventDateFrom,
                                      LocalDate eventDateTo,
-                                     List<String> tags) {
+                                     String tagsStr) {
 
         int limit = (count == null || count < 1) ? 20 : Math.min(count, 100);
 
         Pageable pageable = PageRequest.of(0, limit);
 
-        // null = не применять фильтр
         String filterCity = (city != null && !city.trim().isEmpty()) ? city.trim() : null;
-        List<String> filterTags = (tags != null && !tags.isEmpty()) ? tags : null;
+        List<String> filterTags = parseTags(tagsStr);
 
         List<Event> events = eventRepository.findFilteredEvents(
                 start,
@@ -71,6 +71,16 @@ public class EventService {
         return new EventFeedResponse(events.stream()
                 .map(eventMapper::toDTO)
                 .collect(Collectors.toList()));
+    }
+
+    private List<String> parseTags(String tagsStr) {
+        if (tagsStr == null || tagsStr.trim().isEmpty()) {
+            return null;
+        }
+        return Arrays.stream(tagsStr.split(","))
+                .map(String::trim)
+                .filter(s -> !s.isEmpty())
+                .collect(Collectors.toList());
     }
 
     public EventDTO getEvent(Long id) {

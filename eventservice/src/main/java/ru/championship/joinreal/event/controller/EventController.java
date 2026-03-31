@@ -15,7 +15,6 @@ import ru.championship.joinreal.event.dto.*;
 import ru.championship.joinreal.event.service.EventService;
 
 import java.time.LocalDate;
-import java.util.List;
 
 @RestController
 @RequestMapping("/event")
@@ -77,7 +76,7 @@ public class EventController {
             @RequestParam(required = false) String city,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate eventDateFrom,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate eventDateTo,
-            @RequestParam(required = false) List<String> tags) {
+            @RequestParam(required = false) String tags) {
 
         log.info("User requesting feed: city={}, dates=[{} - {}], tags={}, start={}, count={}",
                 city, eventDateFrom, eventDateTo, tags, start, count);
