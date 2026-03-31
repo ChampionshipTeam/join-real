@@ -1,0 +1,41 @@
+databaseChangeLog:
+  - changeSet:
+      id: 003-add-event-description-and-split-application-comments
+      author: daniel savushkin
+      changes:
+        # Добавляем описание мероприятия
+        - addColumn:
+            tableName: events
+            columns:
+              - column:
+                  name: description
+                  type: TEXT
+                  constraints:
+                    nullable: true
+
+        # Разделяем comment в заявках
+        - addColumn:
+            tableName: event_applications
+            columns:
+              - column:
+                  name: applicant_comment
+                  type: TEXT
+                  constraints:
+                    nullable: true
+              - column:
+                  name: organizer_comment
+                  type: TEXT
+                  constraints:
+                    nullable: true
+
+        # Переносим старые данные (если были)
+        - sql:
+            sql: |
+              UPDATE event_applications 
+              SET applicant_comment = comment 
+              WHERE comment IS NOT NULL;
+
+        # Удаляем старое поле
+        - dropColumn:
+            tableName: event_applications
+            columnName: comment
