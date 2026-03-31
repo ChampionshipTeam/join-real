@@ -3,6 +3,7 @@ package ru.championship.joinreal.event.controller;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
@@ -27,11 +28,18 @@ public class ApplicationController {
     @ApiResponse(responseCode = "200", description = "Заявка успешно подана")
     @ApiResponse(responseCode = "401", description = "Не авторизован")
     @ApiResponse(responseCode = "404", description = "Мероприятие не найдено")
-    public ResponseEntity<ApplicationSubmitResponse> submit(@AuthenticationPrincipal String userId,
-                                                            @PathVariable Long eventId) {
+    public ResponseEntity<ApplicationSubmitResponse> submit(
+            @AuthenticationPrincipal String userId,
+            @PathVariable Long eventId,
+            @Valid @RequestBody(required = false) ApplicationSubmitRequest request) {
+
         Long applicantId = Long.valueOf(userId);
-        log.info("User {} is submitting application to event {}", applicantId, eventId);
-        return ResponseEntity.ok(eventService.submitApplication(eventId, applicantId));
+        String applicantComment = (request != null) ? request.getApplicantComment() : null;
+
+        log.info("User {} is submitting application to event {} with comment: {}",
+                applicantId, eventId, applicantComment != null);
+
+        return ResponseEntity.ok(eventService.submitApplication(eventId, applicantId, applicantComment));
     }
 
     @GetMapping("/event/{eventId}")
@@ -67,10 +75,14 @@ public class ApplicationController {
     @ApiResponse(responseCode = "403", description = "Доступ запрещён: требуется быть организатором мероприятия")
     @ApiResponse(responseCode = "404", description = "Заявка не найдена")
     public ResponseEntity<Void> approve(@AuthenticationPrincipal String userId,
-                                        @PathVariable Long id) {
+                                        @PathVariable Long id,
+                                        @Valid @RequestBody(required = false) ApproveRejectRequest request) {
+
         Long ownerId = Long.valueOf(userId);
-        log.info("User {} is approving application {}", ownerId, id);
-        eventService.approveApplication(id, ownerId);
+        String organizerComment = (request != null) ? request.getComment() : null;
+
+        log.info("User {} is approving application {} with comment", ownerId, id);
+        eventService.approveApplication(id, ownerId, organizerComment);
         return ResponseEntity.ok().build();
     }
 
@@ -82,10 +94,14 @@ public class ApplicationController {
     @ApiResponse(responseCode = "403", description = "Доступ запрещён: требуется быть организатором мероприятия")
     @ApiResponse(responseCode = "404", description = "Заявка не найдена")
     public ResponseEntity<Void> reject(@AuthenticationPrincipal String userId,
-                                       @PathVariable Long id) {
+                                       @PathVariable Long id,
+                                       @Valid @RequestBody(required = false) ApproveRejectRequest request) {
+
         Long ownerId = Long.valueOf(userId);
-        log.info("User {} is rejecting application {}", ownerId, id);
-        eventService.rejectApplication(id, ownerId);
+        String organizerComment = (request != null) ? request.getComment() : null;
+
+        log.info("User {} is rejecting application {} with comment", ownerId, id);
+        eventService.rejectApplication(id, ownerId, organizerComment);
         return ResponseEntity.ok().build();
     }
 

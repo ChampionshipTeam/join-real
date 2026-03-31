@@ -22,6 +22,10 @@ public class EventRequest {
     @NotBlank(message = "Title is required")
     private String title;
 
+    @JsonProperty("description")
+    @Schema(description = "Описание мероприятия", example = "Турнир для любителей, 5x5, открытый формат", nullable = true)
+    private String description;
+
     @JsonProperty("city")
     @Schema(description = "Город", example = "Москва")
     @NotBlank(message = "City is required")
@@ -40,7 +44,6 @@ public class EventRequest {
 
     @JsonProperty("end_time_approx")
     @Schema(description = "Примерное время окончания", example = "20:00")
-    @NotNull(message = "End time approx is required")
     private LocalTime endTimeApprox;
 
     @JsonProperty("required_participants")

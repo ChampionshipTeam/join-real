@@ -119,7 +119,7 @@ public class EventService {
     }
 
     @Transactional
-    public ApplicationSubmitResponse submitApplication(Long eventId, Long applicantId) {
+    public ApplicationSubmitResponse submitApplication(Long eventId, Long applicantId, String applicantComment) {
         Event event = eventRepository.findById(eventId)
                 .orElseThrow(() -> new ServiceException("Event not found", HttpStatus.NOT_FOUND));
 
@@ -127,18 +127,16 @@ public class EventService {
             throw new ServiceException("Cannot apply to your own event", HttpStatus.BAD_REQUEST);
         }
 
-        List<Application> existingApps = applicationRepository.findByEventId(eventId).stream()
-                .filter(app -> app.getApplicantId().equals(applicantId))
-                .toList();
-
-        if (!existingApps.isEmpty()) {
-            return new ApplicationSubmitResponse(existingApps.get(0).getId());
-        }
+        applicationRepository.findByEventIdAndApplicantId(eventId, applicantId)
+                .ifPresent(existing -> {
+                    throw new ServiceException("You have already applied to this event", HttpStatus.BAD_REQUEST);
+                });
 
         Application app = Application.builder()
                 .eventId(eventId)
                 .applicantId(applicantId)
                 .status(ApplicationStatus.PENDING)
+                .applicantComment(applicantComment)
                 .build();
 
         Application saved = applicationRepository.save(app);
@@ -182,7 +180,7 @@ public class EventService {
     }
 
     @Transactional
-    public void approveApplication(Long id, Long userId) {
+    public void approveApplication(Long id, Long userId, String organizerComment) {
         Application app = applicationRepository.findById(id)
                 .orElseThrow(() -> new ServiceException("Application not found", HttpStatus.NOT_FOUND));
 
@@ -198,11 +196,12 @@ public class EventService {
         }
 
         app.setStatus(ApplicationStatus.APPROVED);
+        app.setOrganizerComment(organizerComment);
         applicationRepository.save(app);
     }
 
     @Transactional
-    public void rejectApplication(Long id, Long userId) {
+    public void rejectApplication(Long id, Long userId, String organizerComment) {
         Application app = applicationRepository.findById(id)
                 .orElseThrow(() -> new ServiceException("Application not found", HttpStatus.NOT_FOUND));
 
@@ -218,6 +217,7 @@ public class EventService {
         }
 
         app.setStatus(ApplicationStatus.REJECTED);
+        app.setOrganizerComment(organizerComment);
         applicationRepository.save(app);
     }
 

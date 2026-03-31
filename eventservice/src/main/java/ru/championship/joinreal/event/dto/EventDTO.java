@@ -25,6 +25,10 @@ public class EventDTO {
     @Schema(description = "Название мероприятия", example = "Турнир по футболу 5x5")
     private String title;
 
+    @JsonProperty("description")
+    @Schema(description = "Описание мероприятия", example = "Турнир для любителей, 5x5, открытый формат", nullable = true)
+    private String description;
+
     @JsonProperty("city")
     @Schema(description = "Город проведения", example = "Москва")
     private String city;
