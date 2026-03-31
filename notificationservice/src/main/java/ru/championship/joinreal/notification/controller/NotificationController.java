@@ -1,9 +1,17 @@
 package ru.championship.joinreal.notification.controller;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.ArraySchema;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import ru.championship.joinreal.notification.model.Notification;
 import ru.championship.joinreal.notification.service.NotificationService;
@@ -19,13 +27,23 @@ public class NotificationController {
     private final NotificationService notificationService;
 
     @GetMapping("{id}")
-    public ResponseEntity<Notification> getNotification(@PathVariable(name = "id") long notificationId,
-                                                        @RequestParam(defaultValue = "123") String userJWT) {
-        Long userId = checkUserForAuthorize(userJWT);
-
-        if (userId == null) {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
-        }
+    @PreAuthorize("hasRole('USER')")
+    @Operation(
+            summary = "Get notification by ID",
+            description = "Returns a specific notification of the current user. " +
+                    "If the notification is not found or does not belong to the user, returns 404."
+    )
+    @ApiResponse(responseCode = "200", description = "Notification found",
+                    content = @Content(schema = @Schema(implementation = Notification.class)))
+    @ApiResponse(responseCode = "404", description = "Notification not found", content = @Content)
+    public ResponseEntity<Notification> getNotification(
+            @Parameter(description = "Notification ID", required = true, example = "1")
+            @PathVariable(name = "id") long notificationId,
+            @AuthenticationPrincipal String userIdFromJWT
+    ) {
+        long userId = Long.parseLong(userIdFromJWT);
+        log.info("Getting notification with id: {} for user with id: {}",
+                notificationId, userId);
 
         Notification notification = notificationService.getUserNotification(userId, notificationId);
 
@@ -34,13 +52,22 @@ public class NotificationController {
     }
 
     @PostMapping("{id}/read")
-    public ResponseEntity<Notification> readNotification(@PathVariable(name = "id") long notificationId,
-                                                         @RequestParam(defaultValue = "123") String userJWT) {
-        Long userId = checkUserForAuthorize(userJWT);
-
-        if (userId == null) {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
-        }
+    @PreAuthorize("hasRole('USER')")
+    @Operation(
+            summary = "Mark notification as read",
+            description = "Changes the notification status to 'read'. Returns the updated notification."
+    )
+    @ApiResponse(responseCode = "200", description = "Notification successfully updated",
+                    content = @Content(schema = @Schema(implementation = Notification.class)))
+    @ApiResponse(responseCode = "404", description = "Notification not found", content = @Content)
+    public ResponseEntity<Notification> readNotification(
+            @Parameter(description = "Notification ID", required = true, example = "1")
+            @PathVariable(name = "id") long notificationId,
+            @AuthenticationPrincipal String userIdFromJWT
+    ) {
+        long userId = Long.parseLong(userIdFromJWT);
+        log.info("Marking notification with id: {} as 'read' for user with id: {}",
+                notificationId, userId);
 
         Notification notification = notificationService.markNotificationAsRead(userId, notificationId);
 
@@ -49,27 +76,27 @@ public class NotificationController {
     }
 
     @GetMapping
-    public ResponseEntity<List<Notification>> getNotifications(@RequestParam(defaultValue = "false") boolean unread,
-                                                               @RequestParam long last,
-                                                               @RequestParam(defaultValue = "20") int count,
-                                                               @RequestParam(defaultValue = "123") String userJWT) {
-        Long userId = checkUserForAuthorize(userJWT);
+    @PreAuthorize("hasRole('USER')")
+    @Operation(
+            summary = "Get notifications list",
+            description = "Returns a list of notifications for the current user. " +
+                    "Can filter only unread notifications and limit the count."
+    )
+    @ApiResponse(responseCode = "200", description = "List of notifications",
+            content = @Content(array = @ArraySchema(schema = @Schema(implementation = Notification.class))))
+    public ResponseEntity<List<Notification>> getNotifications(
+            @Parameter(description = "Filter only unread notifications", example = "false")
+            @RequestParam(defaultValue = "false") boolean unread,
+            @Parameter(description = "Maximum number of notifications", example = "20")
+            @RequestParam(defaultValue = "20") int count,
+            @AuthenticationPrincipal String userIdFromJWT
+    ) {
+        long userId = Long.parseLong(userIdFromJWT);
+        log.info("Getting notifications for user with id: {} with parameters: unread = {}, count = {}",
+                userId, unread, count);
 
-        if (userId == null) {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
-        }
+        List<Notification> notifications = notificationService.getUserNotifications(userId, unread, count);
 
-        List<Notification> notifications = notificationService.getUserNotifications(userId, unread, last, count);
         return ResponseEntity.ok(notifications);
-    }
-
-    private Long checkUserForAuthorize(String userJWT) {
-        long userId = Long.parseLong(userJWT);
-        if (userId > 44) {
-            log.warn("User with id: {} is unauthorized", userId);
-            return null;
-        }
-
-        return userId;
     }
 }

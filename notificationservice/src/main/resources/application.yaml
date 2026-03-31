@@ -14,4 +14,6 @@ spring:
       ddl-auto: validate
 server:
   port: 8084
+internal:
+  system-token: my_super_secret_system_token_123
 

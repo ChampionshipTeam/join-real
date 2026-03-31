@@ -56,7 +56,6 @@ public class AuthService {
                 .phoneNumber(userInfo.getPhoneNumber())
                 .aboutMe(userInfo.getAboutMe())
                 .contactDetails(userInfo.getContactDetails())
-                .accessStatus("UNBLOCKED")
                 .build();
 
         Map<String, Object> userDto = userClient.createUser(

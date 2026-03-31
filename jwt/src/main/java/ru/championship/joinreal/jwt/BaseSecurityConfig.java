@@ -30,7 +30,7 @@ public class BaseSecurityConfig {
         return new BCryptPasswordEncoder();
     }
 
-    @Value("${internal.system-token:}")
+    @Value("${internal.system-token:my_super_secret_system_token_123}")
     private String systemToken;
 
     @Bean
@@ -40,8 +40,15 @@ public class BaseSecurityConfig {
                 .cors(AbstractHttpConfigurer::disable)
                 .httpBasic(AbstractHttpConfigurer::disable)
                 .formLogin(AbstractHttpConfigurer::disable)
+                .anonymous(anonymous -> anonymous.disable())
                 .authorizeHttpRequests(auth -> auth
-                        .anyRequest().permitAll() // Упрощаем: разрешаем все, проверка через @PreAuthorize
+                        .requestMatchers(
+                                "/v3/api-docs/**",
+                                "/swagger-ui/**",
+                                "/swagger-ui.html",
+                                "/auth/**"
+                        ).permitAll()
+                        .anyRequest().authenticated()
                 )
                 .sessionManagement(session -> session
                         .sessionCreationPolicy(SessionCreationPolicy.STATELESS)

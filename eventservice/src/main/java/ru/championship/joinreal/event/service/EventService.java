@@ -1,0 +1,223 @@
+package ru.championship.joinreal.event.service;
+
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import ru.championship.joinreal.common.exception.ServiceException;
+import ru.championship.joinreal.event.dto.*;
+import ru.championship.joinreal.event.entity.Application;
+import ru.championship.joinreal.event.entity.Event;
+import ru.championship.joinreal.event.entity.enums.ApplicationStatus;
+import ru.championship.joinreal.event.entity.enums.EventStatus;
+import ru.championship.joinreal.event.entity.enums.Visibility;
+import ru.championship.joinreal.event.mapper.ApplicationMapper;
+import ru.championship.joinreal.event.mapper.EventMapper;
+import ru.championship.joinreal.event.repository.ApplicationRepository;
+import ru.championship.joinreal.event.repository.EventRepository;
+
+import java.time.LocalTime;
+import java.util.List;
+import java.util.stream.Collectors;
+
+@Slf4j
+@Service
+@RequiredArgsConstructor
+@Transactional(readOnly = true)
+public class EventService {
+
+    private final EventRepository eventRepository;
+    private final ApplicationRepository applicationRepository;
+    private final EventMapper eventMapper;
+    private final ApplicationMapper applicationMapper;
+
+    @Transactional
+    public EventDTO createEvent(EventRequest req, Long ownerId) {
+        if (req.getVisibility() == Visibility.DELETED) {
+            throw new ServiceException("Cannot create event with DELETED visibility", HttpStatus.BAD_REQUEST);
+        }
+
+        Event event = eventMapper.toEntity(req, ownerId);
+        Event saved = eventRepository.save(event);
+        return eventMapper.toDTO(saved);
+    }
+
+    public EventFeedResponse getFeed(Long start, Integer count) {
+        int limit = (count == null || count < 1) ? 20 : Math.min(count, 100);
+
+        Pageable pageable = PageRequest.of(0, limit);
+
+        List<Event> events = (start == null)
+                ? eventRepository.findAllByOrderByIdDesc(pageable)
+                : eventRepository.findByIdLessThanOrderByIdDesc(start, pageable);
+
+        // TODO: добавить фильтры по городу, дате, тегам и т.д.
+
+        return new EventFeedResponse(events.stream()
+                .map(eventMapper::toDTO)
+                .collect(Collectors.toList()));
+    }
+
+    public EventDTO getEvent(Long id) {
+        return eventRepository.findById(id)
+                .map(eventMapper::toDTO)
+                .orElseThrow(() -> new ServiceException("Event not found", HttpStatus.NOT_FOUND));
+    }
+
+    @Transactional
+    public EventDTO patchEvent(Long id, EventRequest req, Long userId) {
+        Event event = eventRepository.findById(id)
+                .orElseThrow(() -> new ServiceException("Event not found", HttpStatus.NOT_FOUND));
+
+        if (!event.getOwnerId().equals(userId)) {
+            throw new ServiceException("Access denied: You are not the owner of this event", HttpStatus.FORBIDDEN);
+        }
+
+        // Проверка, что событие ещё не началось
+        if (event.getEventDate().isBefore(java.time.LocalDate.now())) {
+            throw new ServiceException("Cannot edit event that has already started", HttpStatus.BAD_REQUEST);
+        }
+
+        if (req.getStartTime() != null) {
+            if (req.getStartTime().isBefore(LocalTime.from(java.time.LocalDateTime.now()))) {
+                throw new ServiceException("Event start time cannot be in the past", HttpStatus.BAD_REQUEST);
+            }
+        }
+
+        // Дополнительная проверка времени
+        if (req.getStartTime() != null && req.getEndTimeApprox() != null &&
+                !req.getEndTimeApprox().isAfter(req.getStartTime())) {
+            throw new ServiceException("End time must be after start time", HttpStatus.BAD_REQUEST);
+        }
+
+        eventMapper.patchEntity(event, req);
+        return eventMapper.toDTO(eventRepository.save(event));
+    }
+
+    @Transactional
+    public ApplicationSubmitResponse submitApplication(Long eventId, Long applicantId) {
+        Event event = eventRepository.findById(eventId)
+                .orElseThrow(() -> new ServiceException("Event not found", HttpStatus.NOT_FOUND));
+
+        if (event.getOwnerId().equals(applicantId)) {
+            throw new ServiceException("Cannot apply to your own event", HttpStatus.BAD_REQUEST);
+        }
+
+        List<Application> existingApps = applicationRepository.findByEventId(eventId).stream()
+                .filter(app -> app.getApplicantId().equals(applicantId))
+                .toList();
+
+        if (!existingApps.isEmpty()) {
+            return new ApplicationSubmitResponse(existingApps.get(0).getId());
+        }
+
+        Application app = Application.builder()
+                .eventId(eventId)
+                .applicantId(applicantId)
+                .status(ApplicationStatus.PENDING)
+                .build();
+
+        Application saved = applicationRepository.save(app);
+        return new ApplicationSubmitResponse(saved.getId());
+    }
+
+    public ApplicationListResponse getApplicationsByEvent(Long eventId, Long userId) {
+        Event event = eventRepository.findById(eventId)
+                .orElseThrow(() -> new ServiceException("Event not found", HttpStatus.NOT_FOUND));
+
+        List<ApplicationDTO> dtos;
+
+        if (event.getOwnerId().equals(userId)) {
+            // Владелец события видит все заявки
+            List<Application> applications = applicationRepository.findByEventId(eventId);
+            dtos = applications.stream()
+                    .map(applicationMapper::toDTO)
+                    .collect(Collectors.toList());
+        } else {
+            // Не-владелец видит только свою заявку
+            Application app = applicationRepository
+                    .findByEventIdAndApplicantId(eventId, userId)
+                    .orElseThrow(() -> new ServiceException("Application not found", HttpStatus.NOT_FOUND));
+
+            dtos = List.of(applicationMapper.toDTO(app));
+        }
+
+        return new ApplicationListResponse(dtos);
+    }
+
+    public ApplicationDTO getApplication(Long id, Long userId) {
+        Application app = applicationRepository.findById(id)
+                .orElseThrow(() -> new ServiceException("Application not found", HttpStatus.NOT_FOUND));
+
+        Event event = eventRepository.findById(app.getEventId())
+                .orElseThrow(() -> new ServiceException("Event not found", HttpStatus.NOT_FOUND));
+
+        // Проверка прав: заявитель ИЛИ владелец события
+        if (!app.getApplicantId().equals(userId) && !event.getOwnerId().equals(userId)) {
+            throw new ServiceException("Access denied: You cannot view this application", HttpStatus.FORBIDDEN);
+        }
+
+        return applicationMapper.toDTO(app);
+    }
+
+    @Transactional
+    public void approveApplication(Long id, Long userId) {
+        Application app = applicationRepository.findById(id)
+                .orElseThrow(() -> new ServiceException("Application not found", HttpStatus.NOT_FOUND));
+
+        Event event = eventRepository.findById(app.getEventId())
+                .orElseThrow(() -> new ServiceException("Event not found", HttpStatus.NOT_FOUND));
+
+        if (!event.getOwnerId().equals(userId)) {
+            throw new ServiceException("Access denied: You are not the owner of this event", HttpStatus.FORBIDDEN);
+        }
+
+        if (app.getStatus() == ApplicationStatus.REJECTED) {
+            log.warn("Attempt to approve already REJECTED application with id: {}", id);
+        }
+
+        app.setStatus(ApplicationStatus.APPROVED);
+        applicationRepository.save(app);
+    }
+
+    @Transactional
+    public void rejectApplication(Long id, Long userId) {
+        Application app = applicationRepository.findById(id)
+                .orElseThrow(() -> new ServiceException("Application not found", HttpStatus.NOT_FOUND));
+
+        Event event = eventRepository.findById(app.getEventId())
+                .orElseThrow(() -> new ServiceException("Event not found", HttpStatus.NOT_FOUND));
+
+        if (!event.getOwnerId().equals(userId)) {
+            throw new ServiceException("Access denied: You are not the owner of this event", HttpStatus.FORBIDDEN);
+        }
+
+        if (app.getStatus() == ApplicationStatus.APPROVED) {
+            log.warn("Attempt to reject already APPROVED application with id: {}", id);
+        }
+
+        app.setStatus(ApplicationStatus.REJECTED);
+        applicationRepository.save(app);
+    }
+
+    public ApplicationListResponse getMyApplications(Long applicantId, Long start, Integer count) {
+        if (count != null && count < 1) {
+            throw new ServiceException("Count must be greater than 0", HttpStatus.BAD_REQUEST);
+        }
+
+        int limit = (count == null) ? 20 : Math.min(count, 100);
+
+        Pageable pageable = PageRequest.of(0, limit);
+
+        List<Application> list = (start == null)
+                ? applicationRepository.findByApplicantIdOrderByIdDesc(applicantId, pageable)
+                : applicationRepository.findByApplicantIdAndIdLessThanOrderByIdDesc(applicantId, start, pageable);
+
+        return new ApplicationListResponse(list.stream()
+                .map(applicationMapper::toDTO)
+                .collect(Collectors.toList()));
+    }
+}

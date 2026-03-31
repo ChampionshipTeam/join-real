@@ -1,0 +1,23 @@
+databaseChangeLog:
+  - changeSet:
+      id: 002-rename-duplicate-nicknames
+      author: joinreal
+      changes:
+        - sql:
+            sql: |
+              UPDATE app_users 
+              SET nickname = nickname || '_dup_' || id 
+              WHERE id IN (
+                  SELECT id FROM (
+                      SELECT id, ROW_NUMBER() OVER (PARTITION BY nickname ORDER BY id) as rn 
+                      FROM app_users
+                  ) t WHERE rn > 1
+              )
+  - changeSet:
+      id: 002-add-unique-nickname-constraint
+      author: joinreal
+      changes:
+        - addUniqueConstraint:
+            columnNames: nickname
+            constraintName: uq_app_users_nickname
+            tableName: app_users
