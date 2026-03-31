@@ -12,14 +12,15 @@ import ru.championship.joinreal.event.dto.*;
 import ru.championship.joinreal.event.entity.Application;
 import ru.championship.joinreal.event.entity.Event;
 import ru.championship.joinreal.event.entity.enums.ApplicationStatus;
-import ru.championship.joinreal.event.entity.enums.EventStatus;
 import ru.championship.joinreal.event.entity.enums.Visibility;
 import ru.championship.joinreal.event.mapper.ApplicationMapper;
 import ru.championship.joinreal.event.mapper.EventMapper;
 import ru.championship.joinreal.event.repository.ApplicationRepository;
 import ru.championship.joinreal.event.repository.EventRepository;
 
+import java.time.LocalDate;
 import java.time.LocalTime;
+import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -45,20 +46,41 @@ public class EventService {
         return eventMapper.toDTO(saved);
     }
 
-    public EventFeedResponse getFeed(Long start, Integer count) {
+    public EventFeedResponse getFeed(Long start, Integer count,
+                                     String city,
+                                     LocalDate eventDateFrom,
+                                     LocalDate eventDateTo,
+                                     String tagsStr) {
+
         int limit = (count == null || count < 1) ? 20 : Math.min(count, 100);
 
         Pageable pageable = PageRequest.of(0, limit);
 
-        List<Event> events = (start == null)
-                ? eventRepository.findAllByOrderByIdDesc(pageable)
-                : eventRepository.findByIdLessThanOrderByIdDesc(start, pageable);
+        String filterCity = (city != null && !city.trim().isEmpty()) ? city.trim() : null;
+        List<String> filterTags = parseTags(tagsStr);
 
-        // TODO: добавить фильтры по городу, дате, тегам и т.д.
+        List<Event> events = eventRepository.findFilteredEvents(
+                start,
+                filterCity,
+                eventDateFrom,
+                eventDateTo,
+                filterTags,
+                pageable
+        );
 
         return new EventFeedResponse(events.stream()
                 .map(eventMapper::toDTO)
                 .collect(Collectors.toList()));
+    }
+
+    private List<String> parseTags(String tagsStr) {
+        if (tagsStr == null || tagsStr.trim().isEmpty()) {
+            return null;
+        }
+        return Arrays.stream(tagsStr.split(","))
+                .map(String::trim)
+                .filter(s -> !s.isEmpty())
+                .collect(Collectors.toList());
     }
 
     public EventDTO getEvent(Long id) {
@@ -76,25 +98,24 @@ public class EventService {
             throw new ServiceException("Access denied: You are not the owner of this event", HttpStatus.FORBIDDEN);
         }
 
-        // Проверка, что событие ещё не началось
-        if (event.getEventDate().isBefore(java.time.LocalDate.now())) {
-            throw new ServiceException("Cannot edit event that has already started", HttpStatus.BAD_REQUEST);
+        LocalDate effectiveDate = (req.getEventDate() != null) ? req.getEventDate() : event.getEventDate();
+        LocalTime effectiveStartTime = (req.getStartTime() != null) ? req.getStartTime() : event.getStartTime();
+        LocalTime effectiveEndTime = (req.getEndTimeApprox() != null) ? req.getEndTimeApprox() : event.getEndTimeApprox();
+
+        java.time.LocalDateTime eventStartDateTime = java.time.LocalDateTime.of(effectiveDate, effectiveStartTime);
+        if (eventStartDateTime.isBefore(java.time.LocalDateTime.now())) {
+            throw new ServiceException("Event start time cannot be in the past", HttpStatus.BAD_REQUEST);
         }
 
-        if (req.getStartTime() != null) {
-            if (req.getStartTime().isBefore(LocalTime.from(java.time.LocalDateTime.now()))) {
-                throw new ServiceException("Event start time cannot be in the past", HttpStatus.BAD_REQUEST);
-            }
-        }
-
-        // Дополнительная проверка времени
-        if (req.getStartTime() != null && req.getEndTimeApprox() != null &&
-                !req.getEndTimeApprox().isAfter(req.getStartTime())) {
+        if (effectiveEndTime != null && !effectiveEndTime.isAfter(effectiveStartTime)) {
             throw new ServiceException("End time must be after start time", HttpStatus.BAD_REQUEST);
         }
 
         eventMapper.patchEntity(event, req);
-        return eventMapper.toDTO(eventRepository.save(event));
+        Event savedEvent = eventRepository.save(event);
+
+        log.info("Event {} updated by user {}", id, userId);
+        return eventMapper.toDTO(savedEvent);
     }
 
     @Transactional
@@ -131,13 +152,11 @@ public class EventService {
         List<ApplicationDTO> dtos;
 
         if (event.getOwnerId().equals(userId)) {
-            // Владелец события видит все заявки
             List<Application> applications = applicationRepository.findByEventId(eventId);
             dtos = applications.stream()
                     .map(applicationMapper::toDTO)
                     .collect(Collectors.toList());
         } else {
-            // Не-владелец видит только свою заявку
             Application app = applicationRepository
                     .findByEventIdAndApplicantId(eventId, userId)
                     .orElseThrow(() -> new ServiceException("Application not found", HttpStatus.NOT_FOUND));
@@ -155,7 +174,6 @@ public class EventService {
         Event event = eventRepository.findById(app.getEventId())
                 .orElseThrow(() -> new ServiceException("Event not found", HttpStatus.NOT_FOUND));
 
-        // Проверка прав: заявитель ИЛИ владелец события
         if (!app.getApplicantId().equals(userId) && !event.getOwnerId().equals(userId)) {
             throw new ServiceException("Access denied: You cannot view this application", HttpStatus.FORBIDDEN);
         }

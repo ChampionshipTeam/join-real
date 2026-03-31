@@ -50,11 +50,11 @@ public class EventDTO {
     private Long ownerId;
 
     @JsonProperty("status")
-    @Schema(description = "Текущий статус мероприятия", example = "OPEN", allowableValues = {"DRAFT", "OPEN", "CLOSED", "COMPLETED", "CANCELLED"})
+    @Schema(description = "Текущий статус мероприятия", example = "OPEN", allowableValues = {"OPEN", "CLOSED", "SUSPENDED", "CANCELLED"})
     private EventStatus status;
 
     @JsonProperty("visibility")
-    @Schema(description = "Видимость мероприятия", example = "PUBLIC", allowableValues = {"PUBLIC", "PRIVATE", "FRIENDS_ONLY"})
+    @Schema(description = "Видимость мероприятия", example = "PUBLIC", allowableValues = {"PUBLIC", "LINK_ONLY", "DELETED"})
     private Visibility visibility;
 
     @JsonProperty("tags")

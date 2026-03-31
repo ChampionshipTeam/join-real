@@ -26,7 +26,7 @@ public class ApplicationDTO {
     private Long userId;
 
     @JsonProperty("status")
-    @Schema(description = "Текущий статус заявки", example = "PENDING", allowableValues = {"PENDING", "APPROVED", "REJECTED", "CANCELLED"})
+    @Schema(description = "Текущий статус заявки", example = "PENDING", allowableValues = {"PENDING", "APPROVED", "REJECTED"})
     private ApplicationStatus status;
 
     @JsonProperty("comment")
