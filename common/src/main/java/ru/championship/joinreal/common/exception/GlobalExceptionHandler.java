@@ -3,6 +3,7 @@ package ru.championship.joinreal.common.exception;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.MessageSourceResolvable;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.security.access.AccessDeniedException;
@@ -109,29 +110,26 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(403).body(errorResponse);
     }
 
-    @ExceptionHandler(RuntimeException.class)
-    public ResponseEntity<ErrorResponse> handleRuntimeException(RuntimeException ex, HttpServletRequest request) {
-        log.error("Unhandled runtime exception at {}: ", request.getRequestURI(), ex);
-        ErrorResponse errorResponse = ErrorResponse.builder()
-                .timestamp(LocalDateTime.now())
-                .status(500)
-                .error("Internal Server Error")
-                .message(ex.getMessage())
-                .path(request.getRequestURI())
-                .build();
-        return ResponseEntity.status(500).body(errorResponse);
-    }
-
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ErrorResponse> handleException(Exception ex, HttpServletRequest request) {
         log.error("Unhandled exception at {}: ", request.getRequestURI(), ex);
+
+        int statusCode = 500;
+        String errorPhrase = "Internal Server Error";
+
+        if (ex instanceof org.springframework.web.ErrorResponse springError) {
+            statusCode = springError.getStatusCode().value();
+            errorPhrase = HttpStatus.valueOf(statusCode).getReasonPhrase();
+        }
+
         ErrorResponse errorResponse = ErrorResponse.builder()
                 .timestamp(LocalDateTime.now())
-                .status(500)
-                .error("Internal Server Error")
+                .status(statusCode)
+                .error(errorPhrase)
                 .message(ex.getMessage())
                 .path(request.getRequestURI())
                 .build();
-        return ResponseEntity.status(500).body(errorResponse);
+
+        return ResponseEntity.status(statusCode).body(errorResponse);
     }
 }
