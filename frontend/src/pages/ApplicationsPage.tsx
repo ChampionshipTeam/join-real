@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useQuery, useQueries } from '@tanstack/react-query';
 import api from '../api/client';
 import { Layout } from '../components/Layout';
@@ -10,9 +10,11 @@ import {
   Slash, 
   Loader2, 
   AlertCircle,
-  ChevronRight
+  ChevronRight,
+  QrCode
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { TicketModal } from '../components/TicketModal';
 
 interface Application {
   id: number;
@@ -31,6 +33,7 @@ interface Event {
 }
 
 export const ApplicationsPage = () => {
+  const [selectedAppId, setSelectedAppId] = useState<number | null>(null);
   // 1. Получаем список моих заявок
   const { data: appsData, isLoading: appsLoading, error: appsError } = useQuery<{applications: Application[]}>({
     queryKey: ['my-applications'],
@@ -179,11 +182,25 @@ export const ApplicationsPage = () => {
                   </Link>
 
                   {/* Краткое поле (справа) */}
-                  <div className={`w-32 sm:w-40 ${appInfo.bg} flex flex-col items-center justify-center p-4 border-l border-white/50 relative`}>
+                  <div className={`w-32 sm:w-48 ${appInfo.bg} flex flex-col items-center justify-center p-4 border-l border-white/50 relative`}>
                     <appInfo.icon className={`w-8 h-8 ${appInfo.iconColor} mb-2`} />
-                    <span className={`text-[10px] font-black uppercase tracking-tighter text-center ${appInfo.textColor}`}>
+                    <span className={`text-[10px] font-black uppercase tracking-tighter text-center ${appInfo.textColor} mb-2`}>
                       {appInfo.text}
                     </span>
+                    
+                    {app.status === 'APPROVED' && (
+                      <button 
+                        onClick={(e) => {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          setSelectedAppId(app.id);
+                        }}
+                        className="flex items-center gap-1.5 px-3 py-1.5 bg-white/80 hover:bg-white rounded-xl text-[10px] font-black uppercase text-green-700 shadow-sm transition-all border border-green-200"
+                      >
+                        <QrCode className="w-3.5 h-3.5" /> Билет
+                      </button>
+                    )}
+
                     <div className="absolute top-2 right-2 opacity-20">
                        <ChevronRight className={`w-4 h-4 ${appInfo.textColor}`} />
                     </div>
@@ -192,6 +209,13 @@ export const ApplicationsPage = () => {
               );
             })}
           </div>
+        )}
+        
+        {selectedAppId && (
+          <TicketModal 
+            applicationId={selectedAppId} 
+            onClose={() => setSelectedAppId(null)} 
+          />
         )}
       </div>
     </Layout>
