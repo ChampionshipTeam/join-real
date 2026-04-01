@@ -17,10 +17,10 @@ public class KafkaConsumerService {
     private final NotificationService notificationService;
 
     @KafkaListener(topics = "application-topic", containerFactory = "applicationContainerFactory")
-    public void consumeApplications(ConsumerRecord<String, ApplicationMessageDTO> application,
+    public void consumeApplications(ConsumerRecord<String, ApplicationMessageDTO> applicationMessage,
                                     Acknowledgment acknowledgment) {
         try {
-            notificationService.handleApplicationType(application.key(), application.value());
+            notificationService.handleApplicationType(applicationMessage.key(), applicationMessage.value());
             acknowledgment.acknowledge();
         } catch (Exception e) {
             log.error(e.getMessage());
@@ -28,9 +28,9 @@ public class KafkaConsumerService {
     }
 
     @KafkaListener(topics = "event-topic", containerFactory = "eventContainerFactory")
-    public void consumeEvents(ConsumerRecord<String, EventMessageDTO> event, Acknowledgment acknowledgment) {
+    public void consumeEvents(ConsumerRecord<String, EventMessageDTO> eventMessage, Acknowledgment acknowledgment) {
         try {
-            notificationService.handleEventType(event.key(), event.value());
+            notificationService.handleEventType(eventMessage.key(), eventMessage.value());
             acknowledgment.acknowledge();
         } catch (Exception e) {
             log.error(e.getMessage());
