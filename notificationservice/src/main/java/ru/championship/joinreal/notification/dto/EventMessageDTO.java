@@ -7,6 +7,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 import java.time.Instant;
+import java.time.OffsetDateTime;
 
 @AllArgsConstructor
 @NoArgsConstructor
@@ -23,5 +24,5 @@ public class EventMessageDTO {
     private long ownerId;
 
     @JsonProperty("created_at")
-    private Instant createdAt;
+    private OffsetDateTime createdAt;
 }

@@ -15,7 +15,6 @@ import ru.championship.joinreal.notification.model.NotificationType;
 import ru.championship.joinreal.notification.repository.NotificationDataRepository;
 import ru.championship.joinreal.notification.repository.NotificationRepository;
 
-import java.time.ZoneOffset;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Optional;
@@ -140,7 +139,7 @@ public class NotificationService {
         Notification notification = new Notification(
                 ownerId,
                 notificationType,
-                applicationMessage.getCreatedAt().atOffset(ZoneOffset.UTC),
+                applicationMessage.getCreatedAt(),
                 data
         );
 
@@ -163,7 +162,7 @@ public class NotificationService {
         Notification notification = new Notification(
                 eventMessage.getOwnerId(),
                 notificationType,
-                eventMessage.getCreatedAt().atOffset(ZoneOffset.UTC),
+                eventMessage.getCreatedAt(),
                 data
         );
 
