@@ -8,14 +8,26 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import ru.championship.joinreal.common.exception.ServiceException;
-import ru.championship.joinreal.event.dto.*;
+import ru.championship.joinreal.event.dto.creatorsub.CreatorSubscriptionDTO;
+import ru.championship.joinreal.event.dto.application.ApplicationDTO;
+import ru.championship.joinreal.event.dto.application.ApplicationListResponse;
+import ru.championship.joinreal.event.dto.application.ApplicationSubmitResponse;
+import ru.championship.joinreal.event.dto.creatorsub.CreatorSubscriptionListResponse;
+import ru.championship.joinreal.event.dto.creatorsub.SubscriberDTO;
+import ru.championship.joinreal.event.dto.creatorsub.SubscriberListResponse;
+import ru.championship.joinreal.event.dto.event.EventDTO;
+import ru.championship.joinreal.event.dto.event.EventFeedResponse;
+import ru.championship.joinreal.event.dto.event.EventRequest;
 import ru.championship.joinreal.event.entity.Application;
+import ru.championship.joinreal.event.entity.CreatorSubscription;
 import ru.championship.joinreal.event.entity.Event;
 import ru.championship.joinreal.event.entity.enums.ApplicationStatus;
 import ru.championship.joinreal.event.entity.enums.Visibility;
 import ru.championship.joinreal.event.mapper.ApplicationMapper;
+import ru.championship.joinreal.event.mapper.CreatorSubscriptionMapper;
 import ru.championship.joinreal.event.mapper.EventMapper;
 import ru.championship.joinreal.event.repository.ApplicationRepository;
+import ru.championship.joinreal.event.repository.CreatorSubscriptionRepository;
 import ru.championship.joinreal.event.repository.EventRepository;
 
 import java.time.LocalDate;
@@ -32,8 +44,12 @@ public class EventService {
 
     private final EventRepository eventRepository;
     private final ApplicationRepository applicationRepository;
+    private final CreatorSubscriptionRepository creatorSubscriptionRepository;
+
     private final EventMapper eventMapper;
     private final ApplicationMapper applicationMapper;
+    private final CreatorSubscriptionMapper creatorSubscriptionMapper;
+
 
     @Transactional
     public EventDTO createEvent(EventRequest req, Long ownerId) {
@@ -43,6 +59,7 @@ public class EventService {
 
         Event event = eventMapper.toEntity(req, ownerId);
         Event saved = eventRepository.save(event);
+        // TODO: NotificationService — уведомить всех подписчиков криэйтора о новом событии
         return eventMapper.toDTO(saved);
     }
 
@@ -50,27 +67,34 @@ public class EventService {
                                      String city,
                                      LocalDate eventDateFrom,
                                      LocalDate eventDateTo,
-                                     String tagsStr) {
+                                     String tagsStr,
+                                     Long currentUserId) {
 
         int limit = (count == null || count < 1) ? 20 : Math.min(count, 100);
-
         Pageable pageable = PageRequest.of(0, limit);
 
         String filterCity = (city != null && !city.trim().isEmpty()) ? city.trim() : null;
         List<String> filterTags = parseTags(tagsStr);
 
         List<Event> events = eventRepository.findFilteredEvents(
-                start,
-                filterCity,
-                eventDateFrom,
-                eventDateTo,
-                filterTags,
-                pageable
+                start, filterCity, eventDateFrom, eventDateTo, filterTags, pageable
         );
 
-        return new EventFeedResponse(events.stream()
-                .map(eventMapper::toDTO)
-                .collect(Collectors.toList()));
+        List<EventDTO> dtos = events.stream()
+                .map(event -> {
+                    EventDTO dto = eventMapper.toDTO(event);
+
+                    boolean isSubscribed = false;
+                    if (currentUserId != null) {
+                        isSubscribed = creatorSubscriptionRepository
+                                .existsBySubscriberIdAndCreatorId(currentUserId, event.getOwnerId());
+                    }
+                    dto.setSubscribedToOwner(isSubscribed);
+                    return dto;
+                })
+                .collect(Collectors.toList());
+
+        return new EventFeedResponse(dtos);
     }
 
     private List<String> parseTags(String tagsStr) {
@@ -83,10 +107,21 @@ public class EventService {
                 .collect(Collectors.toList());
     }
 
-    public EventDTO getEvent(Long id) {
-        return eventRepository.findById(id)
-                .map(eventMapper::toDTO)
+    public EventDTO getEvent(Long id, Long currentUserId) {
+        Event event = eventRepository.findById(id)
                 .orElseThrow(() -> new ServiceException("Event not found", HttpStatus.NOT_FOUND));
+
+        EventDTO dto = eventMapper.toDTO(event);
+
+        if (currentUserId != null) {
+            boolean isSubscribed = creatorSubscriptionRepository
+                    .existsBySubscriberIdAndCreatorId(currentUserId, event.getOwnerId());
+            dto.setSubscribedToOwner(isSubscribed);
+        } else {
+            dto.setSubscribedToOwner(false);
+        }
+
+        return dto;
     }
 
     @Transactional
@@ -140,6 +175,7 @@ public class EventService {
                 .build();
 
         Application saved = applicationRepository.save(app);
+        // TODO: NotificationService — уведомить организатора о новой заявке
         return new ApplicationSubmitResponse(saved.getId());
     }
 
@@ -198,6 +234,7 @@ public class EventService {
         app.setStatus(ApplicationStatus.APPROVED);
         app.setOrganizerComment(organizerComment);
         applicationRepository.save(app);
+        // TODO: NotificationService — уведомить заявителя об одобрении
     }
 
     @Transactional
@@ -219,6 +256,7 @@ public class EventService {
         app.setStatus(ApplicationStatus.REJECTED);
         app.setOrganizerComment(organizerComment);
         applicationRepository.save(app);
+        // TODO: NotificationService — уведомить заявителя об отклонении
     }
 
     public ApplicationListResponse getMyApplications(Long applicantId, Long start, Integer count) {
@@ -237,5 +275,75 @@ public class EventService {
         return new ApplicationListResponse(list.stream()
                 .map(applicationMapper::toDTO)
                 .collect(Collectors.toList()));
+    }
+
+    @Transactional
+    public void subscribeToCreator(Long subscriberId, Long creatorId) {
+        if (subscriberId.equals(creatorId)) {
+            throw new ServiceException("Cannot subscribe to yourself", HttpStatus.BAD_REQUEST);
+        }
+
+        if (creatorSubscriptionRepository.existsBySubscriberIdAndCreatorId(subscriberId, creatorId)) {
+            throw new ServiceException("Already subscribed to this creator", HttpStatus.CONFLICT);
+        }
+
+        CreatorSubscription subscription = CreatorSubscription.builder()
+                .subscriberId(subscriberId)
+                .creatorId(creatorId)
+                .build();
+
+        creatorSubscriptionRepository.save(subscription);
+        log.info("User {} subscribed to creator {}", subscriberId, creatorId);
+    }
+
+    @Transactional
+    public void unsubscribeFromCreator(Long subscriberId, Long creatorId) {
+        if (!creatorSubscriptionRepository.existsBySubscriberIdAndCreatorId(subscriberId, creatorId)) {
+            throw new ServiceException("Subscription not found", HttpStatus.NOT_FOUND);
+        }
+        creatorSubscriptionRepository.deleteBySubscriberIdAndCreatorId(subscriberId, creatorId);
+        log.info("User {} unsubscribed from creator {}", subscriberId, creatorId);
+    }
+
+    public boolean isSubscribedToCreator(Long subscriberId, Long creatorId) {
+        return creatorSubscriptionRepository.existsBySubscriberIdAndCreatorId(subscriberId, creatorId);
+    }
+
+    public CreatorSubscriptionListResponse getMyCreatorSubscriptions(Long subscriberId, Long start, Integer count) {
+        if (count != null && count < 1) {
+            throw new ServiceException("Count must be greater than 0", HttpStatus.BAD_REQUEST);
+        }
+
+        int limit = (count == null) ? 20 : Math.min(count, 100);
+        Pageable pageable = PageRequest.of(0, limit);
+
+        List<CreatorSubscription> list = (start == null)
+                ? creatorSubscriptionRepository.findBySubscriberIdOrderByIdDesc(subscriberId, pageable)
+                : creatorSubscriptionRepository.findBySubscriberIdAndIdLessThanOrderByIdDesc(subscriberId, start, pageable);
+
+        List<CreatorSubscriptionDTO> dtos = list.stream()
+                .map(creatorSubscriptionMapper::toSubscriptionDTO)
+                .toList();
+
+        return new CreatorSubscriptionListResponse(dtos);
+    }
+
+    public SubscriberListResponse getSubscribersForCreator(Long creatorId, Long start, Integer count) {
+        if (count != null && count < 1) {
+            throw new ServiceException("Count must be greater than 0", HttpStatus.BAD_REQUEST);
+        }
+
+        int limit = (count == null) ? 20 : Math.min(count, 100);
+        Pageable pageable = PageRequest.of(0, limit);
+
+        List<CreatorSubscription> list = (start == null)
+                ? creatorSubscriptionRepository.findByCreatorIdOrderByIdDesc(creatorId, pageable)
+                : creatorSubscriptionRepository.findByCreatorIdAndIdLessThanOrderByIdDesc(creatorId, start, pageable);
+
+        List<SubscriberDTO> dtos = list.stream()
+                .map(creatorSubscriptionMapper::toSubscriberDTO)
+                .toList();
+
+        return new SubscriberListResponse(dtos);
     }
 }
