@@ -10,7 +10,7 @@ import ru.championship.joinreal.event.dto.kafka.ApplicationMessageDTO;
 public class ApplicationProducer {
     private final KafkaTemplate<String, ApplicationMessageDTO> kafkaTemplate;
 
-    public void send(ApplicationMessageDTO applicationMessage) {
-        kafkaTemplate.send("application-topic", applicationMessage.getId(), applicationMessage);
+    public void send(String key, ApplicationMessageDTO applicationMessage) {
+        kafkaTemplate.send("application-topic", key, applicationMessage);
     }
 }

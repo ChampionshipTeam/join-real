@@ -11,6 +11,8 @@ import ru.championship.joinreal.common.exception.ServiceException;
 import ru.championship.joinreal.event.config.ApplicationProducer;
 import ru.championship.joinreal.event.config.EventProducer;
 import ru.championship.joinreal.event.dto.*;
+import ru.championship.joinreal.event.dto.kafka.ApplicationMessageDTO;
+import ru.championship.joinreal.event.dto.kafka.EventMessageDTO;
 import ru.championship.joinreal.event.entity.Application;
 import ru.championship.joinreal.event.entity.Event;
 import ru.championship.joinreal.event.entity.enums.ApplicationStatus;
@@ -49,9 +51,16 @@ public class EventService {
 
         Event event = eventMapper.toEntity(req, ownerId);
         Event saved = eventRepository.save(event);
-        eventProducer.send(eventMessageMapper.toDto(saved));
+        sendEventMessageToKafka(event);
 
         return eventMapper.toDTO(saved);
+    }
+
+    private void sendEventMessageToKafka(Event event) {
+        String key = event.getStatus() + "_" + event.getId();
+        EventMessageDTO eventMessage = eventMessageMapper.toDto(event);
+
+        eventProducer.send(key, eventMessage);
     }
 
     public EventFeedResponse getFeed(Long start, Integer count) {
@@ -125,9 +134,16 @@ public class EventService {
                 .build();
 
         Application saved = applicationRepository.save(app);
-        applicationProducer.send(applicationMessageMapper.toDto(saved, this));
+        sendApplicationMessageToKafka(saved);
 
         return new ApplicationSubmitResponse(saved.getId());
+    }
+
+    private void sendApplicationMessageToKafka(Application application) {
+        String key = application.getStatus() + "_" + application.getId();
+        ApplicationMessageDTO applicationMessage = applicationMessageMapper.toDto(application, this);
+
+        applicationProducer.send(key, applicationMessage);
     }
 
     public ApplicationListResponse getApplicationsByEvent(Long eventId, Long userId) {
@@ -175,7 +191,7 @@ public class EventService {
 
         app.setStatus(ApplicationStatus.APPROVED);
         applicationRepository.save(app);
-        applicationProducer.send(applicationMessageMapper.toDto(app, this));
+        sendApplicationMessageToKafka(app);
 
         // Автоматическое закрытие события при достижении лимита участников
         long approvedCount = applicationRepository.findByEventId(app.getEventId()).stream()
@@ -207,7 +223,7 @@ public class EventService {
 
         app.setStatus(ApplicationStatus.REJECTED);
         applicationRepository.save(app);
-        applicationProducer.send(applicationMessageMapper.toDto(app, this));
+        sendApplicationMessageToKafka(app);
     }
 
     public ApplicationListResponse getMyApplications(Long applicantId, Long start, Integer count) {
