@@ -11,7 +11,9 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
-import ru.championship.joinreal.event.dto.*;
+import ru.championship.joinreal.event.dto.event.EventDTO;
+import ru.championship.joinreal.event.dto.event.EventFeedResponse;
+import ru.championship.joinreal.event.dto.event.EventRequest;
 import ru.championship.joinreal.event.service.EventService;
 
 import java.time.LocalDate;
@@ -45,8 +47,9 @@ public class EventController {
     @ApiResponse(responseCode = "404", description = "Мероприятие не найдено")
     public ResponseEntity<EventDTO> getById(@AuthenticationPrincipal String userId,
                                             @PathVariable Long id) {
+        Long currentUserId = userId != null ? Long.valueOf(userId) : null;
         log.info("User {} is fetching event {}", userId, id);
-        return ResponseEntity.ok(eventService.getEvent(id));
+        return ResponseEntity.ok(eventService.getEvent(id, currentUserId));
     }
 
     @PatchMapping("/{id}")
@@ -71,6 +74,7 @@ public class EventController {
     @ApiResponse(responseCode = "401", description = "Не авторизован")
     @ApiResponse(responseCode = "403", description = "Доступ запрещен (нет нужной роли)")
     public ResponseEntity<EventFeedResponse> getFeed(
+            @AuthenticationPrincipal String userId,
             @RequestParam(required = false) Long start,
             @RequestParam(defaultValue = "20") Integer count,
             @RequestParam(required = false) String city,
@@ -78,10 +82,12 @@ public class EventController {
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate eventDateTo,
             @RequestParam(required = false) String tags) {
 
-        log.info("User requesting feed: city={}, dates=[{} - {}], tags={}, start={}, count={}",
-                city, eventDateFrom, eventDateTo, tags, start, count);
+        Long currentUserId = userId != null ? Long.valueOf(userId) : null;
 
-        EventFeedResponse response = eventService.getFeed(start, count, city, eventDateFrom, eventDateTo, tags);
+        log.info("User {} requesting feed: city={}, dates=[{} - {}], tags={}, start={}, count={}",
+                userId, city, eventDateFrom, eventDateTo, tags, start, count);
+
+        EventFeedResponse response = eventService.getFeed(start, count, city, eventDateFrom, eventDateTo, tags, currentUserId);
         return ResponseEntity.ok(response);
     }
 }
