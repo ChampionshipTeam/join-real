@@ -1,0 +1,68 @@
+databaseChangeLog:
+  - changeSet:
+      id: 004-create-creator-subscriptions
+      author: daniel savushkin
+      changes:
+        - createTable:
+            tableName: creator_subscriptions
+            columns:
+              - column:
+                  name: id
+                  type: BIGSERIAL
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: subscriber_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+              - column:
+                  name: creator_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_at
+                  type: TIMESTAMPTZ
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+
+        # Уникальность пары (subscriber, creator)
+        - sql:
+            sql: |
+              ALTER TABLE creator_subscriptions
+                ADD CONSTRAINT uk_creator_subscriptions_subscriber_creator
+                UNIQUE (subscriber_id, creator_id);
+
+        # Индексы для быстрых запросов
+        - createIndex:
+            indexName: idx_creator_subscriptions_subscriber
+            tableName: creator_subscriptions
+            columns:
+              - column: { name: subscriber_id }
+        - createIndex:
+            indexName: idx_creator_subscriptions_creator
+            tableName: creator_subscriptions
+            columns:
+              - column: { name: creator_id }
+        - createIndex:
+            indexName: idx_creator_subscriptions_created
+            tableName: creator_subscriptions
+            columns:
+              - column: { name: created_at }
+
+        # Для курсорной пагинации
+        - createIndex:
+            indexName: idx_creator_subscriptions_subscriber_id_desc
+            tableName: creator_subscriptions
+            columns:
+              - column: { name: subscriber_id }
+              - column: { name: id } DESC
+        - createIndex:
+            indexName: idx_creator_subscriptions_creator_id_desc
+            tableName: creator_subscriptions
+            columns:
+              - column: { name: creator_id }
+              - column: { name: id } DESC
