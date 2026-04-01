@@ -49,15 +49,19 @@ public class EventService {
     private final ApplicationMapper applicationMapper;
     private final CreatorSubscriptionMapper creatorSubscriptionMapper;
 
-
     @Transactional
     public EventDTO createEvent(EventRequest req, Long ownerId) {
         if (req.getVisibility() == Visibility.DELETED) {
             throw new ServiceException("Cannot create event with DELETED visibility", HttpStatus.BAD_REQUEST);
         }
 
+        log.info("User {} is creating a new event with title: {}", ownerId, req.getTitle());
+
         Event event = eventMapper.toEntity(req, ownerId);
         Event saved = eventRepository.save(event);
+
+        log.info("Event {} successfully created by user {}", saved.getId(), ownerId);
+
         // TODO: NotificationService — уведомить всех подписчиков криэйтора о новом событии
         return eventMapper.toDTO(saved);
     }
@@ -74,6 +78,9 @@ public class EventService {
 
         String filterCity = (city != null && !city.trim().isEmpty()) ? city.trim() : null;
         List<String> filterTags = parseTags(tagsStr);
+
+        log.info("Fetching event feed for user {}: city={}, dates=[{} - {}], tags={}, start={}, count={}",
+                currentUserId, filterCity, eventDateFrom, eventDateTo, filterTags, start, limit);
 
         List<Event> events = eventRepository.findFilteredEvents(
                 start, filterCity, eventDateFrom, eventDateTo, filterTags, pageable
@@ -93,20 +100,13 @@ public class EventService {
                 })
                 .collect(Collectors.toList());
 
+        log.info("Returned {} events in feed", dtos.size());
         return new EventFeedResponse(dtos);
     }
 
-    private List<String> parseTags(String tagsStr) {
-        if (tagsStr == null || tagsStr.trim().isEmpty()) {
-            return null;
-        }
-        return Arrays.stream(tagsStr.split(","))
-                .map(String::trim)
-                .filter(s -> !s.isEmpty())
-                .collect(Collectors.toList());
-    }
-
     public EventDTO getEvent(Long id, Long currentUserId) {
+        log.info("User {} is fetching event {}", currentUserId, id);
+
         Event event = eventRepository.findById(id)
                 .orElseThrow(() -> new ServiceException("Event not found", HttpStatus.NOT_FOUND));
 
@@ -125,6 +125,8 @@ public class EventService {
 
     @Transactional
     public EventDTO patchEvent(Long id, EventRequest req, Long userId) {
+        log.info("User {} is attempting to update event {}", userId, id);
+
         Event event = eventRepository.findById(id)
                 .orElseThrow(() -> new ServiceException("Event not found", HttpStatus.NOT_FOUND));
 
@@ -148,12 +150,14 @@ public class EventService {
         eventMapper.patchEntity(event, req);
         Event savedEvent = eventRepository.save(event);
 
-        log.info("Event {} updated by user {}", id, userId);
+        log.info("Event {} successfully updated by user {}", id, userId);
         return eventMapper.toDTO(savedEvent);
     }
 
     @Transactional
     public ApplicationSubmitResponse submitApplication(Long eventId, Long applicantId, String applicantComment) {
+        log.info("User {} is submitting application to event {}", applicantId, eventId);
+
         Event event = eventRepository.findById(eventId)
                 .orElseThrow(() -> new ServiceException("Event not found", HttpStatus.NOT_FOUND));
 
@@ -174,48 +178,17 @@ public class EventService {
                 .build();
 
         Application saved = applicationRepository.save(app);
+
+        log.info("Application {} successfully created for event {} by user {}", saved.getId(), eventId, applicantId);
+
         // TODO: NotificationService — уведомить организатора о новой заявке
         return new ApplicationSubmitResponse(saved.getId());
     }
 
-    public ApplicationListResponse getApplicationsByEvent(Long eventId, Long userId) {
-        Event event = eventRepository.findById(eventId)
-                .orElseThrow(() -> new ServiceException("Event not found", HttpStatus.NOT_FOUND));
-
-        List<ApplicationDTO> dtos;
-
-        if (event.getOwnerId().equals(userId)) {
-            List<Application> applications = applicationRepository.findByEventId(eventId);
-            dtos = applications.stream()
-                    .map(applicationMapper::toDTO)
-                    .collect(Collectors.toList());
-        } else {
-            Application app = applicationRepository
-                    .findByEventIdAndApplicantId(eventId, userId)
-                    .orElseThrow(() -> new ServiceException("Application not found", HttpStatus.NOT_FOUND));
-
-            dtos = List.of(applicationMapper.toDTO(app));
-        }
-
-        return new ApplicationListResponse(dtos);
-    }
-
-    public ApplicationDTO getApplication(Long id, Long userId) {
-        Application app = applicationRepository.findById(id)
-                .orElseThrow(() -> new ServiceException("Application not found", HttpStatus.NOT_FOUND));
-
-        Event event = eventRepository.findById(app.getEventId())
-                .orElseThrow(() -> new ServiceException("Event not found", HttpStatus.NOT_FOUND));
-
-        if (!app.getApplicantId().equals(userId) && !event.getOwnerId().equals(userId)) {
-            throw new ServiceException("Access denied: You cannot view this application", HttpStatus.FORBIDDEN);
-        }
-
-        return applicationMapper.toDTO(app);
-    }
-
     @Transactional
     public void approveApplication(Long id, Long userId, String organizerComment) {
+        log.info("User {} is approving application {}", userId, id);
+
         Application app = applicationRepository.findById(id)
                 .orElseThrow(() -> new ServiceException("Application not found", HttpStatus.NOT_FOUND));
 
@@ -233,11 +206,16 @@ public class EventService {
         app.setStatus(ApplicationStatus.APPROVED);
         app.setOrganizerComment(organizerComment);
         applicationRepository.save(app);
+
+        log.info("Application {} successfully approved by user {}", id, userId);
+
         // TODO: NotificationService — уведомить заявителя об одобрении
     }
 
     @Transactional
     public void rejectApplication(Long id, Long userId, String organizerComment) {
+        log.info("User {} is rejecting application {}", userId, id);
+
         Application app = applicationRepository.findById(id)
                 .orElseThrow(() -> new ServiceException("Application not found", HttpStatus.NOT_FOUND));
 
@@ -255,6 +233,9 @@ public class EventService {
         app.setStatus(ApplicationStatus.REJECTED);
         app.setOrganizerComment(organizerComment);
         applicationRepository.save(app);
+
+        log.info("Application {} successfully rejected by user {}", id, userId);
+
         // TODO: NotificationService — уведомить заявителя об отклонении
     }
 
@@ -267,13 +248,19 @@ public class EventService {
 
         Pageable pageable = PageRequest.of(0, limit);
 
+        log.info("User {} is fetching their applications (start={}, count={})", applicantId, start, limit);
+
         List<Application> list = (start == null)
                 ? applicationRepository.findByApplicantIdOrderByIdDesc(applicantId, pageable)
                 : applicationRepository.findByApplicantIdAndIdLessThanOrderByIdDesc(applicantId, start, pageable);
 
-        return new ApplicationListResponse(list.stream()
+        List<ApplicationDTO> dtos = list.stream()
                 .map(applicationMapper::toDTO)
-                .collect(Collectors.toList()));
+                .collect(Collectors.toList());
+
+        log.info("Returned {} applications for user {}", dtos.size(), applicantId);
+
+        return new ApplicationListResponse(dtos);
     }
 
     @Transactional
@@ -286,13 +273,18 @@ public class EventService {
             throw new ServiceException("Already subscribed to this creator", HttpStatus.CONFLICT);
         }
 
+        log.info("User {} is subscribing to creator {}", subscriberId, creatorId);
+
         CreatorSubscription subscription = CreatorSubscription.builder()
                 .subscriberId(subscriberId)
                 .creatorId(creatorId)
                 .build();
 
         creatorSubscriptionRepository.save(subscription);
-        log.info("User {} subscribed to creator {}", subscriberId, creatorId);
+
+        log.info("User {} successfully subscribed to creator {}", subscriberId, creatorId);
+
+        // TODO: NotificationService — уведомить криэйтора о новом подписчике
     }
 
     @Transactional
@@ -300,12 +292,20 @@ public class EventService {
         if (!creatorSubscriptionRepository.existsBySubscriberIdAndCreatorId(subscriberId, creatorId)) {
             throw new ServiceException("Subscription not found", HttpStatus.NOT_FOUND);
         }
+
+        log.info("User {} is unsubscribing from creator {}", subscriberId, creatorId);
+
         creatorSubscriptionRepository.deleteBySubscriberIdAndCreatorId(subscriberId, creatorId);
-        log.info("User {} unsubscribed from creator {}", subscriberId, creatorId);
+
+        log.info("User {} successfully unsubscribed from creator {}", subscriberId, creatorId);
+
+        // TODO: NotificationService — уведомить криэйтора об отписке (опционально)
     }
 
     public boolean isSubscribedToCreator(Long subscriberId, Long creatorId) {
-        return creatorSubscriptionRepository.existsBySubscriberIdAndCreatorId(subscriberId, creatorId);
+        boolean isSubscribed = creatorSubscriptionRepository.existsBySubscriberIdAndCreatorId(subscriberId, creatorId);
+        log.debug("Subscription check: user {} → creator {} = {}", subscriberId, creatorId, isSubscribed);
+        return isSubscribed;
     }
 
     public CreatorSubscriptionListResponse getMyCreatorSubscriptions(Long subscriberId, Long start, Integer count) {
@@ -316,6 +316,8 @@ public class EventService {
         int limit = (count == null) ? 20 : Math.min(count, 100);
         Pageable pageable = PageRequest.of(0, limit);
 
+        log.info("User {} is fetching their creator subscriptions (start={}, count={})", subscriberId, start, limit);
+
         List<CreatorSubscription> list = (start == null)
                 ? creatorSubscriptionRepository.findBySubscriberIdOrderByIdDesc(subscriberId, pageable)
                 : creatorSubscriptionRepository.findBySubscriberIdAndIdLessThanOrderByIdDesc(subscriberId, start, pageable);
@@ -323,6 +325,8 @@ public class EventService {
         List<CreatorSubscriptionInfoDTO> dtos = list.stream()
                 .map(creatorSubscriptionMapper::toMySubscriptionDTO)
                 .toList();
+
+        log.info("Returned {} creator subscriptions for user {}", dtos.size(), subscriberId);
 
         return new CreatorSubscriptionListResponse(dtos);
     }
@@ -335,6 +339,8 @@ public class EventService {
         int limit = (count == null) ? 20 : Math.min(count, 100);
         Pageable pageable = PageRequest.of(0, limit);
 
+        log.info("User {} is fetching their subscribers (start={}, count={})", creatorId, start, limit);
+
         List<CreatorSubscription> list = (start == null)
                 ? creatorSubscriptionRepository.findByCreatorIdOrderByIdDesc(creatorId, pageable)
                 : creatorSubscriptionRepository.findByCreatorIdAndIdLessThanOrderByIdDesc(creatorId, start, pageable);
@@ -343,6 +349,18 @@ public class EventService {
                 .map(creatorSubscriptionMapper::toSubscriberDTO)
                 .toList();
 
+        log.info("Returned {} subscribers for user {}", dtos.size(), creatorId);
+
         return new SubscriberListResponse(dtos);
+    }
+
+    private List<String> parseTags(String tagsStr) {
+        if (tagsStr == null || tagsStr.trim().isEmpty()) {
+            return null;
+        }
+        return Arrays.stream(tagsStr.split(","))
+                .map(String::trim)
+                .filter(s -> !s.isEmpty())
+                .collect(Collectors.toList());
     }
 }
