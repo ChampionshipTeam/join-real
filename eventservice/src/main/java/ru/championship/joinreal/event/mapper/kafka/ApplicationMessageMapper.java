@@ -9,11 +9,10 @@ import ru.championship.joinreal.event.service.EventService;
 @Mapper(componentModel = "spring")
 public interface ApplicationMessageMapper {
 
-    @Mapping(target = "id", expression = "java(application.getStatus().name() + \"_\" + application.getId())")
-    @Mapping(target = "status", expression = "java(application.getStatus().name())")
     @Mapping(source = "comment", target = "reason")
     @Mapping(source = "applicantId", target = "ownerId")
     @Mapping(target = "eventName", ignore = true)
+    @Mapping(target = "eventId", ignore = true)
     @Mapping(target = "eventOwnerId", ignore = true)
     ApplicationMessageDTO toDto(Application application, @Context EventService eventService);
 
@@ -22,6 +21,7 @@ public interface ApplicationMessageMapper {
                                      @MappingTarget ApplicationMessageDTO dto,
                                      @Context EventService eventService) {
         EventDTO eventInfo = eventService.getEvent(application.getEventId());
+        dto.setEventId(eventInfo.getId());
         dto.setEventName(eventInfo.getTitle());
         dto.setEventOwnerId(eventInfo.getOwnerId());
     }
