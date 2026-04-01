@@ -18,7 +18,7 @@ public class ApplicationDTO {
     private Long id;
 
     @JsonProperty("event_id")
-    @Schema(description = "ID мероприятия, на которое подана заявка", example = "789")
+    @Schema(description = "ID мероприятия", example = "789")
     private Long eventId;
 
     @JsonProperty("user_id")
@@ -29,11 +29,15 @@ public class ApplicationDTO {
     @Schema(description = "Текущий статус заявки", example = "PENDING", allowableValues = {"PENDING", "APPROVED", "REJECTED"})
     private ApplicationStatus status;
 
-    @JsonProperty("comment")
-    @Schema(description = "Комментарий от организатора или заявителя", example = "С радостью приму участие!", nullable = true)
-    private String comment;
+    @JsonProperty("applicant_comment")
+    @Schema(description = "Комментарий от заявителя при подаче заявки", example = "С радостью приму участие!", nullable = true)
+    private String applicantComment;
+
+    @JsonProperty("organizer_comment")
+    @Schema(description = "Комментарий от организатора (при одобрении/отклонении)", example = "Отлично, ждём тебя!", nullable = true)
+    private String organizerComment;
 
     @JsonProperty("created_at")
-    @Schema(description = "Дата и время создания заявки в формате ISO 8601", example = "2024-03-15T10:30:00Z", accessMode = Schema.AccessMode.READ_ONLY)
+    @Schema(description = "Дата и время создания заявки", example = "2024-03-15T10:30:00Z", accessMode = Schema.AccessMode.READ_ONLY)
     private Instant createdAt;
 }

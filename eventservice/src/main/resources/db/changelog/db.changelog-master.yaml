@@ -3,3 +3,5 @@ databaseChangeLog:
       file: db/changelog/changes/001-create-events-and-related-tables.yaml
   - include:
       file: db/changelog/changes/002-add-feed-indexes.yaml
+  - include:
+      file: db/changelog/changes/003-add-event-description-and-split-application-comments.yaml
