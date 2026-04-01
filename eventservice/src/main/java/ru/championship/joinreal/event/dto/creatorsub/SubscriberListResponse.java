@@ -8,5 +8,5 @@ import java.util.List;
 @Getter
 @AllArgsConstructor
 public class SubscriberListResponse {
-    private final List<SubscriberDTO> subscribers;
+    private final List<CreatorSubscriptionInfoDTO> subscribers;
 }

@@ -8,12 +8,11 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import ru.championship.joinreal.common.exception.ServiceException;
-import ru.championship.joinreal.event.dto.creatorsub.CreatorSubscriptionDTO;
 import ru.championship.joinreal.event.dto.application.ApplicationDTO;
 import ru.championship.joinreal.event.dto.application.ApplicationListResponse;
 import ru.championship.joinreal.event.dto.application.ApplicationSubmitResponse;
+import ru.championship.joinreal.event.dto.creatorsub.CreatorSubscriptionInfoDTO;
 import ru.championship.joinreal.event.dto.creatorsub.CreatorSubscriptionListResponse;
-import ru.championship.joinreal.event.dto.creatorsub.SubscriberDTO;
 import ru.championship.joinreal.event.dto.creatorsub.SubscriberListResponse;
 import ru.championship.joinreal.event.dto.event.EventDTO;
 import ru.championship.joinreal.event.dto.event.EventFeedResponse;
@@ -321,8 +320,8 @@ public class EventService {
                 ? creatorSubscriptionRepository.findBySubscriberIdOrderByIdDesc(subscriberId, pageable)
                 : creatorSubscriptionRepository.findBySubscriberIdAndIdLessThanOrderByIdDesc(subscriberId, start, pageable);
 
-        List<CreatorSubscriptionDTO> dtos = list.stream()
-                .map(creatorSubscriptionMapper::toSubscriptionDTO)
+        List<CreatorSubscriptionInfoDTO> dtos = list.stream()
+                .map(creatorSubscriptionMapper::toMySubscriptionDTO)
                 .toList();
 
         return new CreatorSubscriptionListResponse(dtos);
@@ -340,7 +339,7 @@ public class EventService {
                 ? creatorSubscriptionRepository.findByCreatorIdOrderByIdDesc(creatorId, pageable)
                 : creatorSubscriptionRepository.findByCreatorIdAndIdLessThanOrderByIdDesc(creatorId, start, pageable);
 
-        List<SubscriberDTO> dtos = list.stream()
+        List<CreatorSubscriptionInfoDTO> dtos = list.stream()
                 .map(creatorSubscriptionMapper::toSubscriberDTO)
                 .toList();
 
