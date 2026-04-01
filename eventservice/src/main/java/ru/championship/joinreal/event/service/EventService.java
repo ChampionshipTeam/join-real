@@ -185,6 +185,48 @@ public class EventService {
         return new ApplicationSubmitResponse(saved.getId());
     }
 
+    public ApplicationListResponse getApplicationsByEvent(Long eventId, Long userId) {
+        log.info("User {} is fetching applications for event {}", userId, eventId);
+
+        Event event = eventRepository.findById(eventId)
+                .orElseThrow(() -> new ServiceException("Event not found", HttpStatus.NOT_FOUND));
+
+        List<ApplicationDTO> dtos;
+
+        if (event.getOwnerId().equals(userId)) {
+            List<Application> applications = applicationRepository.findByEventId(eventId);
+            dtos = applications.stream()
+                    .map(applicationMapper::toDTO)
+                    .collect(Collectors.toList());
+            log.info("Returned {} applications for event {} (as owner)", dtos.size(), eventId);
+        } else {
+            Application app = applicationRepository
+                    .findByEventIdAndApplicantId(eventId, userId)
+                    .orElseThrow(() -> new ServiceException("Application not found", HttpStatus.NOT_FOUND));
+
+            dtos = List.of(applicationMapper.toDTO(app));
+            log.info("Returned 1 application for event {} (as applicant)", eventId);
+        }
+
+        return new ApplicationListResponse(dtos);
+    }
+
+    public ApplicationDTO getApplication(Long id, Long userId) {
+        log.info("User {} is fetching application {}", userId, id);
+
+        Application app = applicationRepository.findById(id)
+                .orElseThrow(() -> new ServiceException("Application not found", HttpStatus.NOT_FOUND));
+
+        Event event = eventRepository.findById(app.getEventId())
+                .orElseThrow(() -> new ServiceException("Event not found", HttpStatus.NOT_FOUND));
+
+        if (!app.getApplicantId().equals(userId) && !event.getOwnerId().equals(userId)) {
+            throw new ServiceException("Access denied: You cannot view this application", HttpStatus.FORBIDDEN);
+        }
+
+        return applicationMapper.toDTO(app);
+    }
+
     @Transactional
     public void approveApplication(Long id, Long userId, String organizerComment) {
         log.info("User {} is approving application {}", userId, id);
