@@ -6,4 +6,4 @@ databaseChangeLog:
   - include:
       file: db/changelog/changes/003-add-event-description-and-split-application-comments.yaml
   - include:
-      file: db/changelog/004-create-creator-subscriptions.yaml
+      file: db/changelog/changes/004-create-creator-subscriptions.yaml

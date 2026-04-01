@@ -29,40 +29,45 @@ databaseChangeLog:
                   constraints:
                     nullable: false
 
-        # Уникальность пары (subscriber, creator)
+        # Уникальность
         - sql:
             sql: |
               ALTER TABLE creator_subscriptions
                 ADD CONSTRAINT uk_creator_subscriptions_subscriber_creator
                 UNIQUE (subscriber_id, creator_id);
 
-        # Индексы для быстрых запросов
+        # Обычные индексы
         - createIndex:
             indexName: idx_creator_subscriptions_subscriber
             tableName: creator_subscriptions
             columns:
-              - column: { name: subscriber_id }
+              - column:
+                  name: subscriber_id
+
         - createIndex:
             indexName: idx_creator_subscriptions_creator
             tableName: creator_subscriptions
             columns:
-              - column: { name: creator_id }
-        - createIndex:
-            indexName: idx_creator_subscriptions_created
-            tableName: creator_subscriptions
-            columns:
-              - column: { name: created_at }
+              - column:
+                  name: creator_id
 
-        # Для курсорной пагинации
+        # Индексы для курсорной пагинации (с DESC)
         - createIndex:
             indexName: idx_creator_subscriptions_subscriber_id_desc
             tableName: creator_subscriptions
             columns:
-              - column: { name: subscriber_id }
-              - column: { name: id } DESC
+              - column:
+                  name: subscriber_id
+              - column:
+                  name: id
+                  descending: true
+
         - createIndex:
             indexName: idx_creator_subscriptions_creator_id_desc
             tableName: creator_subscriptions
             columns:
-              - column: { name: creator_id }
-              - column: { name: id } DESC
+              - column:
+                  name: creator_id
+              - column:
+                  name: id
+                  descending: true
