@@ -14,16 +14,13 @@ import java.time.Instant;
 @Setter
 public class EventMessageDTO {
     @JsonProperty("event_id")
-    private String id;
+    private long eventId;
 
     @JsonProperty("event_name")
     private String eventName;
 
     @JsonProperty("owner_id")
     private long ownerId;
-
-    @JsonProperty("status")
-    private String status;
 
     @JsonProperty("created_at")
     private Instant createdAt;

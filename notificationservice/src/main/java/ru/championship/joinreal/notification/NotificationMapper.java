@@ -1,0 +1,35 @@
+package ru.championship.joinreal.notification;
+
+import org.mapstruct.Mapper;
+import org.mapstruct.Mapping;
+import org.mapstruct.Named;
+import ru.championship.joinreal.notification.dto.NotificationResponse;
+import ru.championship.joinreal.notification.model.Notification;
+import ru.championship.joinreal.notification.model.NotificationData;
+
+import java.util.HashMap;
+import java.util.Map;
+
+@Mapper(componentModel = "spring")
+public interface NotificationMapper {
+
+    @Mapping(source = "notificationData", target = "data", qualifiedByName = "toDataMap")
+    NotificationResponse toResponse(Notification notification);
+
+    @Named("toDataMap")
+    default Map<String, String> toDataMap(NotificationData data) {
+        if (data == null) {
+            return new HashMap<>();
+        }
+
+        Map<String, String> dataMap = new HashMap<>();
+        dataMap.put("event_id", String.valueOf(data.getEventId()));
+        dataMap.put("event_name", data.getEventName());
+
+        if (data.getReason() != null) {
+            dataMap.put("reason", data.getReason());
+        }
+
+        return dataMap;
+    }
+}

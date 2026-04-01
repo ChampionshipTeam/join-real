@@ -5,10 +5,14 @@ import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Limit;
 import org.springframework.stereotype.Service;
+import ru.championship.joinreal.notification.NotificationMapper;
 import ru.championship.joinreal.notification.dto.ApplicationMessageDTO;
 import ru.championship.joinreal.notification.dto.EventMessageDTO;
+import ru.championship.joinreal.notification.dto.NotificationResponse;
 import ru.championship.joinreal.notification.model.Notification;
+import ru.championship.joinreal.notification.model.NotificationData;
 import ru.championship.joinreal.notification.model.NotificationType;
+import ru.championship.joinreal.notification.repository.NotificationDataRepository;
 import ru.championship.joinreal.notification.repository.NotificationRepository;
 
 import java.time.ZoneOffset;
@@ -21,10 +25,16 @@ import java.util.Optional;
 @Slf4j
 public class NotificationService {
 
-    private final NotificationRepository repository;
+    private final NotificationRepository notificationRepository;
+    private final NotificationDataRepository notificationDataRepository;
+    private final NotificationMapper mapper;
 
-    public Notification getUserNotification(long userId, long notificationId) {
-        Optional<Notification> notification = repository.findByIdAndUserId(notificationId, userId);
+    public NotificationResponse getUserNotificationResponse(long userId, long notificationId) {
+        return mapper.toResponse(getUserNotification(userId, notificationId));
+    }
+
+    private Notification getUserNotification(long userId, long notificationId) {
+        Optional<Notification> notification = notificationRepository.findByIdAndUserId(notificationId, userId);
 
         if (notification.isEmpty()) {
             log.warn("Notification with id={} for user with id={} doesn't exists", notificationId, userId);
@@ -34,11 +44,12 @@ public class NotificationService {
         Notification foundNotification = notification.get();
 
         log.info("Get notification with id={} :{}", notificationId, notification.get());
+
         return foundNotification;
     }
 
     @Transactional
-    public Notification markNotificationAsRead(long userId, long notificationId) {
+    public NotificationResponse markNotificationAsRead(long userId, long notificationId) {
         Notification notification = getUserNotification(userId, notificationId);
 
         if (notification != null) {
@@ -50,10 +61,10 @@ public class NotificationService {
             }
         }
 
-        return notification;
+        return mapper.toResponse(notification);
     }
 
-    public List<Notification> getUserNotifications(Long userId, boolean unread, int count) {
+    public List<NotificationResponse> getUserNotifications(Long userId, boolean unread, int count) {
         if (unread) {
             return getAllUserUnreadNotifications(userId, count);
         }
@@ -61,115 +72,101 @@ public class NotificationService {
         return getAllUserNotifications(userId, count);
     }
 
-    private List<Notification> getAllUserUnreadNotifications(long userId, int count) {
-        Notification findingNotification = repository
+    private List<NotificationResponse> getAllUserUnreadNotifications(long userId, int count) {
+        Notification findingNotification = notificationRepository
                 .findFirstByUserIdAndIsReadOrderByIdAsc(userId, false)
                         .orElse(null);
 
         if (findingNotification != null) {
-            return repository.findNotificationsByUserIdAndIsReadAndIdGreaterThanEqualOrderByIdAsc(userId, false,
+            List<Notification> findingNotifications =
+                    notificationRepository.findNotificationsByUserIdAndIsReadAndIdGreaterThanEqualOrderByIdAsc(userId, false,
                     findingNotification.getId(), Limit.of(count)).orElse(new LinkedList<>());
+
+            return findingNotifications.stream().map(mapper::toResponse).toList();
         }
 
         log.info("User with id: {} hasn't unread notifications", userId);
         return new LinkedList<>();
     }
 
-    private List<Notification> getAllUserNotifications(long userId, int count) {
-        Notification findingNotification = repository.findFirstByUserIdOrderByIdAsc(userId).orElse(null);
+    private List<NotificationResponse> getAllUserNotifications(long userId, int count) {
+        Notification findingNotification = notificationRepository.findFirstByUserIdOrderByIdAsc(userId).orElse(null);
 
         if (findingNotification != null) {
-            return repository.findNotificationsByUserIdOrderByIdAsc(userId, Limit.of(count)).orElse(null);
+            List<Notification> findingNotifications = notificationRepository
+                    .findNotificationsByUserIdOrderByIdAsc(userId, Limit.of(count)).orElse(new LinkedList<>());
+
+            return findingNotifications.stream().map(mapper::toResponse).toList();
         }
 
         log.info("User with id: {} hasn't notifications yet", userId);
         return new LinkedList<>();
     }
 
-    public void handleApplicationType(ApplicationMessageDTO applicationMessage) {
-        NotificationType notificationType = NotificationType.fromStatusString(applicationMessage.getStatus());
+    public void handleApplicationType(String key, ApplicationMessageDTO applicationMessage) {
+        NotificationType notificationType = getStatusFromKey(key);
 
         switch (notificationType) {
             case PENDING_APPLICATION -> {
-                String messageForParticipant = "Ваша заявка на событие '" + applicationMessage.getEventName() +
-                        "' находится на рассмотрении";
                 makeNotificationFromApplication(applicationMessage, applicationMessage.getOwnerId(),
-                        notificationType, messageForParticipant);
+                        notificationType);
 
-                String messageForEventOwner = "На ваше событие '" + applicationMessage.getEventName() + "' поступила новая заявка " +
-                        getApplicationIdFromMessageId(applicationMessage.getId());
                 makeNotificationFromApplication(applicationMessage, applicationMessage.getEventOwnerId(),
-                        notificationType, messageForEventOwner);
+                        notificationType);
             }
 
-            case APPROVED_APPLICATION -> {
-                String message = "Ваша заявка на событие '" + applicationMessage.getEventName() + "' была принята!";
+            case APPROVED_APPLICATION, REJECTED_APPLICATION ->
                 makeNotificationFromApplication(applicationMessage, applicationMessage.getOwnerId(),
-                        notificationType, message);
-            }
+                        notificationType);
 
-            case REJECTED_APPLICATION -> {
-                String message = "Ваша заявка на событие '" + applicationMessage.getEventName() +
-                        "' была отклонена по причине: " +
-                        applicationMessage.getReason();
-                makeNotificationFromApplication(applicationMessage, applicationMessage.getOwnerId(),
-                        notificationType, message);
-            }
         }
+    }
+
+    private NotificationType getStatusFromKey(String key) {
+        return NotificationType.fromStatusString(key.split("_")[0]);
     }
 
     private void makeNotificationFromApplication(ApplicationMessageDTO applicationMessage, long ownerId,
-                                                 NotificationType notificationType, String message) {
+                                                 NotificationType notificationType) {
+        NotificationData data = notificationDataRepository.save(
+                new NotificationData(
+                applicationMessage.getEventId(),
+                applicationMessage.getEventName(),
+                (applicationMessage.getReason() != null && !applicationMessage.getReason().trim().isEmpty()) ?
+                        applicationMessage.getReason().trim() :
+                        null
+        ));
+
         Notification notification = new Notification(
-                message,
                 ownerId,
                 notificationType,
-                applicationMessage.getCreatedAt().atOffset(ZoneOffset.UTC)
+                applicationMessage.getCreatedAt().atOffset(ZoneOffset.UTC),
+                data
         );
 
-        repository.save(notification);
+        notificationRepository.save(notification);
     }
 
-    private long getApplicationIdFromMessageId(String messageId) {
-        return Long.parseLong(messageId.split("_")[1]);
+    public void handleEventType(String key, EventMessageDTO eventMessage) {
+        NotificationType notificationType = getStatusFromKey(key);
+        makeNotificationFromEvent(eventMessage, notificationType);
     }
 
-    public void handleEventType(EventMessageDTO eventMessage) {
-        NotificationType notificationType = NotificationType.fromStatusString(eventMessage.getStatus());
+    private void  makeNotificationFromEvent(EventMessageDTO eventMessage, NotificationType notificationType) {
+        NotificationData data = notificationDataRepository.save(
+                new NotificationData(
+                eventMessage.getEventId(),
+                eventMessage.getEventName(),
+                null
+        ));
 
-        switch (notificationType) {
-            case OPEN_EVENT -> {
-                String message = "Ваше событие '" + eventMessage.getEventName() + "' успешно создано!";
-                makeNotificationFromEvent(eventMessage, notificationType, message);
-            }
-
-            case CLOSED_EVENT -> {
-                String message = "Ваше событие '" + eventMessage.getEventName() +
-                        "' закрыто по истечению срока проведения>!";
-                makeNotificationFromEvent(eventMessage, notificationType, message);
-            }
-
-            case CANCELLED_EVENT -> {
-                String message = "Ваше событие '" + eventMessage.getEventName() + "' отменено!";
-                makeNotificationFromEvent(eventMessage, notificationType, message);
-            }
-
-            case SUSPENDED_EVENT -> {
-                String message = "Ваше событие '" + eventMessage.getEventName() + "' приостановлено!";
-                makeNotificationFromEvent(eventMessage, notificationType, message);
-            }
-        }
-    }
-
-    private void  makeNotificationFromEvent(EventMessageDTO eventMessage, NotificationType notificationType,
-                                            String message) {
         Notification notification = new Notification(
-                message,
                 eventMessage.getOwnerId(),
                 notificationType,
-                eventMessage.getCreatedAt().atOffset(ZoneOffset.UTC)
+                eventMessage.getCreatedAt().atOffset(ZoneOffset.UTC),
+                data
         );
 
-        repository.save(notification);
+        notificationRepository.save(notification);
     }
 }

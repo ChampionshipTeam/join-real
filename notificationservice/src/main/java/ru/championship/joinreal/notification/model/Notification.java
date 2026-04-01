@@ -17,9 +17,6 @@ public class Notification {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private long id;
 
-    @Column(name = "message", nullable = false)
-    private final String message;
-
     @Column(name = "user_id", nullable = false)
     private final long userId;
 
@@ -33,4 +30,7 @@ public class Notification {
 
     @Column(name = "created_at", nullable = false)
     private final OffsetDateTime createdAt;
+
+    @OneToOne
+    private final NotificationData notificationData;
 }

@@ -13,6 +13,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
+import ru.championship.joinreal.notification.dto.NotificationResponse;
 import ru.championship.joinreal.notification.model.Notification;
 import ru.championship.joinreal.notification.service.NotificationService;
 
@@ -36,7 +37,7 @@ public class NotificationController {
     @ApiResponse(responseCode = "200", description = "Notification found",
                     content = @Content(schema = @Schema(implementation = Notification.class)))
     @ApiResponse(responseCode = "404", description = "Notification not found", content = @Content)
-    public ResponseEntity<Notification> getNotification(
+    public ResponseEntity<NotificationResponse> getNotification(
             @Parameter(description = "Notification ID", required = true, example = "1")
             @PathVariable(name = "id") long notificationId,
             @AuthenticationPrincipal String userIdFromJWT
@@ -45,7 +46,7 @@ public class NotificationController {
         log.info("Getting notification with id: {} for user with id: {}",
                 notificationId, userId);
 
-        Notification notification = notificationService.getUserNotification(userId, notificationId);
+        NotificationResponse notification = notificationService.getUserNotificationResponse(userId, notificationId);
 
         return notification != null ? ResponseEntity.ok(notification)
                 : ResponseEntity.status(HttpStatus.NOT_FOUND).build();
@@ -60,7 +61,7 @@ public class NotificationController {
     @ApiResponse(responseCode = "200", description = "Notification successfully updated",
                     content = @Content(schema = @Schema(implementation = Notification.class)))
     @ApiResponse(responseCode = "404", description = "Notification not found", content = @Content)
-    public ResponseEntity<Notification> readNotification(
+    public ResponseEntity<NotificationResponse> readNotification(
             @Parameter(description = "Notification ID", required = true, example = "1")
             @PathVariable(name = "id") long notificationId,
             @AuthenticationPrincipal String userIdFromJWT
@@ -69,7 +70,7 @@ public class NotificationController {
         log.info("Marking notification with id: {} as 'read' for user with id: {}",
                 notificationId, userId);
 
-        Notification notification = notificationService.markNotificationAsRead(userId, notificationId);
+        NotificationResponse notification = notificationService.markNotificationAsRead(userId, notificationId);
 
         return notification != null ? ResponseEntity.ok(notification)
                 : ResponseEntity.status(HttpStatus.NOT_FOUND).build();
@@ -84,7 +85,7 @@ public class NotificationController {
     )
     @ApiResponse(responseCode = "200", description = "List of notifications",
             content = @Content(array = @ArraySchema(schema = @Schema(implementation = Notification.class))))
-    public ResponseEntity<List<Notification>> getNotifications(
+    public ResponseEntity<List<NotificationResponse>> getNotifications(
             @Parameter(description = "Filter only unread notifications", example = "false")
             @RequestParam(defaultValue = "false") boolean unread,
             @Parameter(description = "Maximum number of notifications", example = "20")
@@ -95,7 +96,7 @@ public class NotificationController {
         log.info("Getting notifications for user with id: {} with parameters: unread = {}, count = {}",
                 userId, unread, count);
 
-        List<Notification> notifications = notificationService.getUserNotifications(userId, unread, count);
+        List<NotificationResponse> notifications = notificationService.getUserNotifications(userId, unread, count);
 
         return ResponseEntity.ok(notifications);
     }
