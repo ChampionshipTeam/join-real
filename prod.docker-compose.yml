@@ -105,7 +105,7 @@ services:
     image: ghcr.io/championshipteam/joinreal-frontend:latest
     build:
       context: .
-      dockerfile: Frontend.Dockerfile
+      dockerfile: frontend/Dockerfile
     container_name: joinreal-frontend
     restart: unless-stopped
     ports:
@@ -115,7 +115,7 @@ services:
     image: ghcr.io/championshipteam/joinreal-auth:latest
     build:
       context: .
-      dockerfile: AuthService.Dockerfile
+      dockerfile: authservice/Dockerfile
     container_name: joinreal-auth-service
     restart: unless-stopped
     environment:
@@ -134,7 +134,7 @@ services:
     image: ghcr.io/championshipteam/joinreal-user:latest
     build:
       context: .
-      dockerfile: UserService.Dockerfile
+      dockerfile: userservice/Dockerfile
     container_name: joinreal-user-service
     restart: unless-stopped
     environment:
@@ -152,7 +152,7 @@ services:
     image: ghcr.io/championshipteam/joinreal-event:latest
     build:
       context: .
-      dockerfile: EventService.Dockerfile
+      dockerfile: eventservice/Dockerfile
     container_name: joinreal-event-service
     restart: unless-stopped
     environment:
@@ -170,7 +170,7 @@ services:
     image: ghcr.io/championshipteam/joinreal-notifications:latest
     build:
       context: .
-      dockerfile: NotificationService.Dockerfile
+      dockerfile: notificationservice/Dockerfile
     container_name: joinreal-notification-service
     restart: unless-stopped
     environment:
@@ -191,7 +191,7 @@ services:
     image: ghcr.io/championshipteam/joinreal-gateway:latest
     build:
       context: .
-      dockerfile: Gateway.Dockerfile
+      dockerfile: gateway/Dockerfile
     container_name: joinreal-gateway
     restart: unless-stopped
     ports:
