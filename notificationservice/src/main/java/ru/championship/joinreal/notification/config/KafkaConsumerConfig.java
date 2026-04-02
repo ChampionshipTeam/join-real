@@ -9,7 +9,6 @@ import org.springframework.kafka.annotation.EnableKafka;
 import org.springframework.kafka.config.ConcurrentKafkaListenerContainerFactory;
 import org.springframework.kafka.core.ConsumerFactory;
 import org.springframework.kafka.core.DefaultKafkaConsumerFactory;
-import org.springframework.kafka.listener.ContainerProperties;
 import org.springframework.kafka.support.serializer.JacksonJsonDeserializer;
 import ru.championship.joinreal.notification.dto.ApplicationMessageDTO;
 import ru.championship.joinreal.notification.dto.EventMessageDTO;
@@ -61,7 +60,6 @@ public class KafkaConsumerConfig {
             ConsumerFactory<String, ApplicationMessageDTO> consumerFactory
     ) {
         var containerFactory = new ConcurrentKafkaListenerContainerFactory<String, ApplicationMessageDTO>();
-        containerFactory.getContainerProperties().setAckMode(ContainerProperties.AckMode.MANUAL_IMMEDIATE);
         containerFactory.setConcurrency(1);
         containerFactory.setConsumerFactory(consumerFactory);
 
@@ -73,7 +71,6 @@ public class KafkaConsumerConfig {
             ConsumerFactory<String, EventMessageDTO> consumerFactory
     ) {
         var containerFactory = new ConcurrentKafkaListenerContainerFactory<String, EventMessageDTO>();
-        containerFactory.getContainerProperties().setAckMode(ContainerProperties.AckMode.MANUAL_IMMEDIATE);
         containerFactory.setConcurrency(1);
         containerFactory.setConsumerFactory(consumerFactory);
 

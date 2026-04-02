@@ -19,9 +19,6 @@ public class ApplicationMessageDTO {
     @JsonProperty("event_name")
     private String eventName;
 
-    @JsonProperty("event_owner_id")
-    private long eventOwnerId;
-
     @JsonProperty("owner_id")
     private long ownerId;
 

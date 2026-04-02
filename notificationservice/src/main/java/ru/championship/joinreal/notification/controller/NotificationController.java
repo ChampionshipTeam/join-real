@@ -6,6 +6,7 @@ import io.swagger.v3.oas.annotations.media.ArraySchema;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import jakarta.validation.constraints.Min;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
@@ -14,7 +15,6 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import ru.championship.joinreal.notification.dto.NotificationResponse;
-import ru.championship.joinreal.notification.model.Notification;
 import ru.championship.joinreal.notification.service.NotificationService;
 
 import java.util.List;
@@ -89,7 +89,7 @@ public class NotificationController {
             @Parameter(description = "Filter only unread notifications", example = "false")
             @RequestParam(defaultValue = "false") boolean unread,
             @Parameter(description = "Maximum number of notifications", example = "20")
-            @RequestParam(defaultValue = "20") int count,
+            @RequestParam(defaultValue = "20") @Min(1) int count,
             @AuthenticationPrincipal String userIdFromJWT
     ) {
         long userId = Long.parseLong(userIdFromJWT);

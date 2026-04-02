@@ -26,7 +26,7 @@ public class NotificationResponse {
     @JsonProperty("is_read")
     @Schema(description = "Флаг прочитано ли уведомление", example = "false",
             accessMode = Schema.AccessMode.READ_ONLY)
-    private boolean isRead;
+    private boolean read;
 
     @JsonProperty("target_user")
     @Schema(description = "Уникальный идентификатор пользователя, для которого предназначено уведомление",

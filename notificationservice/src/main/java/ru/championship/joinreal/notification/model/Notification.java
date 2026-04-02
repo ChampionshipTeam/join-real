@@ -22,7 +22,7 @@ public class Notification {
 
     @Column(name = "is_read", nullable = false)
     @Setter
-    private boolean isRead;
+    private boolean read;
 
     @Column(name = "notification_type", nullable = false)
     @Enumerated(EnumType.STRING)

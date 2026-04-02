@@ -5,8 +5,6 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-
-import java.time.Instant;
 import java.time.OffsetDateTime;
 
 @AllArgsConstructor
@@ -19,9 +17,6 @@ public class ApplicationMessageDTO {
 
     @JsonProperty("event_name")
     private String eventName;
-
-    @JsonProperty("event_owner_id")
-    private long eventOwnerId;
 
     @JsonProperty("owner_id")
     private long ownerId;

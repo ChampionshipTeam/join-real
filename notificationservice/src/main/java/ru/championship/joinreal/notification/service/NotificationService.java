@@ -73,12 +73,12 @@ public class NotificationService {
 
     private List<NotificationResponse> getAllUserUnreadNotifications(long userId, int count) {
         Notification findingNotification = notificationRepository
-                .findFirstByUserIdAndIsReadOrderByIdAsc(userId, false)
+                .findFirstByUserIdAndReadOrderByIdDesc(userId, false)
                         .orElse(null);
 
         if (findingNotification != null) {
             List<Notification> findingNotifications =
-                    notificationRepository.findNotificationsByUserIdAndIsReadAndIdGreaterThanEqualOrderByIdAsc(userId, false,
+                    notificationRepository.findNotificationsByUserIdAndReadAndIdLessThanEqualOrderByIdDesc(userId, false,
                     findingNotification.getId(), Limit.of(count)).orElse(new LinkedList<>());
 
             return findingNotifications.stream().map(mapper::toResponse).toList();
@@ -89,11 +89,11 @@ public class NotificationService {
     }
 
     private List<NotificationResponse> getAllUserNotifications(long userId, int count) {
-        Notification findingNotification = notificationRepository.findFirstByUserIdOrderByIdAsc(userId).orElse(null);
+        Notification findingNotification = notificationRepository.findFirstByUserIdOrderByIdDesc(userId).orElse(null);
 
         if (findingNotification != null) {
             List<Notification> findingNotifications = notificationRepository
-                    .findNotificationsByUserIdOrderByIdAsc(userId, Limit.of(count)).orElse(new LinkedList<>());
+                    .findNotificationsByUserIdOrderByIdDesc(userId, Limit.of(count)).orElse(new LinkedList<>());
 
             return findingNotifications.stream().map(mapper::toResponse).toList();
         }
@@ -104,28 +104,14 @@ public class NotificationService {
 
     public void handleApplicationType(String key, ApplicationMessageDTO applicationMessage) {
         NotificationType notificationType = getStatusFromKey(key);
-
-        switch (notificationType) {
-            case PENDING_APPLICATION -> {
-                makeNotificationFromApplication(applicationMessage, applicationMessage.getOwnerId(),
-                        notificationType);
-
-                makeNotificationFromApplication(applicationMessage, applicationMessage.getEventOwnerId(),
-                        notificationType);
-            }
-
-            case APPROVED_APPLICATION, REJECTED_APPLICATION ->
-                makeNotificationFromApplication(applicationMessage, applicationMessage.getOwnerId(),
-                        notificationType);
-
-        }
+        makeNotificationFromApplication(applicationMessage, notificationType);
     }
 
     private NotificationType getStatusFromKey(String key) {
         return NotificationType.fromStatusString(key.split("_")[0]);
     }
 
-    private void makeNotificationFromApplication(ApplicationMessageDTO applicationMessage, long ownerId,
+    private void makeNotificationFromApplication(ApplicationMessageDTO applicationMessage,
                                                  NotificationType notificationType) {
         NotificationData data = notificationDataRepository.save(
                 new NotificationData(
@@ -137,7 +123,7 @@ public class NotificationService {
         ));
 
         Notification notification = new Notification(
-                ownerId,
+                applicationMessage.getOwnerId(),
                 notificationType,
                 applicationMessage.getCreatedAt(),
                 data

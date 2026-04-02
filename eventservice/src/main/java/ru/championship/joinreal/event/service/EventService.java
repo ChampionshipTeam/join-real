@@ -19,6 +19,8 @@ import ru.championship.joinreal.event.mapper.ApplicationMapper;
 import ru.championship.joinreal.event.mapper.EventMapper;
 import ru.championship.joinreal.event.repository.ApplicationRepository;
 import ru.championship.joinreal.event.repository.EventRepository;
+import ru.championship.joinreal.event.service.kafka.EventCreatedApplication;
+import ru.championship.joinreal.event.service.kafka.EventCreatedEvent;
 
 import java.util.List;
 import java.util.stream.Collectors;
@@ -110,7 +112,7 @@ public class EventService {
                 .toList();
 
         if (!existingApps.isEmpty()) {
-            return new ApplicationSubmitResponse(existingApps.get(0).getId());
+            return new ApplicationSubmitResponse(existingApps.getFirst().getId());
         }
 
         Application app = Application.builder()

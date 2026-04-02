@@ -6,6 +6,8 @@ import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Component;
 import ru.championship.joinreal.event.dto.kafka.ApplicationMessageDTO;
 
+import java.util.Arrays;
+
 @Component
 @AllArgsConstructor
 @Slf4j
@@ -17,7 +19,7 @@ public class ApplicationProducer {
         try {
             kafkaTemplate.send(applicationMessageTopicName, key, applicationMessage);
         } catch (Exception e) {
-            log.error("Couldn't send message to application topic because: {}", (Object) e.getStackTrace());
+            log.error("Couldn't send message to application topic because: {}", Arrays.toString(e.getStackTrace()));
         }
     }
 }

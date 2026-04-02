@@ -1,4 +1,4 @@
-package ru.championship.joinreal.event.service;
+package ru.championship.joinreal.event.service.kafka;
 
 import lombok.AllArgsConstructor;
 import org.springframework.stereotype.Component;
