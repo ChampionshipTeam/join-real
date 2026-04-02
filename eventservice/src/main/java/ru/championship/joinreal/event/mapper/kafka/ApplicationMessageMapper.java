@@ -28,7 +28,8 @@ public interface ApplicationMessageMapper {
 
         if (application.getStatus() == ApplicationStatus.PENDING) {
             dto.setOwnerId(eventInfo.getOwnerId());
+        } else {
+            dto.setOwnerId(application.getApplicantId());
         }
-        dto.setOwnerId(application.getApplicantId());
     }
 }
