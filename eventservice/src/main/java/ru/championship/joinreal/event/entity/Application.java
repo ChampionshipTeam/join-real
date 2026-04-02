@@ -30,8 +30,11 @@ public class Application {
     @Builder.Default
     private ApplicationStatus status = ApplicationStatus.PENDING;
 
-    @Column(columnDefinition = "TEXT")
-    private String comment;
+    @Column(name = "applicant_comment", columnDefinition = "TEXT")
+    private String applicantComment;
+
+    @Column(name = "organizer_comment", columnDefinition = "TEXT")
+    private String organizerComment;
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;

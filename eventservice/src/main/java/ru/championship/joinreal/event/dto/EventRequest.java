@@ -14,6 +14,7 @@ import java.util.List;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
+@Schema(description = "Запрос на создание или обновление мероприятия")
 public class EventRequest {
 
     @JsonProperty("title")
@@ -21,28 +22,31 @@ public class EventRequest {
     @NotBlank(message = "Title is required")
     private String title;
 
+    @JsonProperty("description")
+    @Schema(description = "Описание мероприятия", example = "Турнир для любителей, 5x5, открытый формат", nullable = true)
+    private String description;
+
     @JsonProperty("city")
     @Schema(description = "Город", example = "Москва")
     @NotBlank(message = "City is required")
     private String city;
 
-    @JsonProperty("eventDate")
+    @JsonProperty("event_date")
     @Schema(description = "Дата мероприятия", example = "2026-04-15")
     @NotNull(message = "Event date is required")
     @FutureOrPresent(message = "Event date must be today or in the future")
     private LocalDate eventDate;
 
-    @JsonProperty("startTime")
+    @JsonProperty("start_time")
     @Schema(description = "Время начала", example = "18:00")
     @NotNull(message = "Start time is required")
     private LocalTime startTime;
 
-    @JsonProperty("endTimeApprox")
+    @JsonProperty("end_time_approx")
     @Schema(description = "Примерное время окончания", example = "20:00")
-    @NotNull(message = "End time approx is required")
     private LocalTime endTimeApprox;
 
-    @JsonProperty("requiredParticipants")
+    @JsonProperty("required_participants")
     @Schema(description = "Необходимое количество участников", example = "10")
     @NotNull(message = "Required participants is required")
     @Positive(message = "Required participants must be positive number")
