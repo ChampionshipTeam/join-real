@@ -5,7 +5,7 @@ import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Limit;
 import org.springframework.stereotype.Service;
-import ru.championship.joinreal.notification.NotificationMapper;
+import ru.championship.joinreal.notification.mapper.NotificationMapper;
 import ru.championship.joinreal.notification.dto.ApplicationMessageDTO;
 import ru.championship.joinreal.notification.dto.EventMessageDTO;
 import ru.championship.joinreal.notification.dto.NotificationResponse;

@@ -35,7 +35,7 @@ public class NotificationController {
                     "If the notification is not found or does not belong to the user, returns 404."
     )
     @ApiResponse(responseCode = "200", description = "Notification found",
-                    content = @Content(schema = @Schema(implementation = Notification.class)))
+                    content = @Content(schema = @Schema(implementation = NotificationResponse.class)))
     @ApiResponse(responseCode = "404", description = "Notification not found", content = @Content)
     public ResponseEntity<NotificationResponse> getNotification(
             @Parameter(description = "Notification ID", required = true, example = "1")
@@ -59,7 +59,7 @@ public class NotificationController {
             description = "Changes the notification status to 'read'. Returns the updated notification."
     )
     @ApiResponse(responseCode = "200", description = "Notification successfully updated",
-                    content = @Content(schema = @Schema(implementation = Notification.class)))
+                    content = @Content(schema = @Schema(implementation = NotificationResponse.class)))
     @ApiResponse(responseCode = "404", description = "Notification not found", content = @Content)
     public ResponseEntity<NotificationResponse> readNotification(
             @Parameter(description = "Notification ID", required = true, example = "1")
@@ -84,7 +84,7 @@ public class NotificationController {
                     "Can filter only unread notifications and limit the count."
     )
     @ApiResponse(responseCode = "200", description = "List of notifications",
-            content = @Content(array = @ArraySchema(schema = @Schema(implementation = Notification.class))))
+            content = @Content(array = @ArraySchema(schema = @Schema(implementation = NotificationResponse.class))))
     public ResponseEntity<List<NotificationResponse>> getNotifications(
             @Parameter(description = "Filter only unread notifications", example = "false")
             @RequestParam(defaultValue = "false") boolean unread,

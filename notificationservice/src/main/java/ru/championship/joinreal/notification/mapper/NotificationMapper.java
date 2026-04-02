@@ -1,4 +1,4 @@
-package ru.championship.joinreal.notification;
+package ru.championship.joinreal.notification.mapper;
 
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;

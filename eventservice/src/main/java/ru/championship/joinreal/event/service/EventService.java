@@ -2,17 +2,14 @@ package ru.championship.joinreal.event.service;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import ru.championship.joinreal.common.exception.ServiceException;
-import ru.championship.joinreal.event.config.ApplicationProducer;
-import ru.championship.joinreal.event.config.EventProducer;
 import ru.championship.joinreal.event.dto.*;
-import ru.championship.joinreal.event.dto.kafka.ApplicationMessageDTO;
-import ru.championship.joinreal.event.dto.kafka.EventMessageDTO;
 import ru.championship.joinreal.event.entity.Application;
 import ru.championship.joinreal.event.entity.Event;
 import ru.championship.joinreal.event.entity.enums.ApplicationStatus;
@@ -20,8 +17,6 @@ import ru.championship.joinreal.event.entity.enums.EventStatus;
 import ru.championship.joinreal.event.entity.enums.Visibility;
 import ru.championship.joinreal.event.mapper.ApplicationMapper;
 import ru.championship.joinreal.event.mapper.EventMapper;
-import ru.championship.joinreal.event.mapper.kafka.ApplicationMessageMapper;
-import ru.championship.joinreal.event.mapper.kafka.EventMessageMapper;
 import ru.championship.joinreal.event.repository.ApplicationRepository;
 import ru.championship.joinreal.event.repository.EventRepository;
 
@@ -38,10 +33,7 @@ public class EventService {
     private final ApplicationRepository applicationRepository;
     private final EventMapper eventMapper;
     private final ApplicationMapper applicationMapper;
-    private final ApplicationProducer applicationProducer;
-    private final EventProducer eventProducer;
-    private final ApplicationMessageMapper applicationMessageMapper;
-    private final EventMessageMapper eventMessageMapper;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Transactional
     public EventDTO createEvent(EventRequest req, Long ownerId) {
@@ -51,16 +43,10 @@ public class EventService {
 
         Event event = eventMapper.toEntity(req, ownerId);
         Event saved = eventRepository.save(event);
-        sendEventMessageToKafka(event);
+
+        eventPublisher.publishEvent(new EventCreatedEvent(event));
 
         return eventMapper.toDTO(saved);
-    }
-
-    private void sendEventMessageToKafka(Event event) {
-        String key = event.getStatus() + "_" + event.getId();
-        EventMessageDTO eventMessage = eventMessageMapper.toDto(event);
-
-        eventProducer.send(key, eventMessage);
     }
 
     public EventFeedResponse getFeed(Long start, Integer count) {
@@ -134,16 +120,9 @@ public class EventService {
                 .build();
 
         Application saved = applicationRepository.save(app);
-        sendApplicationMessageToKafka(saved);
+        eventPublisher.publishEvent(new EventCreatedApplication(app, this));
 
         return new ApplicationSubmitResponse(saved.getId());
-    }
-
-    private void sendApplicationMessageToKafka(Application application) {
-        String key = application.getStatus() + "_" + application.getId();
-        ApplicationMessageDTO applicationMessage = applicationMessageMapper.toDto(application, this);
-
-        applicationProducer.send(key, applicationMessage);
     }
 
     public ApplicationListResponse getApplicationsByEvent(Long eventId, Long userId) {
@@ -191,7 +170,7 @@ public class EventService {
 
         app.setStatus(ApplicationStatus.APPROVED);
         applicationRepository.save(app);
-        sendApplicationMessageToKafka(app);
+        eventPublisher.publishEvent(new EventCreatedApplication(app, this));
 
         // Автоматическое закрытие события при достижении лимита участников
         long approvedCount = applicationRepository.findByEventId(app.getEventId()).stream()
@@ -223,7 +202,7 @@ public class EventService {
 
         app.setStatus(ApplicationStatus.REJECTED);
         applicationRepository.save(app);
-        sendApplicationMessageToKafka(app);
+        eventPublisher.publishEvent(new EventCreatedApplication(app, this));
     }
 
     public ApplicationListResponse getMyApplications(Long applicantId, Long start, Integer count) {
