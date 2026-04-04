@@ -13,11 +13,6 @@ databaseChangeLog:
                     primaryKey: true
                     nullable: false
               - column:
-                  name: original_name
-                  type: varchar(255)
-                  constraints:
-                    nullable: false
-              - column:
                   name: content_type
                   type: varchar(255)
                   constraints:
@@ -42,7 +37,7 @@ databaseChangeLog:
             sql: |
               ALTER TABLE files
                 ADD CONSTRAINT chk_files_content_type
-                CHECK (content_type IN ('image/jpeg', 'image/png', 'image/gif', 'image/webp'));
+                CHECK (content_type IN ('IMAGE_JPEG', 'IMAGE_PNG', 'IMAGE_GIF', 'IMAGE_WEBP'));
         - createIndex:
             indexName: idx_files_user_id
             tableName: files

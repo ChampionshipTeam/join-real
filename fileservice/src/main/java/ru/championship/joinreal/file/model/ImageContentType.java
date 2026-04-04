@@ -10,4 +10,13 @@ public enum ImageContentType {
     IMAGE_WEBP("image/webp");
 
     public final String mimeType;
+
+    public static ImageContentType fromMimeType(String mimeType) {
+        for (ImageContentType type : values()) {
+            if (type.mimeType.equals(mimeType)) {
+                return type;
+            }
+        }
+        throw new IllegalArgumentException("Unsupported image type: " + mimeType);
+    }
 }

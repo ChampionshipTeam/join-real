@@ -9,5 +9,4 @@ import java.util.Optional;
 @Repository
 public interface FileRepository extends JpaRepository<File, String> {
     Optional<File> findByOwnerId(Long userId);
-    void deleteByOwnerId(Long userId);
 }

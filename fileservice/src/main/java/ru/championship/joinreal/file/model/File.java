@@ -1,23 +1,20 @@
 package ru.championship.joinreal.file.model;
 
 import jakarta.persistence.*;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
+import lombok.*;
 
 import java.time.OffsetDateTime;
 
 @Entity
 @Table(name = "files")
 @NoArgsConstructor
+@AllArgsConstructor
 @Getter
 @Setter
+@Builder
 public class File {
     @Id
     private String id;
-
-    @Column(name = "original_name")
-    private String originalName;
 
     @Column(name = "content_type")
     @Enumerated(EnumType.STRING)
@@ -31,4 +28,9 @@ public class File {
 
     @Column(name = "created_at")
     private OffsetDateTime createdAt;
+
+    @PrePersist
+    private void onCreate() {
+        this.createdAt = OffsetDateTime.now();
+    }
 }
