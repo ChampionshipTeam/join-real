@@ -32,6 +32,7 @@ function App() {
         <Routes>
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
+          <Route path="/login/callback" element={<LoginCallbackPage />} />
           
           <Route path="/" element={
             <PrivateRoute>
