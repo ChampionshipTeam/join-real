@@ -33,6 +33,6 @@ build/
 .idea/
 *.iml
 
-# OS
-.DS_Store
-Thumbs.db
+# Local configuration secrets
+**/application-local.yaml
+.env
