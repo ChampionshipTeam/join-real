@@ -29,7 +29,19 @@ public class OAuth2SuccessHandler extends SimpleUrlAuthenticationSuccessHandler 
 
         TokenResponse tokenResponse = authService.createTokenResponseForOAuth(userId, email);
 
-        String targetUrl = UriComponentsBuilder.fromUriString("http://localhost:5173/login/callback") // Фронтенд на Vite обычно 5173
+        // Динамически определяем схему и хост (чтобы работало и на локалке, и на сервере)
+        String scheme = request.getScheme();
+        String host = request.getServerName();
+        int port = request.getServerPort();
+
+        UriComponentsBuilder uriBuilder = UriComponentsBuilder.fromUriString(scheme + "://" + host);
+        
+        // Добавляем порт, если он не стандартный (80/443)
+        if (!((scheme.equals("http") && port == 80) || (scheme.equals("https") && port == 443))) {
+            uriBuilder.port(port);
+        }
+
+        String targetUrl = uriBuilder.path("/login/callback")
                 .queryParam("accessToken", tokenResponse.getAccessToken())
                 .queryParam("refreshToken", tokenResponse.getRefreshToken())
                 .queryParam("expiresIn", tokenResponse.getAccessTokenLifetime())
