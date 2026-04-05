@@ -1,0 +1,115 @@
+import React, { useState } from 'react';
+import { useMutation } from '@tanstack/react-query';
+import api from '../api/client';
+import { AlertCircle, Key, Mail, Trash2 } from 'lucide-react';
+
+export const AccountSettings = () => {
+  const [email, setEmail] = useState('');
+  const [oldPassword, setOldPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [message, setMessage] = useState({ type: '', text: '' });
+
+  const emailMutation = useMutation({
+    mutationFn: (newEmail: string) => api.put('/auth/email', { newEmail }),
+    onSuccess: () => setMessage({ type: 'success', text: 'Email успешно изменен' }),
+    onError: (err: any) => setMessage({ type: 'error', text: err.response?.data?.message || 'Ошибка изменения email' })
+  });
+
+  const passwordMutation = useMutation({
+    mutationFn: () => api.put('/auth/password', { oldPassword, newPassword }),
+    onSuccess: () => {
+      setMessage({ type: 'success', text: 'Пароль успешно изменен' });
+      setOldPassword('');
+      setNewPassword('');
+    },
+    onError: (err: any) => setMessage({ type: 'error', text: err.response?.data?.message || 'Ошибка изменения пароля' })
+  });
+
+  const unlinkMutation = useMutation({
+    mutationFn: (provider: string) => api.delete(`/auth/oauth2/${provider}`),
+    onSuccess: () => setMessage({ type: 'success', text: 'Привязка успешно удалена' }),
+    onError: (err: any) => setMessage({ type: 'error', text: err.response?.data?.message || 'Ошибка удаления привязки' })
+  });
+
+  return (
+    <div className="bg-white p-8 rounded-3xl shadow-xl shadow-slate-100 border border-slate-100 mt-8">
+      <h2 className="text-xl font-black text-slate-900 mb-6 flex items-center gap-2">
+        <Key className="w-5 h-5 text-blue-500" /> Настройки аккаунта
+      </h2>
+
+      {message.text && (
+        <div className={`p-4 mb-6 rounded-xl font-bold text-sm flex items-center gap-2 ${message.type === 'success' ? 'bg-green-50 text-green-700 border border-green-200' : 'bg-red-50 text-red-700 border border-red-200'}`}>
+          <AlertCircle className="w-4 h-4" /> {message.text}
+        </div>
+      )}
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+        {/* Email */}
+        <div className="space-y-4">
+          <h3 className="font-bold text-slate-700 text-sm flex items-center gap-2">
+            <Mail className="w-4 h-4" /> Изменить Email
+          </h3>
+          <input
+            type="email"
+            placeholder="Новый Email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            className="w-full bg-slate-50 border border-slate-200 px-4 py-2.5 rounded-xl text-sm outline-none focus:ring-2 focus:ring-blue-500"
+          />
+          <button
+            onClick={() => emailMutation.mutate(email)}
+            disabled={!email || emailMutation.isPending}
+            className="px-4 py-2 bg-blue-100 text-blue-700 hover:bg-blue-200 font-bold rounded-xl text-sm transition-all disabled:opacity-50"
+          >
+            Сохранить Email
+          </button>
+        </div>
+
+        {/* Password */}
+        <div className="space-y-4">
+          <h3 className="font-bold text-slate-700 text-sm flex items-center gap-2">
+            <Key className="w-4 h-4" /> Изменить Пароль
+          </h3>
+          <input
+            type="password"
+            placeholder="Старый пароль (оставьте пустым, если не было)"
+            value={oldPassword}
+            onChange={(e) => setOldPassword(e.target.value)}
+            className="w-full bg-slate-50 border border-slate-200 px-4 py-2.5 rounded-xl text-sm outline-none focus:ring-2 focus:ring-blue-500"
+          />
+          <input
+            type="password"
+            placeholder="Новый пароль"
+            value={newPassword}
+            onChange={(e) => setNewPassword(e.target.value)}
+            className="w-full bg-slate-50 border border-slate-200 px-4 py-2.5 rounded-xl text-sm outline-none focus:ring-2 focus:ring-blue-500"
+          />
+          <button
+            onClick={() => passwordMutation.mutate()}
+            disabled={!newPassword || passwordMutation.isPending}
+            className="px-4 py-2 bg-blue-100 text-blue-700 hover:bg-blue-200 font-bold rounded-xl text-sm transition-all disabled:opacity-50"
+          >
+            Сохранить Пароль
+          </button>
+        </div>
+      </div>
+
+      <div className="mt-8 pt-8 border-t border-slate-100">
+        <h3 className="font-bold text-slate-700 text-sm flex items-center gap-2 mb-4">
+          <Trash2 className="w-4 h-4" /> Социальные сети
+        </h3>
+        <button
+          onClick={() => unlinkMutation.mutate('yandex')}
+          disabled={unlinkMutation.isPending}
+          className="px-4 py-2 bg-red-50 text-red-600 hover:bg-red-100 font-bold rounded-xl text-sm transition-all disabled:opacity-50 flex items-center gap-2"
+        >
+          <span className="w-4 h-4 bg-red-600 rounded flex items-center justify-center text-white text-[8px] font-black">Я</span>
+          Отвязать Яндекс ID
+        </button>
+        <p className="text-xs text-slate-400 mt-2 font-medium">
+          Внимание: Отвязка возможна только если у вас установлен пароль или привязана другая социальная сеть.
+        </p>
+      </div>
+    </div>
+  );
+};

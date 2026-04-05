@@ -232,10 +232,14 @@ export const ProfilePage = () => {
                     )}
                   </div>
                </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </Layout>
-  );
-};
+               </div>
+               </div>
+               </div>
+
+               {/* Account Settings (Only for own profile) */}
+               {isOwnProfile && <AccountSettings />}
+               </div>
+               </Layout>
+               );
+               };
+
