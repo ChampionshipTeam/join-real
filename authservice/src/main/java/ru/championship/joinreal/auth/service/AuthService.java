@@ -208,18 +208,18 @@ public class AuthService {
     @Transactional
     public void changeEmail(Long userId, ChangeEmailRequest request) {
         AuthCredentials credentials = repository.findById(userId)
-                .orElseThrow(() -> new ServiceException("Учетные данные пользователя не найдены", HttpStatus.NOT_FOUND));
+                .orElseThrow(() -> new ServiceException("User credentials not found", HttpStatus.NOT_FOUND));
 
-        if (request.getNewEmail().equals(credentials.getEmail())) {
-            return; // Ничего не делаем, если email такой же
+        repository.findByEmail(request.getNewEmail()).ifPresent(existing -> {
+            if (!existing.getUserId().equals(userId)) {
+                throw new ServiceException("User with this email already exists", HttpStatus.CONFLICT);
+            }
+        });
+
+        if (!request.getNewEmail().equals(credentials.getEmail())) {
+            credentials.setEmail(request.getNewEmail());
+            repository.save(credentials);
         }
-
-        if (repository.findByEmail(request.getNewEmail()).isPresent()) {
-            throw new ServiceException("Пользователь с таким email уже существует", HttpStatus.CONFLICT);
-        }
-
-        credentials.setEmail(request.getNewEmail());
-        repository.save(credentials);
     }
 
     public String getUserEmail(Long userId) {
@@ -231,14 +231,14 @@ public class AuthService {
     @Transactional
     public void changePassword(Long userId, ChangePasswordRequest request) {
         AuthCredentials credentials = repository.findById(userId)
-                .orElseThrow(() -> new ServiceException("Учетные данные пользователя не найдены", HttpStatus.NOT_FOUND));
+                .orElseThrow(() -> new ServiceException("User credentials not found", HttpStatus.NOT_FOUND));
 
         if (credentials.getPasswordHash() != null) {
             if (request.getOldPassword() == null || request.getOldPassword().isBlank()) {
-                throw new ServiceException("Для смены пароля необходимо указать старый пароль", HttpStatus.BAD_REQUEST);
+                throw new ServiceException("Old password is required to set a new password", HttpStatus.BAD_REQUEST);
             }
             if (!passwordEncoder.matches(request.getOldPassword(), credentials.getPasswordHash())) {
-                throw new ServiceException("Неверный старый пароль", HttpStatus.UNAUTHORIZED);
+                throw new ServiceException("Invalid old password", HttpStatus.UNAUTHORIZED);
             }
         }
 
@@ -264,11 +264,5 @@ public class AuthService {
         }
 
         socialRepository.delete(socialAccount);
-    }
-}
-ialRepository.delete(socialAccount);
-    }
-}
-ete(socialAccount);
     }
 }

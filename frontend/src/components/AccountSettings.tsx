@@ -1,9 +1,21 @@
 import React, { useState } from 'react';
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import api from '../api/client';
 import { AlertCircle, Key, Mail, Trash2 } from 'lucide-react';
 
+const translateError = (message: string, defaultMessage: string) => {
+  if (!message) return defaultMessage;
+  if (message.includes('User with this email already exists')) return 'Пользователь с таким email уже существует';
+  if (message.includes('User credentials not found')) return 'Учетные данные не найдены';
+  if (message.includes('Old password is required')) return 'Для смены пароля необходимо указать старый пароль';
+  if (message.includes('Invalid old password')) return 'Неверный старый пароль';
+  if (message.includes('Cannot unlink the only login method')) return 'Невозможно отвязать единственный способ входа. Сначала установите пароль.';
+  if (message.includes('Social account not found')) return 'Привязка к этой социальной сети не найдена';
+  return message; // Если неизвестная ошибка
+};
+
 export const AccountSettings = () => {
+  const queryClient = useQueryClient();
   const [email, setEmail] = useState('');
   const [oldPassword, setOldPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
@@ -11,8 +23,12 @@ export const AccountSettings = () => {
 
   const emailMutation = useMutation({
     mutationFn: (newEmail: string) => api.put('/auth/email', { newEmail }),
-    onSuccess: () => setMessage({ type: 'success', text: 'Email успешно изменен' }),
-    onError: (err: any) => setMessage({ type: 'error', text: err.response?.data?.message || 'Ошибка изменения email' })
+    onSuccess: () => {
+      setMessage({ type: 'success', text: 'Email успешно изменен' });
+      queryClient.invalidateQueries({ queryKey: ['authMe'] }); // Обновляем email в профиле
+      setEmail('');
+    },
+    onError: (err: any) => setMessage({ type: 'error', text: translateError(err.response?.data?.message, 'Ошибка изменения email') })
   });
 
   const passwordMutation = useMutation({
@@ -22,13 +38,13 @@ export const AccountSettings = () => {
       setOldPassword('');
       setNewPassword('');
     },
-    onError: (err: any) => setMessage({ type: 'error', text: err.response?.data?.message || 'Ошибка изменения пароля' })
+    onError: (err: any) => setMessage({ type: 'error', text: translateError(err.response?.data?.message, 'Ошибка изменения пароля') })
   });
 
   const unlinkMutation = useMutation({
     mutationFn: (provider: string) => api.delete(`/auth/oauth2/${provider}`),
     onSuccess: () => setMessage({ type: 'success', text: 'Привязка успешно удалена' }),
-    onError: (err: any) => setMessage({ type: 'error', text: err.response?.data?.message || 'Ошибка удаления привязки' })
+    onError: (err: any) => setMessage({ type: 'error', text: translateError(err.response?.data?.message, 'Ошибка удаления привязки') })
   });
 
   return (

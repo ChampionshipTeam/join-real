@@ -15,7 +15,11 @@ export const LoginPage = () => {
     const params = new URLSearchParams(location.search);
     const errorParam = params.get('error');
     if (errorParam) {
-      setError(decodeURIComponent(errorParam));
+      let decodedError = decodeURIComponent(errorParam);
+      if (decodedError.includes('Email already taken')) {
+        decodedError = 'Этот email уже зарегистрирован. Войдите по паролю для привязки аккаунта (в разработке).';
+      }
+      setError(decodedError);
     }
   }, [location]);
 
