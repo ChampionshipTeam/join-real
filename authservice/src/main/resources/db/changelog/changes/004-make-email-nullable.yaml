@@ -1,0 +1,9 @@
+databaseChangeLog:
+  - changeSet:
+      id: 004-make-email-nullable
+      author: codex
+      changes:
+        - dropNotNullConstraint:
+            tableName: auth_credentials
+            columnName: email
+            columnDataType: VARCHAR(255)

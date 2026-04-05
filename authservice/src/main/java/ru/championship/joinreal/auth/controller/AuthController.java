@@ -71,4 +71,44 @@ public class AuthController {
     public ResponseEntity<TokenResponse> refresh(@RequestBody RefreshRequest request) {
         return ResponseEntity.ok(authService.refresh(request));
     }
+
+    @PutMapping("/email")
+    @PreAuthorize("hasRole('USER')")
+    @Operation(summary = "Change email", description = "Changes the user's email address")
+    @ApiResponse(responseCode = "200", description = "Email changed successfully")
+    @ApiResponse(responseCode = "409", description = "Email already taken")
+    public ResponseEntity<Void> changeEmail(
+            @AuthenticationPrincipal String userId,
+            @Valid @RequestBody ChangeEmailRequest request
+    ) {
+        authService.changeEmail(Long.valueOf(userId), request);
+        return ResponseEntity.ok().build();
+    }
+
+    @PutMapping("/password")
+    @PreAuthorize("hasRole('USER')")
+    @Operation(summary = "Change password", description = "Changes the user's password")
+    @ApiResponse(responseCode = "200", description = "Password changed successfully")
+    @ApiResponse(responseCode = "400", description = "Old password required")
+    @ApiResponse(responseCode = "401", description = "Invalid old password")
+    public ResponseEntity<Void> changePassword(
+            @AuthenticationPrincipal String userId,
+            @Valid @RequestBody ChangePasswordRequest request
+    ) {
+        authService.changePassword(Long.valueOf(userId), request);
+        return ResponseEntity.ok().build();
+    }
+
+    @DeleteMapping("/oauth2/{provider}")
+    @PreAuthorize("hasRole('USER')")
+    @Operation(summary = "Unlink OAuth account", description = "Unlinks a social account from the user's profile")
+    @ApiResponse(responseCode = "200", description = "Account unlinked successfully")
+    @ApiResponse(responseCode = "400", description = "Cannot unlink the only login method")
+    public ResponseEntity<Void> unlinkSocialAccount(
+            @AuthenticationPrincipal String userId,
+            @PathVariable String provider
+    ) {
+        authService.unlinkSocialAccount(Long.valueOf(userId), provider);
+        return ResponseEntity.ok().build();
+    }
 }

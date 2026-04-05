@@ -44,9 +44,6 @@ public class AuthService {
 
     @Transactional
     public Long registerExternalUser(String provider, String externalId, String email, String name) {
-        // Если email пришел пустой, генерируем временный
-        String effectiveEmail = (email != null && !email.isBlank()) ? email : (provider + "_" + externalId + "@no-email.com");
-
         // 1. Создание пользователя в UserService
         UserCreateRequest userCreateRequest = UserCreateRequest.builder()
                 .nickname(name != null ? name : (provider + "_" + externalId))
@@ -65,7 +62,7 @@ public class AuthService {
         // 2. Сохранение учетных данных (без пароля)
         AuthCredentials credentials = AuthCredentials.builder()
                 .userId(userId)
-                .email(effectiveEmail)
+                .email((email != null && !email.isBlank()) ? email : null)
                 .passwordHash(null)
                 .build();
         repository.save(credentials);
@@ -206,5 +203,56 @@ public class AuthService {
                 .refreshToken(refreshToken)
                 .refreshTokenLifetime(refreshTokenLifetime)
                 .build();
+    }
+
+    @Transactional
+    public void changeEmail(Long userId, ChangeEmailRequest request) {
+        if (repository.findByEmail(request.getNewEmail()).isPresent()) {
+            throw new ServiceException("User with this email already exists", HttpStatus.CONFLICT);
+        }
+
+        AuthCredentials credentials = repository.findById(userId)
+                .orElseThrow(() -> new ServiceException("User credentials not found", HttpStatus.NOT_FOUND));
+
+        credentials.setEmail(request.getNewEmail());
+        repository.save(credentials);
+    }
+
+    @Transactional
+    public void changePassword(Long userId, ChangePasswordRequest request) {
+        AuthCredentials credentials = repository.findById(userId)
+                .orElseThrow(() -> new ServiceException("User credentials not found", HttpStatus.NOT_FOUND));
+
+        if (credentials.getPasswordHash() != null) {
+            if (request.getOldPassword() == null || request.getOldPassword().isBlank()) {
+                throw new ServiceException("Old password is required to set a new password", HttpStatus.BAD_REQUEST);
+            }
+            if (!passwordEncoder.matches(request.getOldPassword(), credentials.getPasswordHash())) {
+                throw new ServiceException("Invalid old password", HttpStatus.UNAUTHORIZED);
+            }
+        }
+
+        credentials.setPasswordHash(passwordEncoder.encode(request.getNewPassword()));
+        repository.save(credentials);
+    }
+
+    @Transactional
+    public void unlinkSocialAccount(Long userId, String provider) {
+        AuthCredentials credentials = repository.findById(userId)
+                .orElseThrow(() -> new ServiceException("User credentials not found", HttpStatus.NOT_FOUND));
+
+        UserSocialAccount socialAccount = socialRepository.findByUserIdAndProvider(userId, provider)
+                .orElseThrow(() -> new ServiceException("Social account not found for provider: " + provider, HttpStatus.NOT_FOUND));
+
+        // Проверяем, можно ли отвязать. 
+        // Нельзя, если это последний способ входа (нет пароля и нет других соц. сетей)
+        if (credentials.getPasswordHash() == null) {
+            long socialAccountsCount = socialRepository.countByUserId(userId);
+            if (socialAccountsCount <= 1) {
+                throw new ServiceException("Cannot unlink the only login method. Please set a password first.", HttpStatus.BAD_REQUEST);
+            }
+        }
+
+        socialRepository.delete(socialAccount);
     }
 }
