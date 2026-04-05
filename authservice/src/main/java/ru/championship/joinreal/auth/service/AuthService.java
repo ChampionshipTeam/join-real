@@ -218,6 +218,12 @@ public class AuthService {
         repository.save(credentials);
     }
 
+    public String getUserEmail(Long userId) {
+        return repository.findById(userId)
+                .map(AuthCredentials::getEmail)
+                .orElse(null);
+    }
+
     @Transactional
     public void changePassword(Long userId, ChangePasswordRequest request) {
         AuthCredentials credentials = repository.findById(userId)

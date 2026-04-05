@@ -46,6 +46,16 @@ export const ProfilePage = () => {
     }
   });
 
+  // 4. Загружаем email (только для своего профиля)
+  const { data: authMe } = useQuery({
+    queryKey: ['authMe'],
+    queryFn: async () => {
+      const response = await api.get('/auth/me');
+      return response.data;
+    },
+    enabled: isOwnProfile
+  });
+
   const updateMutation = useMutation({
     mutationFn: (data: any) => api.patch('/user/me', data),
     onSuccess: () => {
@@ -146,6 +156,11 @@ export const ProfilePage = () => {
                   <p className="text-slate-500 font-medium flex items-center justify-center md:justify-start gap-1.5 font-black uppercase tracking-widest text-[10px]">
                     <MapPin className="w-4 h-4 text-red-400" /> {user.city || 'Город не указан'}
                   </p>
+                  {isOwnProfile && authMe?.email && (
+                    <p className="text-slate-500 font-medium flex items-center justify-center md:justify-start gap-1.5 font-black uppercase tracking-widest text-[10px] mt-1">
+                      <Mail className="w-4 h-4 text-blue-400" /> {authMe.email}
+                    </p>
+                  )}
                 </>
               )}
               

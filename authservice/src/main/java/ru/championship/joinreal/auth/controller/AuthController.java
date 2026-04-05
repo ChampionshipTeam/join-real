@@ -39,6 +39,7 @@ public class AuthController {
 
         return ResponseEntity.ok(AuthInfoResponse.builder()
                 .userId(Long.valueOf(userId))
+                .email(authService.getUserEmail(Long.valueOf(userId)))
                 .roles(roles)
                 .build());
     }
