@@ -1,6 +1,8 @@
 package ru.championship.joinreal.auth.service;
 
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.client.userinfo.DefaultOAuth2UserService;
 import org.springframework.security.oauth2.client.userinfo.OAuth2UserRequest;
 import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
@@ -40,21 +42,52 @@ public class CustomOAuth2UserService extends DefaultOAuth2UserService {
             email = (String) attributes.get("email");
         }
 
+        // Проверяем, есть ли уже авторизованный пользователь (режим привязки)
+        Authentication currentAuth = SecurityContextHolder.getContext().getAuthentication();
+        Long currentUserId = null;
+        if (currentAuth != null && currentAuth.getPrincipal() instanceof String) {
+            try {
+                currentUserId = Long.valueOf((String) currentAuth.getPrincipal());
+            } catch (NumberFormatException ignored) {}
+        }
+
         // 1. Ищем связку
         Optional<UserSocialAccount> socialAccountOpt = socialRepository.findByProviderAndExternalId(registrationId, externalId);
         
-        Long userId;
-        if (socialAccountOpt.isPresent()) {
-            userId = socialAccountOpt.get().getUserId();
-        } else {
-            // 2. Связки нет. Проверяем email
-            if (email != null && credentialsRepository.findByEmail(email).isPresent()) {
-                // Email занят — запрещаем автоматическую регистрацию
-                throw new OAuth2AuthenticationException("Email already taken. Please login with password and link your account.");
+        Long finalUserId;
+
+        if (currentUserId != null) {
+            // Режим привязки
+            if (socialAccountOpt.isPresent()) {
+                if (!socialAccountOpt.get().getUserId().equals(currentUserId)) {
+                    throw new OAuth2AuthenticationException("Yandex ID already linked.");
+                }
+                finalUserId = currentUserId; // Уже привязан к текущему
+            } else {
+                // Создаем привязку
+                UserSocialAccount socialAccount = UserSocialAccount.builder()
+                        .userId(currentUserId)
+                        .provider(registrationId)
+                        .externalId(externalId)
+                        .email(email)
+                        .build();
+                socialRepository.save(socialAccount);
+                finalUserId = currentUserId;
             }
-            
-            // 3. Email свободен или его нет (хотя у Яндекса обычно есть) — создаем нового пользователя
-            userId = authService.registerExternalUser(registrationId, externalId, email, (String) attributes.get("display_name"));
+        } else {
+            // Режим обычного входа
+            if (socialAccountOpt.isPresent()) {
+                finalUserId = socialAccountOpt.get().getUserId();
+            } else {
+                // 2. Связки нет. Проверяем email
+                if (email != null && credentialsRepository.findByEmail(email).isPresent()) {
+                    // Email занят — запрещаем автоматическую регистрацию
+                    throw new OAuth2AuthenticationException("Email already taken. Please login with password and link your account.");
+                }
+                
+                // 3. Email свободен или его нет — создаем нового пользователя
+                finalUserId = authService.registerExternalUser(registrationId, externalId, email, (String) attributes.get("display_name"));
+            }
         }
 
         // Возвращаем объект пользователя для Spring Security, 
@@ -62,7 +95,7 @@ public class CustomOAuth2UserService extends DefaultOAuth2UserService {
         return new DefaultOAuth2User(
                 oAuth2User.getAuthorities(),
                 Map.of(
-                    "userId", userId,
+                    "userId", finalUserId,
                     "email", email != null ? email : "",
                     "id", externalId
                 ),

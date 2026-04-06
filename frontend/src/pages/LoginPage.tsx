@@ -17,7 +17,7 @@ export const LoginPage = () => {
     if (errorParam) {
       let decodedError = decodeURIComponent(errorParam);
       if (decodedError.includes('Email already taken')) {
-        decodedError = 'Этот email уже зарегистрирован. Войдите по паролю для привязки аккаунта (в разработке).';
+        decodedError = 'Этот email уже зарегистрирован. Войдите по паролю для привязки аккаунта.';
       }
       setError(decodedError);
     }

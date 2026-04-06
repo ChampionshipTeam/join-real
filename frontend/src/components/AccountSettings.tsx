@@ -47,6 +47,14 @@ export const AccountSettings = () => {
     onError: (err: any) => setMessage({ type: 'error', text: translateError(err.response?.data?.message, 'Ошибка удаления привязки') })
   });
 
+  const handleLinkYandex = () => {
+    const token = localStorage.getItem('token');
+    if (token) {
+      document.cookie = `link_token=${token}; path=/; max-age=60`;
+    }
+    window.location.href = '/oauth2/authorization/yandex';
+  };
+
   return (
     <div className="bg-white p-8 rounded-3xl shadow-xl shadow-slate-100 border border-slate-100 mt-8">
       <h2 className="text-xl font-black text-slate-900 mb-6 flex items-center gap-2">
@@ -114,15 +122,25 @@ export const AccountSettings = () => {
         <h3 className="font-bold text-slate-700 text-sm flex items-center gap-2 mb-4">
           <Trash2 className="w-4 h-4" /> Социальные сети
         </h3>
-        <button
-          onClick={() => unlinkMutation.mutate('yandex')}
-          disabled={unlinkMutation.isPending}
-          className="px-4 py-2 bg-red-50 text-red-600 hover:bg-red-100 font-bold rounded-xl text-sm transition-all disabled:opacity-50 flex items-center gap-2"
-        >
-          <span className="w-4 h-4 bg-red-600 rounded flex items-center justify-center text-white text-[8px] font-black">Я</span>
-          Отвязать Яндекс ID
-        </button>
-        <p className="text-xs text-slate-400 mt-2 font-medium">
+        <div className="flex gap-4">
+          <button
+            onClick={() => unlinkMutation.mutate('yandex')}
+            disabled={unlinkMutation.isPending}
+            className="px-4 py-2 bg-red-50 text-red-600 hover:bg-red-100 font-bold rounded-xl text-sm transition-all disabled:opacity-50 flex items-center gap-2"
+          >
+            <span className="w-4 h-4 bg-red-600 rounded flex items-center justify-center text-white text-[8px] font-black">Я</span>
+            Отвязать Яндекс ID
+          </button>
+          
+          <button
+            onClick={handleLinkYandex}
+            className="px-4 py-2 bg-blue-50 text-blue-600 hover:bg-blue-100 font-bold rounded-xl text-sm transition-all flex items-center gap-2"
+          >
+            <span className="w-4 h-4 bg-red-600 rounded flex items-center justify-center text-white text-[8px] font-black">Я</span>
+            Привязать Яндекс ID
+          </button>
+        </div>
+        <p className="text-xs text-slate-400 mt-3 font-medium">
           Внимание: Отвязка возможна только если у вас установлен пароль или привязана другая социальная сеть.
         </p>
       </div>
