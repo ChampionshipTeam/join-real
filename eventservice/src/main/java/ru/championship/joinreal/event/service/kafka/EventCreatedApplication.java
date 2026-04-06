@@ -1,13 +1,14 @@
 package ru.championship.joinreal.event.service.kafka;
 
-import lombok.AllArgsConstructor;
 import lombok.Getter;
-import ru.championship.joinreal.event.entity.Application;
-import ru.championship.joinreal.event.service.EventService;
+import lombok.RequiredArgsConstructor;
+import ru.championship.joinreal.event.dto.kafka.ApplicationMessageDTO;
+import ru.championship.joinreal.event.entity.enums.ApplicationStatus;
 
-@AllArgsConstructor
+@RequiredArgsConstructor
 @Getter
 public class EventCreatedApplication {
-    private final Application application;
-    private final EventService eventService;
+    private final long applicationId;
+    private final ApplicationStatus applicationStatus;
+    private final ApplicationMessageDTO applicationMessage;
 }

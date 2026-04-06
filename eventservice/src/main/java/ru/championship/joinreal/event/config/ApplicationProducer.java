@@ -4,22 +4,28 @@ import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Component;
+import ru.championship.joinreal.event.data.KafkaData;
 import ru.championship.joinreal.event.dto.kafka.ApplicationMessageDTO;
-
-import java.util.Arrays;
 
 @Component
 @AllArgsConstructor
 @Slf4j
 public class ApplicationProducer {
     private final KafkaTemplate<String, ApplicationMessageDTO> kafkaTemplate;
-    private final String applicationMessageTopicName = "application-topic";
 
     public void send(String key, ApplicationMessageDTO applicationMessage) {
-        try {
-            kafkaTemplate.send(applicationMessageTopicName, key, applicationMessage);
-        } catch (Exception e) {
-            log.error("Couldn't send message to application topic because: {}", Arrays.toString(e.getStackTrace()));
-        }
+        kafkaTemplate.send(KafkaData.APPLICATION_TOPIC_NAME, key, applicationMessage).whenComplete(
+                (result, exception) ->
+                {
+                    if (exception != null) {
+                        log.error("Couldn't send message to {} because: ", result.getProducerRecord().topic(),
+                                exception);
+                    } else {
+                        log.info("Message with id: {} sent to topic {} offset {}",
+                                result.getProducerRecord().key(),
+                                result.getRecordMetadata().topic(),
+                                result.getRecordMetadata().offset());
+                    }
+                });
     }
 }

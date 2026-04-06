@@ -72,34 +72,27 @@ public class NotificationService {
     }
 
     private List<NotificationResponse> getAllUserUnreadNotifications(long userId, int count) {
-        Notification findingNotification = notificationRepository
-                .findFirstByUserIdAndReadOrderByIdDesc(userId, false)
-                        .orElse(null);
+        List<Notification> notifications = notificationRepository
+                .findAllByUserIdAndReadOrderByIdDesc(userId, false, Limit.of(count))
+                .orElse(new LinkedList<>());
 
-        if (findingNotification != null) {
-            List<Notification> findingNotifications =
-                    notificationRepository.findNotificationsByUserIdAndReadAndIdLessThanEqualOrderByIdDesc(userId, false,
-                    findingNotification.getId(), Limit.of(count)).orElse(new LinkedList<>());
-
-            return findingNotifications.stream().map(mapper::toResponse).toList();
+        if (notifications.isEmpty()) {
+            log.info("User with id: {} hasn't unread notifications", userId);
         }
 
-        log.info("User with id: {} hasn't unread notifications", userId);
-        return new LinkedList<>();
+        return notifications.stream().map(mapper::toResponse).toList();
     }
 
     private List<NotificationResponse> getAllUserNotifications(long userId, int count) {
-        Notification findingNotification = notificationRepository.findFirstByUserIdOrderByIdDesc(userId).orElse(null);
+        List<Notification> notifications = notificationRepository
+                .findAllByUserIdOrderByIdDesc(userId, Limit.of(count))
+                .orElse(new LinkedList<>());
 
-        if (findingNotification != null) {
-            List<Notification> findingNotifications = notificationRepository
-                    .findNotificationsByUserIdOrderByIdDesc(userId, Limit.of(count)).orElse(new LinkedList<>());
-
-            return findingNotifications.stream().map(mapper::toResponse).toList();
+        if (notifications.isEmpty()) {
+            log.info("User with id: {} hasn't notifications yet", userId);
         }
 
-        log.info("User with id: {} hasn't notifications yet", userId);
-        return new LinkedList<>();
+        return notifications.stream().map(mapper::toResponse).toList();
     }
 
     public void handleApplicationType(String key, ApplicationMessageDTO applicationMessage) {

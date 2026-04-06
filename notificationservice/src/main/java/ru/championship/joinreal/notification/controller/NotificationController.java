@@ -13,6 +13,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 import ru.championship.joinreal.notification.dto.NotificationResponse;
 import ru.championship.joinreal.notification.service.NotificationService;
@@ -78,6 +79,7 @@ public class NotificationController {
 
     @GetMapping
     @PreAuthorize("hasRole('USER')")
+    @Validated
     @Operation(
             summary = "Get notifications list",
             description = "Returns a list of notifications for the current user. " +

@@ -22,6 +22,6 @@ public class NotificationData {
     @Column(name = "event_name", nullable = false)
     private final String eventName;
 
-    @Column(name = "reason", nullable = false)
+    @Column(name = "reason")
     private final String reason;
 }

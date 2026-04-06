@@ -10,6 +10,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import ru.championship.joinreal.common.exception.ServiceException;
 import ru.championship.joinreal.event.dto.*;
+import ru.championship.joinreal.event.dto.kafka.ApplicationMessageDTO;
 import ru.championship.joinreal.event.entity.Application;
 import ru.championship.joinreal.event.entity.Event;
 import ru.championship.joinreal.event.entity.enums.ApplicationStatus;
@@ -17,6 +18,7 @@ import ru.championship.joinreal.event.entity.enums.EventStatus;
 import ru.championship.joinreal.event.entity.enums.Visibility;
 import ru.championship.joinreal.event.mapper.ApplicationMapper;
 import ru.championship.joinreal.event.mapper.EventMapper;
+import ru.championship.joinreal.event.mapper.kafka.ApplicationMessageMapper;
 import ru.championship.joinreal.event.repository.ApplicationRepository;
 import ru.championship.joinreal.event.repository.EventRepository;
 import ru.championship.joinreal.event.service.kafka.EventCreatedApplication;
@@ -36,6 +38,7 @@ public class EventService {
     private final EventMapper eventMapper;
     private final ApplicationMapper applicationMapper;
     private final ApplicationEventPublisher eventPublisher;
+    private final ApplicationMessageMapper applicationMessageMapper;
 
     @Transactional
     public EventDTO createEvent(EventRequest req, Long ownerId) {
@@ -122,9 +125,24 @@ public class EventService {
                 .build();
 
         Application saved = applicationRepository.save(app);
-        eventPublisher.publishEvent(new EventCreatedApplication(app, this));
+        sendApplicationToKafka(saved, event);
 
         return new ApplicationSubmitResponse(saved.getId());
+    }
+
+    private void sendApplicationToKafka(Application application, Event event) {
+        long ownerId;
+
+        if (application.getStatus() == ApplicationStatus.PENDING) {
+            ownerId = event.getOwnerId();
+        } else {
+            ownerId = application.getApplicantId();
+        }
+
+        ApplicationMessageDTO applicationMessage = applicationMessageMapper.toDto(application, event.getId(),
+                event.getTitle(), ownerId);
+        eventPublisher.publishEvent(new EventCreatedApplication(application.getId(), application.getStatus(),
+                applicationMessage));
     }
 
     public ApplicationListResponse getApplicationsByEvent(Long eventId, Long userId) {
@@ -171,8 +189,8 @@ public class EventService {
         }
 
         app.setStatus(ApplicationStatus.APPROVED);
-        applicationRepository.save(app);
-        eventPublisher.publishEvent(new EventCreatedApplication(app, this));
+        Application saved = applicationRepository.save(app);
+        sendApplicationToKafka(saved, event);
 
         // Автоматическое закрытие события при достижении лимита участников
         long approvedCount = applicationRepository.findByEventId(app.getEventId()).stream()
@@ -203,8 +221,8 @@ public class EventService {
         }
 
         app.setStatus(ApplicationStatus.REJECTED);
-        applicationRepository.save(app);
-        eventPublisher.publishEvent(new EventCreatedApplication(app, this));
+        Application saved = applicationRepository.save(app);
+        sendApplicationToKafka(saved, event);
     }
 
     public ApplicationListResponse getMyApplications(Long applicantId, Long start, Integer count) {

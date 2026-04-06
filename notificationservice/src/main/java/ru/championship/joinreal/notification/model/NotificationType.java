@@ -1,33 +1,28 @@
 package ru.championship.joinreal.notification.model;
 
-import java.util.Map;
+import lombok.RequiredArgsConstructor;
+import java.util.Arrays;
 
+@RequiredArgsConstructor
 public enum NotificationType {
-    APPROVED_APPLICATION,
-    REJECTED_APPLICATION,
-    PENDING_APPLICATION,
-    OPEN_EVENT,
-    CLOSED_EVENT,
-    CANCELLED_EVENT,
-    SUSPENDED_EVENT;
+    APPROVED_APPLICATION ("APPROVED"),
+    REJECTED_APPLICATION ("REJECTED"),
+    PENDING_APPLICATION ("PENDING"),
+    OPEN_EVENT ("OPEN"),
+    CLOSED_EVENT ("CLOSED"),
+    CANCELLED_EVENT ("CANCELLED"),
+    SUSPENDED_EVENT ("SUSPENDED");
 
-    private static final Map<String, NotificationType> BY_STATUS = Map.of(
-            "OPEN", OPEN_EVENT,
-            "CLOSED", CLOSED_EVENT,
-            "CANCELLED", CANCELLED_EVENT,
-            "SUSPENDED", SUSPENDED_EVENT,
-            "APPROVED", APPROVED_APPLICATION,
-            "REJECTED", REJECTED_APPLICATION,
-            "PENDING", PENDING_APPLICATION
-    );
+    private final String status;
 
     public static NotificationType fromStatusString(String status) {
-        NotificationType result = BY_STATUS.get(status);
-
-        if (result == null) {
-            throw new IllegalArgumentException("Unknown status: " + status);
+        if (status == null) {
+            return null;
         }
 
-        return result;
+        return Arrays.stream(values())
+                .filter(type -> type.status.equals(status))
+                .findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("Unknown status: " + status));
     }
 }
