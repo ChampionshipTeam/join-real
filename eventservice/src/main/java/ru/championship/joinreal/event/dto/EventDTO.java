@@ -25,43 +25,47 @@ public class EventDTO {
     @Schema(description = "Название мероприятия", example = "Турнир по футболу 5x5")
     private String title;
 
+    @JsonProperty("description")
+    @Schema(description = "Описание мероприятия", example = "Турнир для любителей, 5x5, открытый формат", nullable = true)
+    private String description;
+
     @JsonProperty("city")
     @Schema(description = "Город проведения", example = "Москва")
     private String city;
 
-    @JsonProperty("eventDate")
+    @JsonProperty("event_date")
     @Schema(description = "Дата проведения мероприятия (формат YYYY-MM-DD)", example = "2024-06-15")
     private LocalDate eventDate;
 
-    @JsonProperty("startTime")
+    @JsonProperty("start_time")
     @Schema(description = "Время начала мероприятия (формат HH:MM)", example = "18:00")
     private LocalTime startTime;
 
-    @JsonProperty("endTimeApprox")
+    @JsonProperty("end_time_approx")
     @Schema(description = "Приблизительное время окончания (формат HH:MM)", example = "20:00", nullable = true)
     private LocalTime endTimeApprox;
 
-    @JsonProperty("requiredParticipants")
+    @JsonProperty("required_participants")
     @Schema(description = "Необходимое количество участников для старта", example = "10", minimum = "1")
     private Integer requiredParticipants;
 
-    @JsonProperty("ownerId")
+    @JsonProperty("owner_id")
     @Schema(description = "ID владельца (организатора) мероприятия", example = "55", accessMode = Schema.AccessMode.READ_ONLY)
     private Long ownerId;
 
     @JsonProperty("status")
-    @Schema(description = "Текущий статус мероприятия", example = "OPEN", allowableValues = {"DRAFT", "OPEN", "CLOSED", "COMPLETED", "CANCELLED"})
+    @Schema(description = "Текущий статус мероприятия", example = "OPEN", allowableValues = {"OPEN", "CLOSED", "SUSPENDED", "CANCELLED"})
     private EventStatus status;
 
     @JsonProperty("visibility")
-    @Schema(description = "Видимость мероприятия", example = "PUBLIC", allowableValues = {"PUBLIC", "PRIVATE", "FRIENDS_ONLY"})
+    @Schema(description = "Видимость мероприятия", example = "PUBLIC", allowableValues = {"PUBLIC", "LINK_ONLY", "DELETED"})
     private Visibility visibility;
 
     @JsonProperty("tags")
     @Schema(description = "Список тегов для категоризации", example = "[\"спорт\", \"футбол\", \"любители\"]")
     private List<String> tags;
 
-    @JsonProperty("createdAt")
+    @JsonProperty("created_at")
     @Schema(description = "Дата и время создания записи (ISO 8601)", example = "2024-05-01T12:00:00Z", accessMode = Schema.AccessMode.READ_ONLY)
     private Instant createdAt;
 }

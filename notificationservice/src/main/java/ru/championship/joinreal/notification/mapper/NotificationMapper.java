@@ -26,8 +26,8 @@ public interface NotificationMapper {
         dataMap.put("event_id", String.valueOf(data.getEventId()));
         dataMap.put("event_name", data.getEventName());
 
-        if (data.getReason() != null) {
-            dataMap.put("reason", data.getReason());
+        if (data.getComment() != null) {
+            dataMap.put("comment", data.getComment());
         }
 
         return dataMap;

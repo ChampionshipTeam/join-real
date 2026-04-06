@@ -110,8 +110,8 @@ public class NotificationService {
                 new NotificationData(
                 applicationMessage.getEventId(),
                 applicationMessage.getEventName(),
-                (applicationMessage.getReason() != null && !applicationMessage.getReason().trim().isEmpty()) ?
-                        applicationMessage.getReason().trim() :
+                (applicationMessage.getComment() != null && !applicationMessage.getComment().trim().isEmpty()) ?
+                        applicationMessage.getComment().trim() :
                         null
         ));
 

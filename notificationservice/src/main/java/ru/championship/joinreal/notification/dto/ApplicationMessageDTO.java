@@ -21,8 +21,8 @@ public class ApplicationMessageDTO {
     @JsonProperty("owner_id")
     private long ownerId;
 
-    @JsonProperty("reason")
-    private String reason;
+    @JsonProperty("comment")
+    private String comment;
 
     @JsonProperty("created_at")
     private OffsetDateTime createdAt;

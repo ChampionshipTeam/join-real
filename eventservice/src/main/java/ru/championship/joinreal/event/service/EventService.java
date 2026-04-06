@@ -14,7 +14,6 @@ import ru.championship.joinreal.event.dto.kafka.ApplicationMessageDTO;
 import ru.championship.joinreal.event.entity.Application;
 import ru.championship.joinreal.event.entity.Event;
 import ru.championship.joinreal.event.entity.enums.ApplicationStatus;
-import ru.championship.joinreal.event.entity.enums.EventStatus;
 import ru.championship.joinreal.event.entity.enums.Visibility;
 import ru.championship.joinreal.event.mapper.ApplicationMapper;
 import ru.championship.joinreal.event.mapper.EventMapper;
@@ -24,6 +23,9 @@ import ru.championship.joinreal.event.repository.EventRepository;
 import ru.championship.joinreal.event.service.kafka.EventCreatedApplication;
 import ru.championship.joinreal.event.service.kafka.EventCreatedEvent;
 
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -49,25 +51,46 @@ public class EventService {
         Event event = eventMapper.toEntity(req, ownerId);
         Event saved = eventRepository.save(event);
 
-        eventPublisher.publishEvent(new EventCreatedEvent(event));
+        eventPublisher.publishEvent(new EventCreatedEvent(saved));
 
         return eventMapper.toDTO(saved);
     }
 
-    public EventFeedResponse getFeed(Long start, Integer count) {
+    public EventFeedResponse getFeed(Long start, Integer count,
+                                     String city,
+                                     LocalDate eventDateFrom,
+                                     LocalDate eventDateTo,
+                                     String tagsStr) {
+
         int limit = (count == null || count < 1) ? 20 : Math.min(count, 100);
 
         Pageable pageable = PageRequest.of(0, limit);
 
-        List<Event> events = (start == null)
-                ? eventRepository.findAllByOrderByIdDesc(pageable)
-                : eventRepository.findByIdLessThanOrderByIdDesc(start, pageable);
+        String filterCity = (city != null && !city.trim().isEmpty()) ? city.trim() : null;
+        List<String> filterTags = parseTags(tagsStr);
 
-        // TODO: добавить фильтры по городу, дате, тегам и т.д.
+        List<Event> events = eventRepository.findFilteredEvents(
+                start,
+                filterCity,
+                eventDateFrom,
+                eventDateTo,
+                filterTags,
+                pageable
+        );
 
         return new EventFeedResponse(events.stream()
                 .map(eventMapper::toDTO)
                 .collect(Collectors.toList()));
+    }
+
+    private List<String> parseTags(String tagsStr) {
+        if (tagsStr == null || tagsStr.trim().isEmpty()) {
+            return null;
+        }
+        return Arrays.stream(tagsStr.split(","))
+                .map(String::trim)
+                .filter(s -> !s.isEmpty())
+                .collect(Collectors.toList());
     }
 
     public EventDTO getEvent(Long id) {
@@ -85,24 +108,28 @@ public class EventService {
             throw new ServiceException("Access denied: You are not the owner of this event", HttpStatus.FORBIDDEN);
         }
 
-        // Проверка, что событие ещё не началось
-        if (event.getEventDate().isBefore(java.time.LocalDate.now())) {
-            throw new ServiceException("Cannot edit event that has already started", HttpStatus.BAD_REQUEST);
+        LocalDate effectiveDate = (req.getEventDate() != null) ? req.getEventDate() : event.getEventDate();
+        LocalTime effectiveStartTime = (req.getStartTime() != null) ? req.getStartTime() : event.getStartTime();
+        LocalTime effectiveEndTime = (req.getEndTimeApprox() != null) ? req.getEndTimeApprox() : event.getEndTimeApprox();
+
+        java.time.LocalDateTime eventStartDateTime = java.time.LocalDateTime.of(effectiveDate, effectiveStartTime);
+        if (eventStartDateTime.isBefore(java.time.LocalDateTime.now())) {
+            throw new ServiceException("Event start time cannot be in the past", HttpStatus.BAD_REQUEST);
         }
 
-        // Дополнительная проверка времени
-        if (req.getStartTime() != null && req.getEndTimeApprox() != null &&
-                !req.getEndTimeApprox().isAfter(req.getStartTime())) {
+        if (effectiveEndTime != null && !effectiveEndTime.isAfter(effectiveStartTime)) {
             throw new ServiceException("End time must be after start time", HttpStatus.BAD_REQUEST);
         }
 
         eventMapper.patchEntity(event, req);
+        Event savedEvent = eventRepository.save(event);
 
-        return eventMapper.toDTO(eventRepository.save(event));
+        log.info("Event {} updated by user {}", id, userId);
+        return eventMapper.toDTO(savedEvent);
     }
 
     @Transactional
-    public ApplicationSubmitResponse submitApplication(Long eventId, Long applicantId) {
+    public ApplicationSubmitResponse submitApplication(Long eventId, Long applicantId, String applicantComment) {
         Event event = eventRepository.findById(eventId)
                 .orElseThrow(() -> new ServiceException("Event not found", HttpStatus.NOT_FOUND));
 
@@ -110,18 +137,16 @@ public class EventService {
             throw new ServiceException("Cannot apply to your own event", HttpStatus.BAD_REQUEST);
         }
 
-        List<Application> existingApps = applicationRepository.findByEventId(eventId).stream()
-                .filter(app -> app.getApplicantId().equals(applicantId))
-                .toList();
-
-        if (!existingApps.isEmpty()) {
-            return new ApplicationSubmitResponse(existingApps.getFirst().getId());
-        }
+        applicationRepository.findByEventIdAndApplicantId(eventId, applicantId)
+                .ifPresent(existing -> {
+                    throw new ServiceException("You have already applied to this event", HttpStatus.BAD_REQUEST);
+                });
 
         Application app = Application.builder()
                 .eventId(eventId)
                 .applicantId(applicantId)
                 .status(ApplicationStatus.PENDING)
+                .applicantComment(applicantComment)
                 .build();
 
         Application saved = applicationRepository.save(app);
@@ -132,15 +157,17 @@ public class EventService {
 
     private void sendApplicationToKafka(Application application, Event event) {
         long ownerId;
+        String comment;
 
         if (application.getStatus() == ApplicationStatus.PENDING) {
             ownerId = event.getOwnerId();
+            comment = application.getApplicantComment();
         } else {
             ownerId = application.getApplicantId();
+            comment = application.getOrganizerComment();
         }
 
-        ApplicationMessageDTO applicationMessage = applicationMessageMapper.toDto(application, event.getId(),
-                event.getTitle(), ownerId);
+        ApplicationMessageDTO applicationMessage = applicationMessageMapper.toDto(application, event, ownerId, comment);
         eventPublisher.publishEvent(new EventCreatedApplication(application.getId(), application.getStatus(),
                 applicationMessage));
     }
@@ -149,31 +176,40 @@ public class EventService {
         Event event = eventRepository.findById(eventId)
                 .orElseThrow(() -> new ServiceException("Event not found", HttpStatus.NOT_FOUND));
 
-        List<Application> applications;
+        List<ApplicationDTO> dtos;
 
         if (event.getOwnerId().equals(userId)) {
-            applications = applicationRepository.findByEventId(eventId);
+            List<Application> applications = applicationRepository.findByEventId(eventId);
+            dtos = applications.stream()
+                    .map(applicationMapper::toDTO)
+                    .collect(Collectors.toList());
         } else {
-            applications = applicationRepository.findByEventId(eventId).stream()
-                    .filter(app -> app.getApplicantId().equals(userId))
-                    .toList();
-        }
+            Application app = applicationRepository
+                    .findByEventIdAndApplicantId(eventId, userId)
+                    .orElseThrow(() -> new ServiceException("Application not found", HttpStatus.NOT_FOUND));
 
-        List<ApplicationDTO> dtos = applications.stream()
-                .map(applicationMapper::toDTO)
-                .collect(Collectors.toList());
+            dtos = List.of(applicationMapper.toDTO(app));
+        }
 
         return new ApplicationListResponse(dtos);
     }
 
-    public ApplicationDTO getApplication(Long id) {
-        return applicationRepository.findById(id)
-                .map(applicationMapper::toDTO)
+    public ApplicationDTO getApplication(Long id, Long userId) {
+        Application app = applicationRepository.findById(id)
                 .orElseThrow(() -> new ServiceException("Application not found", HttpStatus.NOT_FOUND));
+
+        Event event = eventRepository.findById(app.getEventId())
+                .orElseThrow(() -> new ServiceException("Event not found", HttpStatus.NOT_FOUND));
+
+        if (!app.getApplicantId().equals(userId) && !event.getOwnerId().equals(userId)) {
+            throw new ServiceException("Access denied: You cannot view this application", HttpStatus.FORBIDDEN);
+        }
+
+        return applicationMapper.toDTO(app);
     }
 
     @Transactional
-    public void approveApplication(Long id, Long userId) {
+    public void approveApplication(Long id, Long userId, String organizerComment) {
         Application app = applicationRepository.findById(id)
                 .orElseThrow(() -> new ServiceException("Application not found", HttpStatus.NOT_FOUND));
 
@@ -189,23 +225,13 @@ public class EventService {
         }
 
         app.setStatus(ApplicationStatus.APPROVED);
+        app.setOrganizerComment(organizerComment);
         Application saved = applicationRepository.save(app);
         sendApplicationToKafka(saved, event);
-
-        // Автоматическое закрытие события при достижении лимита участников
-        long approvedCount = applicationRepository.findByEventId(app.getEventId()).stream()
-                .filter(a -> a.getStatus() == ApplicationStatus.APPROVED)
-                .count();
-
-        if (approvedCount >= event.getRequiredParticipants()) {
-            event.setStatus(EventStatus.CLOSED);
-            eventRepository.save(event);
-            log.info("Event {} is now full with {} approved participants", event.getId(), approvedCount);
-        }
     }
 
     @Transactional
-    public void rejectApplication(Long id, Long userId) {
+    public void rejectApplication(Long id, Long userId, String organizerComment) {
         Application app = applicationRepository.findById(id)
                 .orElseThrow(() -> new ServiceException("Application not found", HttpStatus.NOT_FOUND));
 
@@ -221,6 +247,7 @@ public class EventService {
         }
 
         app.setStatus(ApplicationStatus.REJECTED);
+        app.setOrganizerComment(organizerComment);
         Application saved = applicationRepository.save(app);
         sendApplicationToKafka(saved, event);
     }
