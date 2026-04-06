@@ -19,5 +19,7 @@ spring:
       value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
       properties:
         spring.json.add.type.headers: false
+  jackson:
+    property-naming-strategy: SNAKE_CASE
 server:
   port: 8083
