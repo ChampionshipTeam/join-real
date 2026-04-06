@@ -228,6 +228,12 @@ public class AuthService {
                 .orElse(null);
     }
 
+    public java.util.List<String> getLinkedProviders(Long userId) {
+        return socialRepository.findAllByUserId(userId).stream()
+                .map(UserSocialAccount::getProvider)
+                .toList();
+    }
+
     @Transactional
     public void changePassword(Long userId, ChangePasswordRequest request) {
         AuthCredentials credentials = repository.findById(userId)

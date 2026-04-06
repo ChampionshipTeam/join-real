@@ -26,4 +26,8 @@ public class AuthInfoResponse {
     @JsonProperty("roles")
     @Schema(description = "List of user roles", example = "[\"ROLE_USER\"]")
     private List<String> roles;
+
+    @JsonProperty("linked_providers")
+    @Schema(description = "List of linked social providers", example = "[\"yandex\"]")
+    private List<String> linkedProviders;
 }

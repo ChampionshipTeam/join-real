@@ -253,7 +253,7 @@ export const ProfilePage = () => {
                </div>
 
                {/* Account Settings (Only for own profile) */}
-               {isOwnProfile && <AccountSettings />}
+               {isOwnProfile && <AccountSettings linkedProviders={authMe?.linked_providers || []} />}
                </div>
                </Layout>
                );

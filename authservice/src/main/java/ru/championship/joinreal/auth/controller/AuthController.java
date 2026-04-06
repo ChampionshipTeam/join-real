@@ -41,6 +41,7 @@ public class AuthController {
                 .userId(Long.valueOf(userId))
                 .email(authService.getUserEmail(Long.valueOf(userId)))
                 .roles(roles)
+                .linkedProviders(authService.getLinkedProviders(Long.valueOf(userId)))
                 .build());
     }
 
