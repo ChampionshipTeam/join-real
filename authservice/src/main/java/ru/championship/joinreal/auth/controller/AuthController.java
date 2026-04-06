@@ -56,7 +56,12 @@ public class AuthController {
     @ApiResponse(responseCode = "200", description = "Registration successful")
     @ApiResponse(responseCode = "409", description = "User with this email already exists")
     public ResponseEntity<TokenResponse> register(@Valid @RequestBody RegisterRequest request) {
-        return ResponseEntity.ok(authService.register(request));
+        try {
+            return ResponseEntity.ok(authService.register(request));
+        } catch (Exception e) {
+            org.slf4j.LoggerFactory.getLogger(AuthController.class).error("Registration error: ", e);
+            throw e;
+        }
     }
 
     @PostMapping("/refresh")
