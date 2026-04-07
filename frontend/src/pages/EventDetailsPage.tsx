@@ -3,7 +3,8 @@ import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Layout } from '../components/Layout';
 import api from '../api/client';
-import { Calendar, MapPin, Users, ChevronLeft, CheckCircle, Clock, XCircle, AlertCircle, User as UserIcon } from 'lucide-react';
+import { Calendar, MapPin, Users, ChevronLeft, CheckCircle, Clock, XCircle, AlertCircle, User as UserIcon, QrCode } from 'lucide-react';
+import { ScannerModal } from '../components/ScannerModal';
 
 interface Application {
   id: string;
@@ -32,6 +33,7 @@ export const EventDetailsPage = () => {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [submitError, setSubmitError] = useState('');
+  const [isScannerOpen, setIsScannerOpen] = useState(false);
 
   const { data: currentUser } = useQuery({
     queryKey: ['me'],
@@ -130,9 +132,17 @@ export const EventDetailsPage = () => {
               <div className="space-y-6">
                 <div className="flex items-center justify-between mb-4">
                   <h3 className="text-2xl font-black text-slate-900 tracking-tight">Заявки на участие</h3>
-                  <span className="px-4 py-1.5 bg-blue-50 text-blue-600 rounded-2xl text-xs font-black uppercase tracking-widest border border-blue-100/50">
-                    Всего: {applications.length}
-                  </span>
+                  <div className="flex items-center gap-3">
+                    <button 
+                      onClick={() => setIsScannerOpen(true)}
+                      className="flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white rounded-2xl text-xs font-black uppercase tracking-widest hover:bg-indigo-700 transition-all shadow-lg shadow-indigo-100"
+                    >
+                      <QrCode className="w-4 h-4" /> Сканер
+                    </button>
+                    <span className="px-4 py-1.5 bg-blue-50 text-blue-600 rounded-2xl text-xs font-black uppercase tracking-widest border border-blue-100/50">
+                      Всего: {applications.length}
+                    </span>
+                  </div>
                 </div>
 
                 {applications.length === 0 ? (
@@ -264,6 +274,14 @@ export const EventDetailsPage = () => {
            </div>
         </div>
       </div>
+
+      {isScannerOpen && event && (
+        <ScannerModal 
+          eventId={Number(event.id)} 
+          eventTitle={event.title}
+          onClose={() => setIsScannerOpen(false)} 
+        />
+      )}
     </Layout>
   );
 };

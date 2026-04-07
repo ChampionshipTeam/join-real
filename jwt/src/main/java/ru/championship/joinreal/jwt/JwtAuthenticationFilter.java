@@ -41,6 +41,11 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
         jwt = authHeader.substring(7);
         try {
+            String type = jwtService.extractType(jwt);
+            if (!JwtService.TYPE_ACCESS.equals(type)) {
+                filterChain.doFilter(request, response);
+                return;
+            }
             userId = jwtService.extractUsername(jwt);
         } catch (Exception e) {
             filterChain.doFilter(request, response);
