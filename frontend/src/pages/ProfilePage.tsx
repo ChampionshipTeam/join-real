@@ -197,9 +197,14 @@ export const ProfilePage = () => {
                       </button>
                     </>
                   ) : (
-                    <button onClick={startEdit} className="flex items-center gap-2 px-6 py-2.5 bg-slate-900 text-white rounded-xl text-sm font-bold hover:bg-slate-800 transition-all shadow-lg shadow-slate-200">
-                      <Edit className="w-4 h-4" /> Редактировать
-                    </button>
+                    <>
+                      <button onClick={startEdit} className="flex items-center gap-2 px-6 py-2.5 bg-slate-900 text-white rounded-xl text-sm font-bold hover:bg-slate-800 transition-all shadow-lg shadow-slate-200">
+                        <Edit className="w-4 h-4" /> Редактировать
+                      </button>
+                      <Link to="/settings" className="flex items-center gap-2 px-6 py-2.5 bg-slate-100 text-slate-700 hover:bg-slate-200 rounded-xl text-sm font-bold transition-all">
+                        <Settings className="w-4 h-4" /> Настройки
+                      </Link>
+                    </>
                   )}
                 </div>
               )}
