@@ -268,7 +268,6 @@ export const EventDetailsPage = () => {
                     <Link to={isCreator ? "/profile" : `/profile/${event.owner_id}`} className="font-black text-lg tracking-tight hover:text-blue-400 transition-colors block truncate">
                       {isCreator ? 'Это ваше событие' : <UserNickname userId={event.owner_id} />}
                     </Link>
-                    <div className="text-xs font-bold text-blue-400 uppercase tracking-widest mt-0.5">В сети</div>
                  </div>
               </div>
            </div>
