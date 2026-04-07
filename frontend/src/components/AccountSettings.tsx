@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient, useQuery } from '@tanstack/react-query';
 import api from '../api/client';
 import { AlertCircle, Key, Mail, Trash2 } from 'lucide-react';
 
@@ -14,12 +14,20 @@ const translateError = (message: string, defaultMessage: string) => {
   return message; // Если неизвестная ошибка
 };
 
-export const AccountSettings = ({ linkedProviders = [] }: { linkedProviders?: string[] }) => {
+export const AccountSettings = () => {
   const queryClient = useQueryClient();
   const [email, setEmail] = useState('');
   const [oldPassword, setOldPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [message, setMessage] = useState({ type: '', text: '' });
+
+  const { data: authMe } = useQuery({
+    queryKey: ['authMe'],
+    queryFn: async () => {
+      const response = await api.get('/auth/me');
+      return response.data;
+    }
+  });
 
   const emailMutation = useMutation({
     mutationFn: (newEmail: string) => api.put('/auth/email', { newEmail }),
@@ -43,9 +51,10 @@ export const AccountSettings = ({ linkedProviders = [] }: { linkedProviders?: st
 
   const unlinkMutation = useMutation({
     mutationFn: (provider: string) => api.delete(`/auth/oauth2/${provider}`),
-    onSuccess: () => {
+    onSuccess: async () => {
       setMessage({ type: 'success', text: 'Привязка успешно удалена' });
-      queryClient.invalidateQueries({ queryKey: ['authMe'] });
+      await queryClient.invalidateQueries({ queryKey: ['authMe'] });
+      await queryClient.refetchQueries({ queryKey: ['authMe'] });
     },
     onError: (err: any) => setMessage({ type: 'error', text: translateError(err.response?.data?.message, 'Ошибка удаления привязки') })
   });
@@ -58,6 +67,7 @@ export const AccountSettings = ({ linkedProviders = [] }: { linkedProviders?: st
     window.location.href = '/oauth2/authorization/yandex';
   };
 
+  const linkedProviders = authMe?.linked_providers || [];
   const isYandexLinked = linkedProviders.includes('yandex');
 
   return (

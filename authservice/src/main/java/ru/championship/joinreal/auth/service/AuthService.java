@@ -45,17 +45,35 @@ public class AuthService {
     @Transactional
     public Long registerExternalUser(String provider, String externalId, String email, String name) {
         // 1. Создание пользователя в UserService
-        UserCreateRequest userCreateRequest = UserCreateRequest.builder()
-                .nickname(name != null ? name : (provider + "_" + externalId))
-                .build();
-
-        Map<String, Object> userDto = userClient.createUser(
-                "Bearer " + systemToken,
-                userCreateRequest
-        );
+        String baseNickname = name != null ? name : (provider + "_" + externalId);
+        String currentNickname = baseNickname;
+        Map<String, Object> userDto = null;
+        int attempts = 0;
         
+        while (attempts < 5) {
+            try {
+                UserCreateRequest userCreateRequest = UserCreateRequest.builder()
+                        .nickname(currentNickname)
+                        .build();
+
+                userDto = userClient.createUser(
+                        "Bearer " + systemToken,
+                        userCreateRequest
+                );
+                break; // Успешно создали
+            } catch (ServiceException e) {
+                if (e.getStatus() == HttpStatus.CONFLICT) {
+                    attempts++;
+                    // Добавляем короткий случайный суффикс
+                    currentNickname = baseNickname + "_" + java.util.UUID.randomUUID().toString().substring(0, 4);
+                } else {
+                    throw e; // Пробрасываем другие ошибки
+                }
+            }
+        }
+
         if (userDto == null || userDto.get("id") == null) {
-            throw new ServiceException("Failed to create user in UserService", HttpStatus.INTERNAL_SERVER_ERROR);
+            throw new ServiceException("Failed to create user in UserService after resolving conflicts", HttpStatus.INTERNAL_SERVER_ERROR);
         }
         Long userId = Long.valueOf(userDto.get("id").toString());
 
