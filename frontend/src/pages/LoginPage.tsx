@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import React, { useState, useEffect } from 'react';
+import { useNavigate, Link, useLocation } from 'react-router-dom';
 import api from '../api/client';
 import { LogIn, Mail, Lock } from 'lucide-react';
 
@@ -9,6 +9,19 @@ export const LoginPage = () => {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
+  const location = useLocation();
+
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    const errorParam = params.get('error');
+    if (errorParam) {
+      let decodedError = decodeURIComponent(errorParam);
+      if (decodedError.includes('Email already taken')) {
+        decodedError = 'Этот email уже зарегистрирован. Войдите по паролю для привязки аккаунта.';
+      }
+      setError(decodedError);
+    }
+  }, [location]);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -85,6 +98,23 @@ export const LoginPage = () => {
             {loading ? 'Вход...' : 'Войти'}
           </button>
         </form>
+
+        <div className="relative my-8">
+          <div className="absolute inset-0 flex items-center">
+            <span className="w-full border-t border-slate-200"></span>
+          </div>
+          <div className="relative flex justify-center text-sm">
+            <span className="px-2 bg-white text-slate-500 font-medium uppercase tracking-wider">или войти через</span>
+          </div>
+        </div>
+
+        <button
+          onClick={() => window.location.href = '/oauth2/authorization/yandex'}
+          className="w-full bg-white hover:bg-slate-50 text-slate-700 border-2 border-slate-200 py-3.5 rounded-xl font-bold text-lg transition-all active:scale-95 flex items-center justify-center gap-3"
+        >
+          <span className="w-6 h-6 bg-red-600 rounded flex items-center justify-center text-white text-xs font-black">Я</span>
+          Яндекс ID
+        </button>
 
         <p className="mt-8 text-center text-slate-600 font-medium">
           Нет аккаунта?{' '}

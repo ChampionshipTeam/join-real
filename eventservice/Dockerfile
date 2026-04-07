@@ -5,8 +5,8 @@ WORKDIR /app
 COPY . .
 
 # Сборка JAR.
-# Используем ./gradlew для гарантии версии, bootJar — специфичная задача Spring Boot
-RUN ./gradlew eventservice:bootJar --no-daemon -x test
+# Используем системный gradle, чтобы избежать скачивания дистрибутива
+RUN gradle :eventservice:bootJar --no-daemon -x test
 
 # 2. Этап запуска (Run stage)
 FROM eclipse-temurin:17-jre-jammy

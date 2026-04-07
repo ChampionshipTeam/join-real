@@ -2,8 +2,9 @@ import React, { useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Layout } from '../components/Layout';
+import { AccountSettings } from '../components/AccountSettings';
 import api from '../api/client';
-import { MapPin, Calendar, Info, Edit, Phone, X, Save, ChevronLeft, AlertCircle } from 'lucide-react';
+import { MapPin, Calendar, Info, Edit, Phone, X, Save, ChevronLeft, AlertCircle, Mail } from 'lucide-react';
 
 interface UserProfile {
   id: number;
@@ -44,6 +45,16 @@ export const ProfilePage = () => {
       const response = await api.get(endpoint);
       return response.data;
     }
+  });
+
+  // 4. Загружаем email (только для своего профиля)
+  const { data: authMe } = useQuery({
+    queryKey: ['authMe'],
+    queryFn: async () => {
+      const response = await api.get('/auth/me');
+      return response.data;
+    },
+    enabled: isOwnProfile
   });
 
   const updateMutation = useMutation({
@@ -146,6 +157,11 @@ export const ProfilePage = () => {
                   <p className="text-slate-500 font-medium flex items-center justify-center md:justify-start gap-1.5 font-black uppercase tracking-widest text-[10px]">
                     <MapPin className="w-4 h-4 text-red-400" /> {user.city || 'Город не указан'}
                   </p>
+                  {isOwnProfile && authMe && (
+                    <p className={`font-medium flex items-center justify-center md:justify-start gap-1.5 font-black uppercase tracking-widest text-[10px] mt-1 ${authMe.email ? 'text-slate-500' : 'text-red-500/70'}`}>
+                      <Mail className={`w-4 h-4 ${authMe.email ? 'text-blue-400' : 'text-red-400'}`} /> {authMe.email || 'Email не указан'}
+                    </p>
+                  )}
                 </>
               )}
               
@@ -232,10 +248,14 @@ export const ProfilePage = () => {
                     )}
                   </div>
                </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </Layout>
-  );
-};
+               </div>
+               </div>
+               </div>
+
+               {/* Account Settings (Only for own profile) */}
+               {isOwnProfile && <AccountSettings />}
+               </div>
+               </Layout>
+               );
+               };
+

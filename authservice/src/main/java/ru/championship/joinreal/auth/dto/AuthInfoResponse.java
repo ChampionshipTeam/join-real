@@ -19,7 +19,15 @@ public class AuthInfoResponse {
     @Schema(description = "Unique user ID", example = "1")
     private Long userId;
 
+    @JsonProperty("email")
+    @Schema(description = "User email address", example = "user@example.com")
+    private String email;
+
     @JsonProperty("roles")
     @Schema(description = "List of user roles", example = "[\"ROLE_USER\"]")
     private List<String> roles;
+
+    @JsonProperty("linked_providers")
+    @Schema(description = "List of linked social providers", example = "[\"yandex\"]")
+    private List<String> linkedProviders;
 }
