@@ -62,7 +62,8 @@ public class BaseSecurityConfig {
                 .sessionManagement(session -> session
                         .sessionCreationPolicy(SessionCreationPolicy.STATELESS)
                 )
-                .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
+                .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class)
+                .addFilterBefore(jwtAuthFilter, org.springframework.security.oauth2.client.web.OAuth2LoginAuthenticationFilter.class);
 
         // Настройка OAuth2, если переданы хендлеры (только для authservice)
         if (oAuth2UserService.isPresent() && oAuth2SuccessHandler.isPresent()) {
