@@ -15,6 +15,7 @@ public interface EventRepository extends JpaRepository<Event, Long> {
             "AND (:city IS NULL OR LOWER(e.city) = LOWER(CAST(:city AS string))) " +
             "AND (:eventDateFrom IS NULL OR e.eventDate >= :eventDateFrom) " +
             "AND (:eventDateTo IS NULL OR e.eventDate <= :eventDateTo) " +
+            "AND (:ownerId IS NULL OR e.ownerId = :ownerId) " +
             "AND (:tags IS NULL OR EXISTS (SELECT t FROM e.tags t WHERE t IN :tags)) " +
             "ORDER BY e.id DESC")
     List<Event> findFilteredEvents(
@@ -23,6 +24,7 @@ public interface EventRepository extends JpaRepository<Event, Long> {
             @Param("eventDateFrom") LocalDate eventDateFrom,
             @Param("eventDateTo") LocalDate eventDateTo,
             @Param("tags") List<String> tags,
+            @Param("ownerId") Long ownerId,
             Pageable pageable
     );
 }
