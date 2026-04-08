@@ -17,20 +17,20 @@ public class Notification {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private long id;
 
-    @Column(name = "message", nullable = false)
-    private final String message;
-
     @Column(name = "user_id", nullable = false)
     private final long userId;
 
     @Column(name = "is_read", nullable = false)
     @Setter
-    private boolean isRead;
+    private boolean read;
 
     @Column(name = "notification_type", nullable = false)
     @Enumerated(EnumType.STRING)
     private final NotificationType notificationType;
 
     @Column(name = "created_at", nullable = false)
-    private OffsetDateTime createdAt;
+    private final OffsetDateTime createdAt;
+
+    @OneToOne
+    private final NotificationData notificationData;
 }

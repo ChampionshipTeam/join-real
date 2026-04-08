@@ -82,7 +82,6 @@ services:
       KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
       KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
       KAFKA_LOG_DIRS: /var/lib/kafka/data
-      KAFKA_NUM_PARTITIONS: 3
     ports:
       - "9092:9092"
     volumes:
