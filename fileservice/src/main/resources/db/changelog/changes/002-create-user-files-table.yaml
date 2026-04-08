@@ -1,0 +1,35 @@
+databaseChangeLog:
+  - changeSet:
+      id: 002-create-user-files-table
+      author: ilyap
+      changes:
+        - createTable:
+            tableName: user_files
+            columns:
+              - column:
+                  name: user_id
+                  type: bigint
+                  constraints:
+                    nullable: false
+              - column:
+                  name: file_id
+                  type: varchar(255)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: bucket_name
+                  type: varchar(150)
+                  constraints:
+                    nullable: false
+
+        - addPrimaryKey:
+            tableName: user_files
+            columnNames: user_id, file_id
+            constraintName: pk_user_files
+
+        - createIndex:
+            indexName: idx_user_files_user_and_bucket
+            tableName: user_files
+            columns:
+              - column: { name: user_id }
+              - column: { name: bucket_name }

@@ -23,11 +23,6 @@ databaseChangeLog:
                   constraints:
                     nullable: false
               - column:
-                  name: owner_id
-                  type: bigint
-                  constraints:
-                    nullable: false
-              - column:
                   name: created_at
                   type: timestamptz
                   defaultValueComputed: CURRENT_TIMESTAMP
@@ -38,9 +33,3 @@ databaseChangeLog:
               ALTER TABLE files
                 ADD CONSTRAINT chk_files_content_type
                 CHECK (content_type IN ('IMAGE_JPEG', 'IMAGE_PNG', 'IMAGE_GIF', 'IMAGE_WEBP'));
-        - createIndex:
-            indexName: idx_files_user_id
-            tableName: files
-            columns:
-              - column:
-                  name: owner_id

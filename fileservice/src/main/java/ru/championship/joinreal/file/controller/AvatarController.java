@@ -12,7 +12,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
-import ru.championship.joinreal.file.model.ImageContentType;
+import ru.championship.joinreal.file.data.FileData;
+import ru.championship.joinreal.file.exception.FileStorageException;
 import ru.championship.joinreal.file.service.AvatarService;
 
 @RestController
@@ -49,17 +50,15 @@ public class AvatarController {
     @ApiResponse(responseCode = "401", description = "Не авторизован")
     public ResponseEntity<byte[]> getMyAvatar(@AuthenticationPrincipal String userId) {
         Long user = Long.valueOf(userId);
-        byte[] data = avatarService.getAvatar(user);
-
-        ImageContentType contentType = avatarService.getContentType(user);
+        FileData data = avatarService.getAvatar(user);
 
         return ResponseEntity.ok()
-                .contentType(MediaType.parseMediaType(contentType.mimeType))
+                .contentType(MediaType.parseMediaType(data.getFile().getContentType().mimeType))
                 .header(HttpHeaders.CONTENT_DISPOSITION, "inline")
-                .body(data);
+                .body(data.getFileInBytes());
     }
 
-    @GetMapping(value = "/{userId}/avatar", produces = MediaType.APPLICATION_OCTET_STREAM_VALUE)
+    @GetMapping(value = "/avatar/{userId}", produces = MediaType.APPLICATION_OCTET_STREAM_VALUE)
     @PreAuthorize("hasRole('USER')")
     @Operation(summary = "Получить аватар другого пользователя")
     @ApiResponse(responseCode = "200", description = "Аватар успешно получен")
@@ -67,14 +66,12 @@ public class AvatarController {
     @ApiResponse(responseCode = "401", description = "Не авторизован")
     public ResponseEntity<byte[]> getUserAvatar(@PathVariable String userId) {
         Long user = Long.valueOf(userId);
-        byte[] data = avatarService.getAvatar(user);
-
-        ImageContentType contentType = avatarService.getContentType(user);
+        FileData data = avatarService.getAvatar(user);
 
         return ResponseEntity.ok()
-                .contentType(MediaType.parseMediaType(contentType.mimeType))
+                .contentType(MediaType.parseMediaType(data.getFile().getContentType().mimeType))
                 .header(HttpHeaders.CONTENT_DISPOSITION, "inline")
-                .body(data);
+                .body(data.getFileInBytes());
     }
 
     @DeleteMapping("/avatar")
@@ -86,8 +83,10 @@ public class AvatarController {
     public ResponseEntity<Void> deleteAvatar(@AuthenticationPrincipal String userId) {
         Long user = Long.valueOf(userId);
 
-        if (avatarService.getAvatar(user).length != 0) {
-            avatarService.deleteAvatar(Long.valueOf(userId));
+        try {
+            avatarService.deleteAvatar(user);
+        } catch (FileStorageException exception) {
+            log.error(exception.getMessage());
         }
 
         return ResponseEntity.noContent().build();

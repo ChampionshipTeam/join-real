@@ -1,3 +1,5 @@
 databaseChangeLog:
   - include:
       file: db/changelog/changes/001-create-files-table.yaml
+  - include:
+      file: db/changelog/changes/002-create-user-files-table.yaml

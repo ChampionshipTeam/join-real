@@ -26,6 +26,9 @@ public class LocalExceptionHandler {
         if (message.contains("not found")) {
             errorStatus = 404;
             errorType = "Not Found";
+        } else if (message.contains("Failed")) {
+            errorStatus = 500;
+            errorType = "Internal Server Error";
         }
 
         ErrorResponse errorResponse = ErrorResponse.builder()

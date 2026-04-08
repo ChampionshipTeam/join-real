@@ -6,13 +6,18 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import ru.championship.joinreal.file.config.MinioConfig;
+import ru.championship.joinreal.file.data.FileData;
 import ru.championship.joinreal.file.exception.FileStorageException;
 import ru.championship.joinreal.file.model.File;
 import ru.championship.joinreal.file.model.ImageContentType;
+import ru.championship.joinreal.file.model.UserFile;
+import ru.championship.joinreal.file.model.UserFileId;
 import ru.championship.joinreal.file.repository.FileRepository;
+import ru.championship.joinreal.file.repository.UserFileRepository;
 
 import java.io.ByteArrayInputStream;
 import java.io.InputStream;
+import java.util.List;
 import java.util.UUID;
 
 @Service
@@ -23,17 +28,22 @@ public class AvatarService {
     private final MinioClient minioClient;
     private final MinioConfig minioConfig;
     private final FileRepository fileRepository;
+    private final UserFileRepository userFileRepository;
     private final FileValidator fileValidator;
 
     @Transactional
     public void uploadAvatar(Long userId, byte[] data) {
         ImageContentType contentType = ImageContentType.fromMimeType(fileValidator.validate(data));
-        deleteAvatar(userId);
+
+        try {
+            deleteAvatar(userId);
+        } catch (FileStorageException e) {
+            log.info(e.getMessage());
+        }
 
         String objectName = userId + "_" + UUID.randomUUID();
 
         try {
-            ensureBucketExists();
             try (InputStream is = new ByteArrayInputStream(data)) {
                 minioClient.putObject(
                         PutObjectArgs.builder()
@@ -49,9 +59,15 @@ public class AvatarService {
                     .id(objectName)
                     .contentType(contentType)
                     .size((long) data.length)
-                    .ownerId(userId)
                     .build();
+
+            UserFile userFile = new UserFile(
+                    new UserFileId(userId, objectName),
+                    minioConfig.getBucket()
+            );
+
             fileRepository.save(file);
+            userFileRepository.save(userFile);
             log.info("Avatar uploaded for user {}", userId);
         } catch (Exception e) {
             throw new FileStorageException("Failed to upload avatar", e);
@@ -59,8 +75,11 @@ public class AvatarService {
     }
 
     @Transactional()
-    public byte[] getAvatar(Long userId) {
-        File file = fileRepository.findByOwnerId(userId)
+    public FileData getAvatar(Long userId) {
+        UserFile userFile = getAvatarFileIdForUser(userId);
+        String fileName = userFile.getId().getFileId();
+
+        File file = fileRepository.findById(fileName)
                 .orElseThrow(() -> new FileStorageException("Avatar not found for user " + userId));
         try {
             log.info("Avatar gotten for user {}", userId);
@@ -69,7 +88,7 @@ public class AvatarService {
                             .bucket(minioConfig.getBucket())
                             .object(file.getId())
                             .build())) {
-                return is.readAllBytes();
+                return new FileData(file, is.readAllBytes());
             }
         } catch (Exception e) {
             throw new FileStorageException("Failed to download avatar", e);
@@ -78,13 +97,18 @@ public class AvatarService {
 
     @Transactional
     public void deleteAvatar(Long userId) {
-        fileRepository.findByOwnerId(userId).ifPresent(file -> {
+        UserFile userFile = getAvatarFileIdForUser(userId);
+        String fileId = userFile.getId().getFileId();
+
+        fileRepository.findById(fileId).ifPresent(file -> {
             try {
                 minioClient.removeObject(
                         RemoveObjectArgs.builder()
                                 .bucket(minioConfig.getBucket())
                                 .object(file.getId())
                                 .build());
+
+                userFileRepository.delete(userFile);
                 fileRepository.delete(file);
                 log.info("Avatar deleted for user {}", userId);
             } catch (Exception e) {
@@ -93,14 +117,18 @@ public class AvatarService {
         });
     }
 
-    @Transactional()
-    public ImageContentType getContentType(Long userId) {
-        return fileRepository.findByOwnerId(userId)
-                .map(File::getContentType)
-                .orElse(null);
+    private UserFile getAvatarFileIdForUser(Long userId) {
+        List<UserFile> userFiles = userFileRepository
+                .findById_UserIdAndBucketName(userId, minioConfig.getBucket());
+
+        if (userFiles.isEmpty()) {
+            throw new FileStorageException("Avatar not found for user " + userId);
+        }
+
+        return userFiles.get(0);
     }
 
-    private void ensureBucketExists() throws Exception {
+    public void ensureBucketExists() throws Exception {
         boolean found = minioClient.bucketExists(
                 BucketExistsArgs.builder().bucket(minioConfig.getBucket()).build());
 

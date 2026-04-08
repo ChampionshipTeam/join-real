@@ -16,17 +16,14 @@ public class File {
     @Id
     private String id;
 
-    @Column(name = "content_type")
+    @Column(name = "content_type", nullable = false)
     @Enumerated(EnumType.STRING)
     private ImageContentType contentType;
 
-    @Column(name = "size")
+    @Column(name = "size", nullable = false)
     private Long size;
 
-    @Column(name = "owner_id")
-    private Long ownerId;
-
-    @Column(name = "created_at")
+    @Column(name = "created_at", nullable = false)
     private OffsetDateTime createdAt;
 
     @PrePersist
