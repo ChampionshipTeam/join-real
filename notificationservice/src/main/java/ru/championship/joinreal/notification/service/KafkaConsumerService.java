@@ -8,7 +8,7 @@ import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.kafka.annotation.RetryableTopic;
 import org.springframework.kafka.retrytopic.DltStrategy;
 import org.springframework.stereotype.Service;
-import ru.championship.joinreal.notification.data.KafkaData;
+import ru.championship.joinreal.notification.data.KafkaConstants;
 import ru.championship.joinreal.notification.dto.ApplicationMessageDTO;
 import ru.championship.joinreal.notification.dto.EventMessageDTO;
 
@@ -19,13 +19,13 @@ public class KafkaConsumerService {
 
     private final NotificationService notificationService;
 
-    @KafkaListener(topics = KafkaData.APPLICATION_TOPIC_NAME,
-                   containerFactory = KafkaData.APPLICATION_CONTAINER_FACTORY_NAME)
+    @KafkaListener(topics = KafkaConstants.APPLICATION_TOPIC_NAME,
+                   containerFactory = KafkaConstants.APPLICATION_CONTAINER_FACTORY_NAME)
     @RetryableTopic(
-            attempts = KafkaData.NUMBER_ATTEMPTS_FOR_RETRY,
+            attempts = KafkaConstants.NUMBER_ATTEMPTS_FOR_RETRY,
             dltStrategy = DltStrategy.ALWAYS_RETRY_ON_ERROR,
-            backOff = @BackOff(delay = KafkaData.VALUE_DELAY_FOR_BACKOFF,
-                               multiplier = KafkaData.VALUE_MULTIPLIER_FOR_BACKOFF)
+            backOff = @BackOff(delay = KafkaConstants.VALUE_DELAY_FOR_BACKOFF,
+                               multiplier = KafkaConstants.VALUE_MULTIPLIER_FOR_BACKOFF)
     )
     public void consumeApplications(ConsumerRecord<String, ApplicationMessageDTO> applicationMessage) {
         try {
@@ -36,13 +36,13 @@ public class KafkaConsumerService {
         }
     }
 
-    @KafkaListener(topics = KafkaData.EVENT_TOPIC_NAME,
-                   containerFactory = KafkaData.EVENT_CONTAINER_FACTORY_NAME)
+    @KafkaListener(topics = KafkaConstants.EVENT_TOPIC_NAME,
+                   containerFactory = KafkaConstants.EVENT_CONTAINER_FACTORY_NAME)
     @RetryableTopic(
-            attempts = KafkaData.NUMBER_ATTEMPTS_FOR_RETRY,
+            attempts = KafkaConstants.NUMBER_ATTEMPTS_FOR_RETRY,
             dltStrategy = DltStrategy.ALWAYS_RETRY_ON_ERROR,
-            backOff = @BackOff(delay = KafkaData.VALUE_DELAY_FOR_BACKOFF,
-                               multiplier = KafkaData.VALUE_MULTIPLIER_FOR_BACKOFF)
+            backOff = @BackOff(delay = KafkaConstants.VALUE_DELAY_FOR_BACKOFF,
+                               multiplier = KafkaConstants.VALUE_MULTIPLIER_FOR_BACKOFF)
     )
     public void consumeEvents(ConsumerRecord<String, EventMessageDTO> eventMessage) {
         try {

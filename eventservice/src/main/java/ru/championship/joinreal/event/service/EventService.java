@@ -51,6 +51,7 @@ public class EventService {
         Event event = eventMapper.toEntity(req, ownerId);
         Event saved = eventRepository.save(event);
 
+        //Пока отправляем создателю позже будет исправлено на отправку подписчикам
         eventPublisher.publishEvent(new EventCreatedEvent(saved));
 
         return eventMapper.toDTO(saved);

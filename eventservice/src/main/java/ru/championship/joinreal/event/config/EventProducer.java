@@ -4,7 +4,7 @@ import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Component;
-import ru.championship.joinreal.event.data.KafkaData;
+import ru.championship.joinreal.event.data.KafkaConstants;
 import ru.championship.joinreal.event.dto.kafka.EventMessageDTO;
 
 @Component
@@ -14,7 +14,7 @@ public class EventProducer {
     private final KafkaTemplate<String, EventMessageDTO> kafkaTemplate;
 
     public void send(String key, EventMessageDTO eventMessage) {
-        kafkaTemplate.send(KafkaData.EVENT_TOPIC_NAME, key, eventMessage).whenComplete(
+        kafkaTemplate.send(KafkaConstants.EVENT_TOPIC_NAME, key, eventMessage).whenComplete(
                 (result, exception) ->
                 {
                     if (exception != null) {
