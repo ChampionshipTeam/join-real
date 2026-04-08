@@ -22,6 +22,7 @@ import java.util.List;
 
 @RestController
 @RequestMapping("notifications")
+@Validated
 @AllArgsConstructor
 @Slf4j
 public class NotificationController {
@@ -79,7 +80,6 @@ public class NotificationController {
 
     @GetMapping
     @PreAuthorize("hasRole('USER')")
-    @Validated
     @Operation(
             summary = "Get notifications list",
             description = "Returns a list of notifications for the current user. " +
