@@ -53,7 +53,7 @@ public class AvatarController {
         FileData data = avatarService.getAvatar(user);
 
         return ResponseEntity.ok()
-                .contentType(MediaType.parseMediaType(data.getFile().getContentType().mimeType))
+                .contentType(MediaType.parseMediaType(data.getStorageFile().getContentType().mimeType))
                 .header(HttpHeaders.CONTENT_DISPOSITION, "inline")
                 .body(data.getFileInBytes());
     }
@@ -69,7 +69,7 @@ public class AvatarController {
         FileData data = avatarService.getAvatar(user);
 
         return ResponseEntity.ok()
-                .contentType(MediaType.parseMediaType(data.getFile().getContentType().mimeType))
+                .contentType(MediaType.parseMediaType(data.getStorageFile().getContentType().mimeType))
                 .header(HttpHeaders.CONTENT_DISPOSITION, "inline")
                 .body(data.getFileInBytes());
     }

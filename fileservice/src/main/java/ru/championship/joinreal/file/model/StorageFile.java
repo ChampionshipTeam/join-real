@@ -12,7 +12,7 @@ import java.time.OffsetDateTime;
 @Getter
 @Setter
 @Builder
-public class File {
+public class StorageFile {
     @Id
     private String id;
 

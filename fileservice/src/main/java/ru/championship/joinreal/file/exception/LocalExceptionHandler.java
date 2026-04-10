@@ -19,17 +19,8 @@ public class LocalExceptionHandler {
         String message = ex.getMessage();
 
         log.error("Method storage failed for request {}: {}", request.getRequestURI(), message);
-
-        int errorStatus = 400;
-        String errorType = "Bad Request";
-
-        if (message.contains("not found")) {
-            errorStatus = 404;
-            errorType = "Not Found";
-        } else if (message.contains("Failed")) {
-            errorStatus = 500;
-            errorType = "Internal Server Error";
-        }
+        int errorStatus = ex.getHttpStatus().value();
+        String errorType = ex.getHttpStatus().getReasonPhrase();
 
         ErrorResponse errorResponse = ErrorResponse.builder()
                 .timestamp(LocalDateTime.now())

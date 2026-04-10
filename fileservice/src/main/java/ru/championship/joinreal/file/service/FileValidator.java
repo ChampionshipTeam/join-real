@@ -3,7 +3,7 @@ package ru.championship.joinreal.file.service;
 import org.apache.tika.Tika;
 import org.springframework.stereotype.Component;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
-import ru.championship.joinreal.file.exception.FileStorageException;
+import ru.championship.joinreal.file.exception.FileValidationException;
 import ru.championship.joinreal.file.model.ImageContentType;
 
 import java.util.Arrays;
@@ -18,15 +18,16 @@ public class FileValidator {
     private final Tika tika = new Tika();
 
     public String validate(byte[] data) {
+
         if (data == null || data.length == 0) {
-            throw new FileStorageException("File is empty");
+            throw new FileValidationException("File is empty");
         }
         if (data.length > MAX_SIZE) {
             throw new MaxUploadSizeExceededException(MAX_SIZE);
         }
         String mimeType = tika.detect(data);
         if (!ALLOWED_TYPES.contains(mimeType)) {
-            throw new FileStorageException("Invalid file type: " + mimeType);
+            throw new FileValidationException("Invalid file type: " + mimeType);
         }
 
         return mimeType;

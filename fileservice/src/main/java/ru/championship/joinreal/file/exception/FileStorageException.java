@@ -1,10 +1,19 @@
 package ru.championship.joinreal.file.exception;
 
+import lombok.Getter;
+import org.springframework.http.HttpStatus;
+
+@Getter
 public class FileStorageException extends RuntimeException {
-    public FileStorageException(String message) {
+    private final HttpStatus httpStatus;
+
+    public FileStorageException(String message, HttpStatus httpStatus) {
         super(message);
+        this.httpStatus = httpStatus;
     }
-    public FileStorageException(String message, Throwable cause) {
+
+    public FileStorageException(String message, HttpStatus httpStatus, Throwable cause) {
         super(message, cause);
+        this.httpStatus = httpStatus;
     }
 }

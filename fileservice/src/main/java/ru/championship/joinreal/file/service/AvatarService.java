@@ -8,7 +8,9 @@ import org.springframework.stereotype.Service;
 import ru.championship.joinreal.file.config.MinioConfig;
 import ru.championship.joinreal.file.data.FileData;
 import ru.championship.joinreal.file.exception.FileStorageException;
-import ru.championship.joinreal.file.model.File;
+import ru.championship.joinreal.file.exception.FileStorageInternalException;
+import ru.championship.joinreal.file.exception.StorageFileNotFoundException;
+import ru.championship.joinreal.file.model.StorageFile;
 import ru.championship.joinreal.file.model.ImageContentType;
 import ru.championship.joinreal.file.model.UserFile;
 import ru.championship.joinreal.file.model.UserFileId;
@@ -55,7 +57,7 @@ public class AvatarService {
                 );
             }
 
-            File file = File.builder()
+            StorageFile storageFile = StorageFile.builder()
                     .id(objectName)
                     .contentType(contentType)
                     .size((long) data.length)
@@ -66,11 +68,11 @@ public class AvatarService {
                     minioConfig.getBucket()
             );
 
-            fileRepository.save(file);
+            fileRepository.save(storageFile);
             userFileRepository.save(userFile);
             log.info("Avatar uploaded for user {}", userId);
         } catch (Exception e) {
-            throw new FileStorageException("Failed to upload avatar", e);
+            throw new FileStorageInternalException("Failed to upload avatar ", e);
         }
     }
 
@@ -79,19 +81,19 @@ public class AvatarService {
         UserFile userFile = getAvatarFileIdForUser(userId);
         String fileName = userFile.getId().getFileId();
 
-        File file = fileRepository.findById(fileName)
-                .orElseThrow(() -> new FileStorageException("Avatar not found for user " + userId));
+        StorageFile storageFile = fileRepository.findById(fileName)
+                .orElseThrow(() -> new StorageFileNotFoundException("Avatar not found for user " + userId));
         try {
             log.info("Avatar gotten for user {}", userId);
             try (InputStream is = minioClient.getObject(
                     GetObjectArgs.builder()
                             .bucket(minioConfig.getBucket())
-                            .object(file.getId())
+                            .object(storageFile.getId())
                             .build())) {
-                return new FileData(file, is.readAllBytes());
+                return new FileData(storageFile, is.readAllBytes());
             }
         } catch (Exception e) {
-            throw new FileStorageException("Failed to download avatar", e);
+            throw new FileStorageInternalException("Failed to download avatar", e);
         }
     }
 
@@ -100,19 +102,19 @@ public class AvatarService {
         UserFile userFile = getAvatarFileIdForUser(userId);
         String fileId = userFile.getId().getFileId();
 
-        fileRepository.findById(fileId).ifPresent(file -> {
+        fileRepository.findById(fileId).ifPresent(storageFile -> {
             try {
                 minioClient.removeObject(
                         RemoveObjectArgs.builder()
                                 .bucket(minioConfig.getBucket())
-                                .object(file.getId())
+                                .object(storageFile.getId())
                                 .build());
 
                 userFileRepository.delete(userFile);
-                fileRepository.delete(file);
+                fileRepository.delete(storageFile);
                 log.info("Avatar deleted for user {}", userId);
             } catch (Exception e) {
-                throw new FileStorageException("Failed to delete avatar", e);
+                throw new FileStorageInternalException("Failed to delete avatar", e);
             }
         });
     }
@@ -122,7 +124,7 @@ public class AvatarService {
                 .findById_UserIdAndBucketName(userId, minioConfig.getBucket());
 
         if (userFiles.isEmpty()) {
-            throw new FileStorageException("Avatar not found for user " + userId);
+            throw new StorageFileNotFoundException("Avatar not found for user " + userId);
         }
 
         return userFiles.get(0);
