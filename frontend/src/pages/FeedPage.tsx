@@ -19,8 +19,8 @@ export const FeedPage = () => {
   const [filters, setFilters] = useState({
     city: '',
     tags: '',
-    start_after: '',
-    starts_before: ''
+    eventDateFrom: '',
+    eventDateTo: ''
   });
 
   const { data, isLoading, error } = useQuery<{events: Event[]}>({
@@ -29,8 +29,8 @@ export const FeedPage = () => {
       const params = new URLSearchParams();
       if (filters.city) params.append('city', filters.city);
       if (filters.tags) params.append('tags', filters.tags);
-      if (filters.start_after) params.append('start_after', filters.start_after);
-      if (filters.starts_before) params.append('starts_before', filters.starts_before);
+      if (filters.eventDateFrom) params.append('eventDateFrom', filters.eventDateFrom);
+      if (filters.eventDateTo) params.append('eventDateTo', filters.eventDateTo);
       
       const response = await api.get(`/event`, { params });
       return response.data;
@@ -63,12 +63,19 @@ export const FeedPage = () => {
                 onChange={(e) => setFilters({...filters, tags: e.target.value})}
               />
               <div>
-                <label className="text-[10px] font-black text-slate-400 uppercase ml-1">После даты</label>
+                <label className="text-[10px] font-black text-slate-400 uppercase ml-1">Дата (от)</label>
+                <input
+                  type="date"
+                  className="w-full px-4 py-2 bg-slate-50 border border-slate-100 rounded-xl text-sm outline-none focus:ring-2 focus:ring-blue-500 mb-3"
+                  value={filters.eventDateFrom}
+                  onChange={(e) => setFilters({...filters, eventDateFrom: e.target.value})}
+                />
+                <label className="text-[10px] font-black text-slate-400 uppercase ml-1">Дата (до)</label>
                 <input
                   type="date"
                   className="w-full px-4 py-2 bg-slate-50 border border-slate-100 rounded-xl text-sm outline-none focus:ring-2 focus:ring-blue-500"
-                  value={filters.start_after}
-                  onChange={(e) => setFilters({...filters, start_after: e.target.value})}
+                  value={filters.eventDateTo}
+                  onChange={(e) => setFilters({...filters, eventDateTo: e.target.value})}
                 />
               </div>
             </div>
