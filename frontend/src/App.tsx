@@ -7,6 +7,7 @@ import { FeedPage } from './pages/FeedPage';
 import { CreateEventPage } from './pages/CreateEventPage';
 import { EventDetailsPage } from './pages/EventDetailsPage';
 import { ProfilePage } from './pages/ProfilePage';
+import { SettingsPage } from './pages/SettingsPage';
 import { NotificationsPage } from './pages/NotificationsPage';
 import { ApplicationsPage } from './pages/ApplicationsPage';
 
@@ -62,6 +63,12 @@ function App() {
           <Route path="/profile/:id" element={
             <PrivateRoute>
               <ProfilePage />
+            </PrivateRoute>
+          } />
+
+          <Route path="/settings" element={
+            <PrivateRoute>
+              <SettingsPage />
             </PrivateRoute>
           } />
 

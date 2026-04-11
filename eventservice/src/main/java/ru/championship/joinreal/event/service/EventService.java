@@ -61,7 +61,8 @@ public class EventService {
                                      String city,
                                      LocalDate eventDateFrom,
                                      LocalDate eventDateTo,
-                                     String tagsStr) {
+                                     String tagsStr,
+                                     Long ownerId) {
 
         int limit = (count == null || count < 1) ? 20 : Math.min(count, 100);
 
@@ -76,6 +77,7 @@ public class EventService {
                 eventDateFrom,
                 eventDateTo,
                 filterTags,
+                ownerId,
                 pageable
         );
 
