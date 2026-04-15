@@ -11,6 +11,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
+
 import ru.championship.joinreal.event.dto.event.EventDTO;
 import ru.championship.joinreal.event.dto.event.EventFeedResponse;
 import ru.championship.joinreal.event.dto.event.EventRequest;
@@ -34,7 +35,7 @@ public class EventController {
     @ApiResponse(responseCode = "401", description = "Не авторизован")
     public ResponseEntity<EventDTO> create(@AuthenticationPrincipal String userId,
                                            @Valid @RequestBody EventRequest req) {
-        Long user = Long.valueOf(userId);
+        long user = Long.parseLong(userId);
         log.info("User {} is creating a new event", user);
         return ResponseEntity.ok(eventService.createEvent(req, user));
     }
@@ -47,8 +48,8 @@ public class EventController {
     @ApiResponse(responseCode = "404", description = "Мероприятие не найдено")
     public ResponseEntity<EventDTO> getById(@AuthenticationPrincipal String userId,
                                             @PathVariable Long id) {
-        Long currentUserId = userId != null ? Long.valueOf(userId) : null;
-        log.info("User {} is fetching event {}", userId, id);
+        long currentUserId = Long.parseLong(userId);
+        log.info("User {} is fetching event {}", currentUserId, id);
         return ResponseEntity.ok(eventService.getEvent(id, currentUserId));
     }
 
@@ -62,7 +63,7 @@ public class EventController {
     public ResponseEntity<EventDTO> patch(@AuthenticationPrincipal String userId,
                                           @PathVariable Long id,
                                           @Valid @RequestBody EventRequest req) {
-        Long user = Long.valueOf(userId);
+        long user = Long.parseLong(userId);
         log.info("User {} is attempting to patch event {}", user, id);
         return ResponseEntity.ok(eventService.patchEvent(id, req, user));
     }
@@ -83,10 +84,10 @@ public class EventController {
             @RequestParam(required = false) String tags,
             @RequestParam(required = false) Long ownerId) {
 
-        Long currentUserId = userId != null ? Long.valueOf(userId) : null;
+        long currentUserId = Long.parseLong(userId);
 
         log.info("User {} requesting feed: city={}, dates=[{} - {}], tags={}, start={}, count={}",
-                userId, city, eventDateFrom, eventDateTo, tags, start, count);
+                currentUserId, city, eventDateFrom, eventDateTo, tags, start, count);
 
         EventFeedResponse response = eventService.getFeed(start, count, city, eventDateFrom, eventDateTo, tags, currentUserId, ownerId);
 
