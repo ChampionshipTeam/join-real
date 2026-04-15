@@ -12,9 +12,7 @@ import ru.championship.joinreal.common.exception.ServiceException;
 import ru.championship.joinreal.event.dto.application.ApplicationDTO;
 import ru.championship.joinreal.event.dto.application.ApplicationListResponse;
 import ru.championship.joinreal.event.dto.application.ApplicationSubmitResponse;
-import ru.championship.joinreal.event.dto.creatorsub.CreatorSubscriptionInfoDTO;
-import ru.championship.joinreal.event.dto.creatorsub.CreatorSubscriptionListResponse;
-import ru.championship.joinreal.event.dto.creatorsub.SubscriberListResponse;
+import ru.championship.joinreal.event.dto.creatorsub.*;
 import ru.championship.joinreal.event.dto.event.EventDTO;
 import ru.championship.joinreal.event.dto.event.EventFeedResponse;
 import ru.championship.joinreal.event.dto.event.EventRequest;
@@ -395,7 +393,7 @@ public class EventService {
                 ? creatorSubscriptionRepository.findBySubscriberIdOrderByIdDesc(subscriberId, pageable)
                 : creatorSubscriptionRepository.findBySubscriberIdAndIdLessThanOrderByIdDesc(subscriberId, start, pageable);
 
-        List<CreatorSubscriptionInfoDTO> dtos = list.stream()
+        List<MyCreatorSubscriptionInfoDTO> dtos = list.stream()
                 .map(creatorSubscriptionMapper::toMySubscriptionDTO)
                 .toList();
 
@@ -418,7 +416,8 @@ public class EventService {
                 ? creatorSubscriptionRepository.findByCreatorIdOrderByIdDesc(creatorId, pageable)
                 : creatorSubscriptionRepository.findByCreatorIdAndIdLessThanOrderByIdDesc(creatorId, start, pageable);
 
-        List<CreatorSubscriptionInfoDTO> dtos = list.stream()
+
+        List<SubscriberInfoDTO> dtos = list.stream()
                 .map(creatorSubscriptionMapper::toSubscriberDTO)
                 .toList();
 

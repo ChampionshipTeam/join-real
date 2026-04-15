@@ -14,6 +14,6 @@ public class CreatorSubscriptionListResponse {
 
     @JsonProperty("subscriptions")
     @Schema(description = "Список подписок",
-            implementation = CreatorSubscriptionInfoDTO.class)
-    private final List<CreatorSubscriptionInfoDTO> subscriptions;
+            implementation = MyCreatorSubscriptionInfoDTO.class)
+    private final List<MyCreatorSubscriptionInfoDTO> subscriptions;
 }
