@@ -31,23 +31,33 @@ databaseChangeLog:
         - createIndex:
             indexName: idx_creator_subscriptions_subscriber
             tableName: creator_subscriptions
-            columns: [{name: subscriber_id}]
+            columns:
+              - column:
+                  name: subscriber_id
+
         - createIndex:
             indexName: idx_creator_subscriptions_creator
             tableName: creator_subscriptions
-            columns: [{name: creator_id}]
+            columns:
+              - column:
+                  name: creator_id
 
         - createIndex:
             indexName: idx_creator_subscriptions_subscriber_created_at_desc
             tableName: creator_subscriptions
             columns:
-              - {name: subscriber_id}
-              - name: created_at
-                descending: true
+              - column:
+                  name: subscriber_id
+              - column:
+                  name: created_at
+                  descending: true
+
         - createIndex:
             indexName: idx_creator_subscriptions_creator_created_at_desc
             tableName: creator_subscriptions
             columns:
-              - {name: creator_id}
-              - name: created_at
-                descending: true
+              - column:
+                  name: creator_id
+              - column:
+                  name: created_at
+                  descending: true
