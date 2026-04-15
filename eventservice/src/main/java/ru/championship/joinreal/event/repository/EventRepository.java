@@ -32,10 +32,10 @@ public interface EventRepository extends JpaRepository<Event, Long> {
     );
 
     @Query("""
-    SELECT cs.creatorId 
+    SELECT cs.id.creatorId 
     FROM CreatorSubscription cs 
-    WHERE cs.subscriberId = :subscriberId 
-      AND cs.creatorId IN :creatorIds
+    WHERE cs.id.subscriberId = :subscriberId 
+      AND cs.id.creatorId IN :creatorIds
     """)
     Set<Long> findSubscribedCreatorIds(
             @Param("subscriberId") Long subscriberId,

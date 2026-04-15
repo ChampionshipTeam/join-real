@@ -3,19 +3,29 @@ package ru.championship.joinreal.event.repository;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import ru.championship.joinreal.event.entity.CreatorSubscription;
+import ru.championship.joinreal.event.entity.CreatorSubscriptionId;
 
+import java.time.Instant;
 import java.util.List;
-import java.util.Optional;
 
-public interface CreatorSubscriptionRepository extends JpaRepository<CreatorSubscription, Long> {
+public interface CreatorSubscriptionRepository
+        extends JpaRepository<CreatorSubscription, CreatorSubscriptionId> {
 
-    Optional<CreatorSubscription> findBySubscriberIdAndCreatorId(Long subscriberId, Long creatorId);
-    boolean existsBySubscriberIdAndCreatorId(Long subscriberId, Long creatorId);
-    void deleteBySubscriberIdAndCreatorId(Long subscriberId, Long creatorId);
+    boolean existsById_SubscriberIdAndId_CreatorId(Long subscriberId, Long creatorId);
 
-    List<CreatorSubscription> findBySubscriberIdOrderByIdDesc(Long subscriberId, Pageable pageable);
-    List<CreatorSubscription> findBySubscriberIdAndIdLessThanOrderByIdDesc(Long subscriberId, Long id, Pageable pageable);
+    void deleteById_SubscriberIdAndId_CreatorId(Long subscriberId, Long creatorId);
 
-    List<CreatorSubscription> findByCreatorIdOrderByIdDesc(Long creatorId, Pageable pageable);
-    List<CreatorSubscription> findByCreatorIdAndIdLessThanOrderByIdDesc(Long creatorId, Long id, Pageable pageable);
+    // Мои подписки (пагинация по createdAt DESC)
+    List<CreatorSubscription> findById_SubscriberIdOrderByCreatedAtDesc(
+            Long subscriberId, Pageable pageable);
+
+    List<CreatorSubscription> findById_SubscriberIdAndCreatedAtLessThanOrderByCreatedAtDesc(
+            Long subscriberId, Instant createdAtCursor, Pageable pageable);
+
+    // Мои подписчики (пагинация по createdAt DESC)
+    List<CreatorSubscription> findById_CreatorIdOrderByCreatedAtDesc(
+            Long creatorId, Pageable pageable);
+
+    List<CreatorSubscription> findById_CreatorIdAndCreatedAtLessThanOrderByCreatedAtDesc(
+            Long creatorId, Instant createdAtCursor, Pageable pageable);
 }

@@ -19,6 +19,7 @@ import ru.championship.joinreal.event.dto.event.EventRequest;
 import ru.championship.joinreal.event.dto.kafka.ApplicationMessageDTO;
 import ru.championship.joinreal.event.entity.Application;
 import ru.championship.joinreal.event.entity.CreatorSubscription;
+import ru.championship.joinreal.event.entity.CreatorSubscriptionId;
 import ru.championship.joinreal.event.entity.Event;
 import ru.championship.joinreal.event.entity.enums.ApplicationStatus;
 import ru.championship.joinreal.event.entity.enums.Visibility;
@@ -32,6 +33,7 @@ import ru.championship.joinreal.event.repository.EventRepository;
 import ru.championship.joinreal.event.service.kafka.EventCreatedApplication;
 import ru.championship.joinreal.event.service.kafka.EventCreatedEvent;
 
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.Arrays;
@@ -108,7 +110,7 @@ public class EventService {
                     boolean isSubscribed = false;
                     if (currentUserId != null) {
                         isSubscribed = creatorSubscriptionRepository
-                                .existsBySubscriberIdAndCreatorId(currentUserId, event.getOwnerId());
+                                .existsById_SubscriberIdAndId_CreatorId(currentUserId, event.getOwnerId());
                     }
                     dto.setSubscribedToOwner(isSubscribed);
                     return dto;
@@ -129,7 +131,7 @@ public class EventService {
 
         if (currentUserId != null) {
             boolean isSubscribed = creatorSubscriptionRepository
-                    .existsBySubscriberIdAndCreatorId(currentUserId, event.getOwnerId());
+                    .existsById_SubscriberIdAndId_CreatorId(currentUserId, event.getOwnerId());
             dto.setSubscribedToOwner(isSubscribed);
         } else {
             dto.setSubscribedToOwner(false);
@@ -342,15 +344,14 @@ public class EventService {
             throw new ServiceException("Cannot subscribe to yourself", HttpStatus.BAD_REQUEST);
         }
 
-        if (creatorSubscriptionRepository.existsBySubscriberIdAndCreatorId(subscriberId, creatorId)) {
+        if (creatorSubscriptionRepository.existsById_SubscriberIdAndId_CreatorId(subscriberId, creatorId)) {
             throw new ServiceException("Already subscribed to this creator", HttpStatus.CONFLICT);
         }
 
         log.info("User {} is subscribing to creator {}", subscriberId, creatorId);
 
         CreatorSubscription subscription = CreatorSubscription.builder()
-                .subscriberId(subscriberId)
-                .creatorId(creatorId)
+                .id(new CreatorSubscriptionId(subscriberId, creatorId))
                 .build();
 
         creatorSubscriptionRepository.save(subscription);
@@ -362,19 +363,20 @@ public class EventService {
 
     @Transactional
     public void unsubscribeFromCreator(Long subscriberId, Long creatorId) {
-        if (!creatorSubscriptionRepository.existsBySubscriberIdAndCreatorId(subscriberId, creatorId)) {
+        if (!creatorSubscriptionRepository.existsById_SubscriberIdAndId_CreatorId(subscriberId, creatorId)) {
             throw new ServiceException("Subscription not found", HttpStatus.NOT_FOUND);
         }
 
         log.info("User {} is unsubscribing from creator {}", subscriberId, creatorId);
 
-        creatorSubscriptionRepository.deleteBySubscriberIdAndCreatorId(subscriberId, creatorId);
+        creatorSubscriptionRepository.deleteById_SubscriberIdAndId_CreatorId(subscriberId, creatorId);
 
         log.info("User {} successfully unsubscribed from creator {}", subscriberId, creatorId);
     }
 
     public boolean isSubscribedToCreator(Long subscriberId, Long creatorId) {
-        boolean isSubscribed = creatorSubscriptionRepository.existsBySubscriberIdAndCreatorId(subscriberId, creatorId);
+        boolean isSubscribed = creatorSubscriptionRepository
+                .existsById_SubscriberIdAndId_CreatorId(subscriberId, creatorId);
         log.debug("Subscription check: user {} → creator {} = {}", subscriberId, creatorId, isSubscribed);
         return isSubscribed;
     }
@@ -390,8 +392,9 @@ public class EventService {
         log.info("User {} is fetching their creator subscriptions (start={}, count={})", subscriberId, start, limit);
 
         List<CreatorSubscription> list = (start == null)
-                ? creatorSubscriptionRepository.findBySubscriberIdOrderByIdDesc(subscriberId, pageable)
-                : creatorSubscriptionRepository.findBySubscriberIdAndIdLessThanOrderByIdDesc(subscriberId, start, pageable);
+                ? creatorSubscriptionRepository.findById_SubscriberIdOrderByCreatedAtDesc(subscriberId, pageable)
+                : creatorSubscriptionRepository.findById_SubscriberIdAndCreatedAtLessThanOrderByCreatedAtDesc(
+                subscriberId, getCreatedAtCursor(start), pageable);
 
         List<MyCreatorSubscriptionInfoDTO> dtos = list.stream()
                 .map(creatorSubscriptionMapper::toMySubscriptionDTO)
@@ -413,9 +416,9 @@ public class EventService {
         log.info("User {} is fetching their subscribers (start={}, count={})", creatorId, start, limit);
 
         List<CreatorSubscription> list = (start == null)
-                ? creatorSubscriptionRepository.findByCreatorIdOrderByIdDesc(creatorId, pageable)
-                : creatorSubscriptionRepository.findByCreatorIdAndIdLessThanOrderByIdDesc(creatorId, start, pageable);
-
+                ? creatorSubscriptionRepository.findById_CreatorIdOrderByCreatedAtDesc(creatorId, pageable)
+                : creatorSubscriptionRepository.findById_CreatorIdAndCreatedAtLessThanOrderByCreatedAtDesc(
+                creatorId, getCreatedAtCursor(start), pageable);
 
         List<SubscriberInfoDTO> dtos = list.stream()
                 .map(creatorSubscriptionMapper::toSubscriberDTO)
@@ -434,5 +437,9 @@ public class EventService {
                 .map(String::trim)
                 .filter(s -> !s.isEmpty())
                 .collect(Collectors.toList());
+    }
+
+    private Instant getCreatedAtCursor(Long start) {
+        return start == null ? null : Instant.ofEpochMilli(start);
     }
 }
