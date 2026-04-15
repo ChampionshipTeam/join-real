@@ -15,7 +15,6 @@
 # Gradle
 **/.gradle
 **/build/
-!*/build/libs/*.jar
 
 # Node.js
 **/node_modules/
