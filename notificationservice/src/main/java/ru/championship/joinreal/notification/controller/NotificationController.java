@@ -2,7 +2,6 @@ package ru.championship.joinreal.notification.controller;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
-import io.swagger.v3.oas.annotations.media.ArraySchema;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -16,6 +15,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 import ru.championship.joinreal.notification.dto.NotificationResponse;
+import ru.championship.joinreal.notification.dto.NotificationsListResponse;
 import ru.championship.joinreal.notification.service.NotificationService;
 
 import java.util.List;
@@ -86,8 +86,8 @@ public class NotificationController {
                     "Can filter only unread notifications and limit the count."
     )
     @ApiResponse(responseCode = "200", description = "List of notifications",
-            content = @Content(array = @ArraySchema(schema = @Schema(implementation = NotificationResponse.class))))
-    public ResponseEntity<List<NotificationResponse>> getNotifications(
+            content = @Content(schema = @Schema(implementation = NotificationsListResponse.class)))
+    public ResponseEntity<NotificationsListResponse> getNotifications(
             @Parameter(description = "Filter only unread notifications", example = "false")
             @RequestParam(defaultValue = "false") boolean unread,
             @Parameter(description = "Maximum number of notifications", example = "20")
@@ -100,6 +100,6 @@ public class NotificationController {
 
         List<NotificationResponse> notifications = notificationService.getUserNotifications(userId, unread, count);
 
-        return ResponseEntity.ok(notifications);
+        return ResponseEntity.ok(new NotificationsListResponse(notifications));
     }
 }
