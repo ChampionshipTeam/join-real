@@ -1,8 +1,8 @@
 package ru.championship.joinreal.event.mapper;
 
 import org.mapstruct.*;
-import ru.championship.joinreal.event.dto.EventDTO;
-import ru.championship.joinreal.event.dto.EventRequest;
+import ru.championship.joinreal.event.dto.event.EventDTO;
+import ru.championship.joinreal.event.dto.event.EventRequest;
 import ru.championship.joinreal.event.entity.Event;
 
 import java.util.HashSet;
@@ -24,6 +24,7 @@ public interface EventMapper {
                     "req.getVisibility() : ru.championship.joinreal.event.entity.enums.Visibility.PUBLIC)")
     Event toEntity(EventRequest req, Long ownerId);
 
+    @Mapping(target = "subscribedToOwner", ignore = true)
     EventDTO toDTO(Event event);
 
     @BeanMapping(nullValuePropertyMappingStrategy = NullValuePropertyMappingStrategy.IGNORE)

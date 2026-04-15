@@ -7,9 +7,12 @@ import org.springframework.data.repository.query.Param;
 import ru.championship.joinreal.event.entity.Event;
 
 import java.time.LocalDate;
+import java.util.Collection;
 import java.util.List;
+import java.util.Set;
 
 public interface EventRepository extends JpaRepository<Event, Long> {
+
     @Query("SELECT e FROM Event e " +
             "WHERE (:startId IS NULL OR e.id < :startId) " +
             "AND (:city IS NULL OR LOWER(e.city) = LOWER(CAST(:city AS string))) " +
@@ -26,5 +29,16 @@ public interface EventRepository extends JpaRepository<Event, Long> {
             @Param("tags") List<String> tags,
             @Param("ownerId") Long ownerId,
             Pageable pageable
+    );
+
+    @Query("""
+    SELECT cs.id.creatorId 
+    FROM CreatorSubscription cs 
+    WHERE cs.id.subscriberId = :subscriberId 
+      AND cs.id.creatorId IN :creatorIds
+    """)
+    Set<Long> findSubscribedCreatorIds(
+            @Param("subscriberId") Long subscriberId,
+            @Param("creatorIds") Collection<Long> creatorIds
     );
 }

@@ -9,24 +9,36 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import ru.championship.joinreal.common.exception.ServiceException;
-import ru.championship.joinreal.event.dto.*;
+import ru.championship.joinreal.event.dto.application.ApplicationDTO;
+import ru.championship.joinreal.event.dto.application.ApplicationListResponse;
+import ru.championship.joinreal.event.dto.application.ApplicationSubmitResponse;
+import ru.championship.joinreal.event.dto.creatorsub.*;
+import ru.championship.joinreal.event.dto.event.EventDTO;
+import ru.championship.joinreal.event.dto.event.EventFeedResponse;
+import ru.championship.joinreal.event.dto.event.EventRequest;
 import ru.championship.joinreal.event.dto.kafka.ApplicationMessageDTO;
 import ru.championship.joinreal.event.entity.Application;
+import ru.championship.joinreal.event.entity.CreatorSubscription;
+import ru.championship.joinreal.event.entity.CreatorSubscriptionId;
 import ru.championship.joinreal.event.entity.Event;
 import ru.championship.joinreal.event.entity.enums.ApplicationStatus;
 import ru.championship.joinreal.event.entity.enums.Visibility;
 import ru.championship.joinreal.event.mapper.ApplicationMapper;
+import ru.championship.joinreal.event.mapper.CreatorSubscriptionMapper;
 import ru.championship.joinreal.event.mapper.EventMapper;
 import ru.championship.joinreal.event.mapper.kafka.ApplicationMessageMapper;
 import ru.championship.joinreal.event.repository.ApplicationRepository;
+import ru.championship.joinreal.event.repository.CreatorSubscriptionRepository;
 import ru.championship.joinreal.event.repository.EventRepository;
 import ru.championship.joinreal.event.service.kafka.EventCreatedApplication;
 import ru.championship.joinreal.event.service.kafka.EventCreatedEvent;
 
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 @Slf4j
@@ -37,8 +49,11 @@ public class EventService {
 
     private final EventRepository eventRepository;
     private final ApplicationRepository applicationRepository;
+    private final CreatorSubscriptionRepository creatorSubscriptionRepository;
+
     private final EventMapper eventMapper;
     private final ApplicationMapper applicationMapper;
+    private final CreatorSubscriptionMapper creatorSubscriptionMapper;
     private final ApplicationEventPublisher eventPublisher;
     private final ApplicationMessageMapper applicationMessageMapper;
 
@@ -48,8 +63,12 @@ public class EventService {
             throw new ServiceException("Cannot create event with DELETED visibility", HttpStatus.BAD_REQUEST);
         }
 
+        log.info("User {} is creating a new event with title: {}", ownerId, req.getTitle());
+
         Event event = eventMapper.toEntity(req, ownerId);
         Event saved = eventRepository.save(event);
+
+        log.info("Event {} successfully created by user {}", saved.getId(), ownerId);
 
         //Пока отправляем создателю позже будет исправлено на отправку подписчикам
         eventPublisher.publishEvent(new EventCreatedEvent(saved));
@@ -57,19 +76,23 @@ public class EventService {
         return eventMapper.toDTO(saved);
     }
 
-    public EventFeedResponse getFeed(Long start, Integer count,
+    public EventFeedResponse getFeed(Long start,
+                                     Integer count,
                                      String city,
                                      LocalDate eventDateFrom,
                                      LocalDate eventDateTo,
                                      String tagsStr,
+                                     Long currentUserId,
                                      Long ownerId) {
 
         int limit = (count == null || count < 1) ? 20 : Math.min(count, 100);
-
         Pageable pageable = PageRequest.of(0, limit);
 
         String filterCity = (city != null && !city.trim().isEmpty()) ? city.trim() : null;
         List<String> filterTags = parseTags(tagsStr);
+
+        log.info("Fetching event feed for user {}: city={}, dates=[{} - {}], tags={}, start={}, count={}",
+                currentUserId, filterCity, eventDateFrom, eventDateTo, filterTags, start, limit);
 
         List<Event> events = eventRepository.findFilteredEvents(
                 start,
@@ -81,29 +104,52 @@ public class EventService {
                 pageable
         );
 
-        return new EventFeedResponse(events.stream()
-                .map(eventMapper::toDTO)
-                .collect(Collectors.toList()));
-    }
-
-    private List<String> parseTags(String tagsStr) {
-        if (tagsStr == null || tagsStr.trim().isEmpty()) {
-            return null;
+        final Set<Long> subscribedCreatorIds;
+        if (currentUserId != null && !events.isEmpty()) {
+            Set<Long> ownerIds = events.stream()
+                    .map(Event::getOwnerId)
+                    .collect(Collectors.toSet());
+            subscribedCreatorIds = eventRepository.findSubscribedCreatorIds(currentUserId, ownerIds);
+        } else {
+            subscribedCreatorIds = Set.of();
         }
-        return Arrays.stream(tagsStr.split(","))
-                .map(String::trim)
-                .filter(s -> !s.isEmpty())
+
+        List<EventDTO> dtos = events.stream()
+                .map(event -> {
+                    EventDTO dto = eventMapper.toDTO(event);
+                    boolean isSubscribed = subscribedCreatorIds.contains(event.getOwnerId());
+                    dto.setSubscribedToOwner(isSubscribed);
+                    return dto;
+                })
                 .collect(Collectors.toList());
+
+        log.info("Returned {} events in feed", dtos.size());
+        return new EventFeedResponse(dtos);
     }
 
-    public EventDTO getEvent(Long id) {
-        return eventRepository.findById(id)
-                .map(eventMapper::toDTO)
+    public EventDTO getEvent(Long id, Long currentUserId) {
+        log.info("User {} is fetching event {}", currentUserId, id);
+
+        Event event = eventRepository.findById(id)
                 .orElseThrow(() -> new ServiceException("Event not found", HttpStatus.NOT_FOUND));
+
+        EventDTO dto = eventMapper.toDTO(event);
+
+        if (currentUserId != null) {
+            boolean isSubscribed = creatorSubscriptionRepository
+                    .existsById_SubscriberIdAndId_CreatorId(currentUserId, event.getOwnerId());
+            dto.setSubscribedToOwner(isSubscribed);
+        } else {
+            dto.setSubscribedToOwner(false);
+        }
+
+        return dto;
     }
 
     @Transactional
     public EventDTO patchEvent(Long id, EventRequest req, Long userId) {
+        log.info("User {} is attempting to update event {}", userId, id);
+
         Event event = eventRepository.findById(id)
                 .orElseThrow(() -> new ServiceException("Event not found", HttpStatus.NOT_FOUND));
 
@@ -127,12 +173,14 @@ public class EventService {
         eventMapper.patchEntity(event, req);
         Event savedEvent = eventRepository.save(event);
 
-        log.info("Event {} updated by user {}", id, userId);
+        log.info("Event {} successfully updated by user {}", id, userId);
         return eventMapper.toDTO(savedEvent);
     }
 
     @Transactional
     public ApplicationSubmitResponse submitApplication(Long eventId, Long applicantId, String applicantComment) {
+        log.info("User {} is submitting application to event {}", applicantId, eventId);
+
         Event event = eventRepository.findById(eventId)
                 .orElseThrow(() -> new ServiceException("Event not found", HttpStatus.NOT_FOUND));
 
@@ -153,6 +201,9 @@ public class EventService {
                 .build();
 
         Application saved = applicationRepository.save(app);
+
+        log.info("Application {} successfully created for event {} by user {}", saved.getId(), eventId, applicantId);
+
         sendApplicationToKafka(saved, event);
 
         return new ApplicationSubmitResponse(saved.getId());
@@ -176,6 +227,8 @@ public class EventService {
     }
 
     public ApplicationListResponse getApplicationsByEvent(Long eventId, Long userId) {
+        log.info("User {} is fetching applications for event {}", userId, eventId);
+
         Event event = eventRepository.findById(eventId)
                 .orElseThrow(() -> new ServiceException("Event not found", HttpStatus.NOT_FOUND));
 
@@ -186,18 +239,22 @@ public class EventService {
             dtos = applications.stream()
                     .map(applicationMapper::toDTO)
                     .collect(Collectors.toList());
+            log.info("Returned {} applications for event {} (as owner)", dtos.size(), eventId);
         } else {
             Application app = applicationRepository
                     .findByEventIdAndApplicantId(eventId, userId)
                     .orElseThrow(() -> new ServiceException("Application not found", HttpStatus.NOT_FOUND));
 
             dtos = List.of(applicationMapper.toDTO(app));
+            log.info("Returned 1 application for event {} (as applicant)", eventId);
         }
 
         return new ApplicationListResponse(dtos);
     }
 
     public ApplicationDTO getApplication(Long id, Long userId) {
+        log.info("User {} is fetching application {}", userId, id);
+
         Application app = applicationRepository.findById(id)
                 .orElseThrow(() -> new ServiceException("Application not found", HttpStatus.NOT_FOUND));
 
@@ -213,6 +270,8 @@ public class EventService {
 
     @Transactional
     public void approveApplication(Long id, Long userId, String organizerComment) {
+        log.info("User {} is approving application {}", userId, id);
+
         Application app = applicationRepository.findById(id)
                 .orElseThrow(() -> new ServiceException("Application not found", HttpStatus.NOT_FOUND));
 
@@ -229,12 +288,16 @@ public class EventService {
 
         app.setStatus(ApplicationStatus.APPROVED);
         app.setOrganizerComment(organizerComment);
+
         Application saved = applicationRepository.save(app);
+        log.info("Application {} successfully approved by user {}", id, userId);
         sendApplicationToKafka(saved, event);
     }
 
     @Transactional
     public void rejectApplication(Long id, Long userId, String organizerComment) {
+        log.info("User {} is rejecting application {}", userId, id);
+
         Application app = applicationRepository.findById(id)
                 .orElseThrow(() -> new ServiceException("Application not found", HttpStatus.NOT_FOUND));
 
@@ -251,7 +314,9 @@ public class EventService {
 
         app.setStatus(ApplicationStatus.REJECTED);
         app.setOrganizerComment(organizerComment);
+
         Application saved = applicationRepository.save(app);
+        log.info("Application {} successfully rejected by user {}", id, userId);
         sendApplicationToKafka(saved, event);
     }
 
@@ -264,12 +329,123 @@ public class EventService {
 
         Pageable pageable = PageRequest.of(0, limit);
 
+        log.info("User {} is fetching their applications (start={}, count={})", applicantId, start, limit);
+
         List<Application> list = (start == null)
                 ? applicationRepository.findByApplicantIdOrderByIdDesc(applicantId, pageable)
                 : applicationRepository.findByApplicantIdAndIdLessThanOrderByIdDesc(applicantId, start, pageable);
 
-        return new ApplicationListResponse(list.stream()
+        List<ApplicationDTO> dtos = list.stream()
                 .map(applicationMapper::toDTO)
-                .collect(Collectors.toList()));
+                .collect(Collectors.toList());
+
+        log.info("Returned {} applications for user {}", dtos.size(), applicantId);
+
+        return new ApplicationListResponse(dtos);
+    }
+
+    @Transactional
+    public void subscribeToCreator(Long subscriberId, Long creatorId) {
+        if (subscriberId.equals(creatorId)) {
+            throw new ServiceException("Cannot subscribe to yourself", HttpStatus.BAD_REQUEST);
+        }
+
+        if (creatorSubscriptionRepository.existsById_SubscriberIdAndId_CreatorId(subscriberId, creatorId)) {
+            throw new ServiceException("Already subscribed to this creator", HttpStatus.CONFLICT);
+        }
+
+        log.info("User {} is subscribing to creator {}", subscriberId, creatorId);
+
+        CreatorSubscription subscription = CreatorSubscription.builder()
+                .id(new CreatorSubscriptionId(subscriberId, creatorId))
+                .build();
+
+        creatorSubscriptionRepository.save(subscription);
+
+        log.info("User {} successfully subscribed to creator {}", subscriberId, creatorId);
+
+        // TODO: NotificationService — уведомить криэйтора о новом подписчике
+    }
+
+    @Transactional
+    public void unsubscribeFromCreator(Long subscriberId, Long creatorId) {
+        if (!creatorSubscriptionRepository.existsById_SubscriberIdAndId_CreatorId(subscriberId, creatorId)) {
+            throw new ServiceException("Subscription not found", HttpStatus.NOT_FOUND);
+        }
+
+        log.info("User {} is unsubscribing from creator {}", subscriberId, creatorId);
+
+        creatorSubscriptionRepository.deleteById_SubscriberIdAndId_CreatorId(subscriberId, creatorId);
+
+        log.info("User {} successfully unsubscribed from creator {}", subscriberId, creatorId);
+    }
+
+    public boolean isSubscribedToCreator(Long subscriberId, Long creatorId) {
+        boolean isSubscribed = creatorSubscriptionRepository
+                .existsById_SubscriberIdAndId_CreatorId(subscriberId, creatorId);
+        log.debug("Subscription check: user {} → creator {} = {}", subscriberId, creatorId, isSubscribed);
+        return isSubscribed;
+    }
+
+    public CreatorSubscriptionListResponse getMyCreatorSubscriptions(Long subscriberId, Long start, Integer count) {
+        if (count != null && count < 1) {
+            throw new ServiceException("Count must be greater than 0", HttpStatus.BAD_REQUEST);
+        }
+
+        int limit = (count == null) ? 20 : Math.min(count, 100);
+        Pageable pageable = PageRequest.of(0, limit);
+
+        log.info("User {} is fetching their creator subscriptions (start={}, count={})", subscriberId, start, limit);
+
+        List<CreatorSubscription> list = (start == null)
+                ? creatorSubscriptionRepository.findById_SubscriberIdOrderByCreatedAtDesc(subscriberId, pageable)
+                : creatorSubscriptionRepository.findById_SubscriberIdAndCreatedAtLessThanOrderByCreatedAtDesc(
+                subscriberId, getCreatedAtCursor(start), pageable);
+
+        List<MyCreatorSubscriptionInfoDTO> dtos = list.stream()
+                .map(creatorSubscriptionMapper::toMySubscriptionDTO)
+                .toList();
+
+        log.info("Returned {} creator subscriptions for user {}", dtos.size(), subscriberId);
+
+        return new CreatorSubscriptionListResponse(dtos);
+    }
+
+    public SubscriberListResponse getSubscribersForCreator(Long creatorId, Long start, Integer count) {
+        if (count != null && count < 1) {
+            throw new ServiceException("Count must be greater than 0", HttpStatus.BAD_REQUEST);
+        }
+
+        int limit = (count == null) ? 20 : Math.min(count, 100);
+        Pageable pageable = PageRequest.of(0, limit);
+
+        log.info("User {} is fetching their subscribers (start={}, count={})", creatorId, start, limit);
+
+        List<CreatorSubscription> list = (start == null)
+                ? creatorSubscriptionRepository.findById_CreatorIdOrderByCreatedAtDesc(creatorId, pageable)
+                : creatorSubscriptionRepository.findById_CreatorIdAndCreatedAtLessThanOrderByCreatedAtDesc(
+                creatorId, getCreatedAtCursor(start), pageable);
+
+        List<SubscriberInfoDTO> dtos = list.stream()
+                .map(creatorSubscriptionMapper::toSubscriberDTO)
+                .toList();
+
+        log.info("Returned {} subscribers for user {}", dtos.size(), creatorId);
+
+        return new SubscriberListResponse(dtos);
+    }
+
+    private List<String> parseTags(String tagsStr) {
+        if (tagsStr == null || tagsStr.trim().isEmpty()) {
+            return null;
+        }
+        return Arrays.stream(tagsStr.split(","))
+                .map(String::trim)
+                .filter(s -> !s.isEmpty())
+                .collect(Collectors.toList());
+    }
+
+    private Instant getCreatedAtCursor(Long start) {
+        return start == null ? null : Instant.ofEpochMilli(start);
     }
 }

@@ -10,7 +10,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
-import ru.championship.joinreal.event.dto.*;
+import ru.championship.joinreal.event.dto.application.*;
 import ru.championship.joinreal.event.service.EventService;
 
 @RestController
@@ -37,7 +37,7 @@ public class ApplicationController {
         String applicantComment = (request != null) ? request.getApplicantComment() : null;
 
         log.info("User {} is submitting application to event {} with comment: {}",
-                applicantId, eventId, applicantComment != null);
+                applicantId, eventId, applicantComment);
 
         return ResponseEntity.ok(eventService.submitApplication(eventId, applicantId, applicantComment));
     }
