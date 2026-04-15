@@ -1,0 +1,208 @@
+services:
+  # ==========================================
+  # ИНФРАСТРУКТУРА (Базы данных и Kafka)
+  # ==========================================
+  auth-postgres:
+    image: postgres:16-alpine
+    container_name: joinreal-auth-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: auth_db
+      POSTGRES_USER: auth_user
+      POSTGRES_PASSWORD: auth_password
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - auth_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U auth_user -d auth_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  user-postgres:
+    image: postgres:16-alpine
+    container_name: joinreal-user-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: user_db
+      POSTGRES_USER: user_service_user
+      POSTGRES_PASSWORD: user_service_password
+    ports:
+      - "127.0.0.1:5434:5432"
+    volumes:
+      - user_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U user_service_user -d user_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  event-postgres:
+    image: postgres:16-alpine
+    container_name: joinreal-event-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: event_db
+      POSTGRES_USER: event_service_user
+      POSTGRES_PASSWORD: event_service_password
+    ports:
+      - "127.0.0.1:5435:5432"
+    volumes:
+      - event_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U event_service_user -d event_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  notification-postgres:
+    image: postgres:16-alpine
+    container_name: joinreal-notification-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: notification_db
+      POSTGRES_USER: notification_service_user
+      POSTGRES_PASSWORD: notification_service_password
+    ports:
+      - "127.0.0.1:5436:5432"
+    volumes:
+      - notification_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U notification_service_user -d notification_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  kafka:
+    image: apache/kafka:3.9.2
+    container_name: joinreal-kafka
+    restart: unless-stopped
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:9092,CONTROLLER://0.0.0.0:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+    ports:
+      - "127.0.0.1:9092:9092"
+    volumes:
+      - kafka_data:/var/lib/kafka/data
+    healthcheck:
+      test: [ "CMD", "sh", "-c", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ==========================================
+  # ПРИЛОЖЕНИЯ
+  # ==========================================
+  frontend:
+    image: ghcr.io/championshipteam/joinreal-frontend:latest
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    container_name: joinreal-frontend
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:5173:80"
+
+  auth-service:
+    image: ghcr.io/championshipteam/joinreal-auth:latest
+    build:
+      context: .
+      dockerfile: authservice/Dockerfile
+    container_name: joinreal-auth-service
+    restart: unless-stopped
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://auth-postgres:5432/auth_db
+      SPRING_DATASOURCE_USERNAME: auth_user
+      SPRING_DATASOURCE_PASSWORD: auth_password
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      user-service.url: http://user-service:8082
+    ports:
+      - "127.0.0.1:8081:8081"
+    depends_on:
+      auth-postgres:
+        condition: service_healthy
+
+  user-service:
+    image: ghcr.io/championshipteam/joinreal-user:latest
+    build:
+      context: .
+      dockerfile: userservice/Dockerfile
+    container_name: joinreal-user-service
+    restart: unless-stopped
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://user-postgres:5432/user_db
+      SPRING_DATASOURCE_USERNAME: user_service_user
+      SPRING_DATASOURCE_PASSWORD: user_service_password
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+    ports:
+      - "127.0.0.1:8082:8082"
+    depends_on:
+      user-postgres:
+        condition: service_healthy
+
+  event-service:
+    image: ghcr.io/championshipteam/joinreal-event:latest
+    build:
+      context: .
+      dockerfile: eventservice/Dockerfile
+    container_name: joinreal-event-service
+    restart: unless-stopped
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://event-postgres:5432/event_db
+      SPRING_DATASOURCE_USERNAME: event_service_user
+      SPRING_DATASOURCE_PASSWORD: event_service_password
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+    ports:
+      - "127.0.0.1:8083:8083"
+    depends_on:
+      event-postgres:
+        condition: service_healthy
+
+  notification-service:
+    image: ghcr.io/championshipteam/joinreal-notifications:latest
+    build:
+      context: .
+      dockerfile: notificationservice/Dockerfile
+    container_name: joinreal-notification-service
+    restart: unless-stopped
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://notification-postgres:5432/notification_db
+      SPRING_DATASOURCE_USERNAME: notification_service_user
+      SPRING_DATASOURCE_PASSWORD: notification_service_password
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+    ports:
+      - "127.0.0.1:8085:8085"
+    depends_on:
+      notification-postgres:
+        condition: service_healthy
+
+  # ==========================================
+  # GATEWAY (NGINX)
+  # ==========================================
+  gateway:
+    image: ghcr.io/championshipteam/joinreal-gateway:latest
+    build:
+      context: .
+      dockerfile: gateway/Dockerfile
+    container_name: joinreal-gateway
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+volumes:
+  auth_postgres_data:
+  user_postgres_data:
+  event_postgres_data:
+  notification_postgres_data:
+  kafka_data:

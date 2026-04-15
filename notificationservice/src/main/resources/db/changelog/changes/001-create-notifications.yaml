@@ -14,8 +14,8 @@ databaseChangeLog:
                     primaryKey: true
                     nullable: false
               - column:
-                  name: message
-                  type: varchar(300)
+                  name: notification_type
+                  type: varchar(21)
                   constraints:
                     nullable: false
               - column:
@@ -30,19 +30,29 @@ databaseChangeLog:
                   constraints:
                     nullable: false
               - column:
-                  name: notification_type
-                  type: varchar(21)
-                  constraints:
-                    nullable: false
-              - column:
                   name: created_at
                   type: timestamptz
                   defaultValueComputed: CURRENT_TIMESTAMP
                   constraints:
                     nullable: false
+              - column:
+                  name: notification_data_id
+                  type: bigint
+                  constraints:
+                    nullable: false
+                    references: notifications_data(id)
+                    foreignKeyName: fk_notification_data
+                    deleteCascade: true
         - sql:
             sql: |
               ALTER TABLE notifications
                 ADD CONSTRAINT chk_notification_type
-                CHECK (notification_type IN ('APPROVED_APPLICATION', 'REJECTED_APPLICATION', 'CREATED_EVENT',
-                                             'UPDATED_EVENT', 'FINISHED_EVENT'));
+                CHECK (notification_type IN ('APPROVED_APPLICATION', 'REJECTED_APPLICATION', 'PENDING_APPLICATION', 
+                                             'OPEN_EVENT', 'CLOSED_EVENT', 'CANCELLED_EVENT', 'SUSPENDED_EVENT'));
+
+        - createIndex:
+            indexName: idx_notifications_user_is_read
+            tableName: notifications
+            columns:
+              - column: { name: user_id }
+              - column: { name: is_read }

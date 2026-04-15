@@ -14,5 +14,12 @@ spring:
       ddl-auto: none
   kafka:
     bootstrap-servers: localhost:9092
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+      properties:
+        spring.json.add.type.headers: false
+  jackson:
+    property-naming-strategy: SNAKE_CASE
 server:
   port: 8083

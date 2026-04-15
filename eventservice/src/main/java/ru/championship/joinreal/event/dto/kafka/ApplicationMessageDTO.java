@@ -1,0 +1,30 @@
+package ru.championship.joinreal.event.dto.kafka;
+
+import com.fasterxml.jackson.annotation.JsonProperty;
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+
+import java.time.OffsetDateTime;
+
+@AllArgsConstructor
+@NoArgsConstructor
+@Getter
+@Setter
+public class ApplicationMessageDTO {
+    @JsonProperty("event_id")
+    private long eventId;
+
+    @JsonProperty("event_name")
+    private String eventName;
+
+    @JsonProperty("owner_id")
+    private long ownerId;
+
+    @JsonProperty("comment")
+    private String comment;
+
+    @JsonProperty("created_at")
+    private OffsetDateTime createdAt;
+}

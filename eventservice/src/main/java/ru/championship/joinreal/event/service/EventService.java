@@ -2,6 +2,7 @@ package ru.championship.joinreal.event.service;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
@@ -17,6 +18,7 @@ import ru.championship.joinreal.event.dto.creatorsub.SubscriberListResponse;
 import ru.championship.joinreal.event.dto.event.EventDTO;
 import ru.championship.joinreal.event.dto.event.EventFeedResponse;
 import ru.championship.joinreal.event.dto.event.EventRequest;
+import ru.championship.joinreal.event.dto.kafka.ApplicationMessageDTO;
 import ru.championship.joinreal.event.entity.Application;
 import ru.championship.joinreal.event.entity.CreatorSubscription;
 import ru.championship.joinreal.event.entity.Event;
@@ -25,9 +27,12 @@ import ru.championship.joinreal.event.entity.enums.Visibility;
 import ru.championship.joinreal.event.mapper.ApplicationMapper;
 import ru.championship.joinreal.event.mapper.CreatorSubscriptionMapper;
 import ru.championship.joinreal.event.mapper.EventMapper;
+import ru.championship.joinreal.event.mapper.kafka.ApplicationMessageMapper;
 import ru.championship.joinreal.event.repository.ApplicationRepository;
 import ru.championship.joinreal.event.repository.CreatorSubscriptionRepository;
 import ru.championship.joinreal.event.repository.EventRepository;
+import ru.championship.joinreal.event.service.kafka.EventCreatedApplication;
+import ru.championship.joinreal.event.service.kafka.EventCreatedEvent;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -48,6 +53,8 @@ public class EventService {
     private final EventMapper eventMapper;
     private final ApplicationMapper applicationMapper;
     private final CreatorSubscriptionMapper creatorSubscriptionMapper;
+    private final ApplicationEventPublisher eventPublisher;
+    private final ApplicationMessageMapper applicationMessageMapper;
 
     @Transactional
     public EventDTO createEvent(EventRequest req, Long ownerId) {
@@ -62,16 +69,20 @@ public class EventService {
 
         log.info("Event {} successfully created by user {}", saved.getId(), ownerId);
 
-        // TODO: NotificationService — уведомить всех подписчиков криэйтора о новом событии
+        //Пока отправляем создателю позже будет исправлено на отправку подписчикам
+        eventPublisher.publishEvent(new EventCreatedEvent(saved));
+
         return eventMapper.toDTO(saved);
     }
 
-    public EventFeedResponse getFeed(Long start, Integer count,
+    public EventFeedResponse getFeed(Long start,
+                                     Integer count,
                                      String city,
                                      LocalDate eventDateFrom,
                                      LocalDate eventDateTo,
                                      String tagsStr,
-                                     Long currentUserId) {
+                                     Long currentUserId,
+                                     Long ownerId) {
 
         int limit = (count == null || count < 1) ? 20 : Math.min(count, 100);
         Pageable pageable = PageRequest.of(0, limit);
@@ -83,7 +94,13 @@ public class EventService {
                 currentUserId, filterCity, eventDateFrom, eventDateTo, filterTags, start, limit);
 
         List<Event> events = eventRepository.findFilteredEvents(
-                start, filterCity, eventDateFrom, eventDateTo, filterTags, pageable
+                start,
+                filterCity,
+                eventDateFrom,
+                eventDateTo,
+                filterTags,
+                ownerId,
+                pageable
         );
 
         List<EventDTO> dtos = events.stream()
@@ -181,8 +198,26 @@ public class EventService {
 
         log.info("Application {} successfully created for event {} by user {}", saved.getId(), eventId, applicantId);
 
-        // TODO: NotificationService — уведомить организатора о новой заявке
+        sendApplicationToKafka(saved, event);
+
         return new ApplicationSubmitResponse(saved.getId());
+    }
+
+    private void sendApplicationToKafka(Application application, Event event) {
+        long ownerId;
+        String comment;
+
+        if (application.getStatus() == ApplicationStatus.PENDING) {
+            ownerId = event.getOwnerId();
+            comment = application.getApplicantComment();
+        } else {
+            ownerId = application.getApplicantId();
+            comment = application.getOrganizerComment();
+        }
+
+        ApplicationMessageDTO applicationMessage = applicationMessageMapper.toDto(application, event, ownerId, comment);
+        eventPublisher.publishEvent(new EventCreatedApplication(application.getId(), application.getStatus(),
+                applicationMessage));
     }
 
     public ApplicationListResponse getApplicationsByEvent(Long eventId, Long userId) {
@@ -247,11 +282,10 @@ public class EventService {
 
         app.setStatus(ApplicationStatus.APPROVED);
         app.setOrganizerComment(organizerComment);
-        applicationRepository.save(app);
 
+        Application saved = applicationRepository.save(app);
         log.info("Application {} successfully approved by user {}", id, userId);
-
-        // TODO: NotificationService — уведомить заявителя об одобрении
+        sendApplicationToKafka(saved, event);
     }
 
     @Transactional
@@ -274,11 +308,10 @@ public class EventService {
 
         app.setStatus(ApplicationStatus.REJECTED);
         app.setOrganizerComment(organizerComment);
-        applicationRepository.save(app);
 
+        Application saved = applicationRepository.save(app);
         log.info("Application {} successfully rejected by user {}", id, userId);
-
-        // TODO: NotificationService — уведомить заявителя об отклонении
+        sendApplicationToKafka(saved, event);
     }
 
     public ApplicationListResponse getMyApplications(Long applicantId, Long start, Integer count) {
@@ -340,8 +373,6 @@ public class EventService {
         creatorSubscriptionRepository.deleteBySubscriberIdAndCreatorId(subscriberId, creatorId);
 
         log.info("User {} successfully unsubscribed from creator {}", subscriberId, creatorId);
-
-        // TODO: NotificationService — уведомить криэйтора об отписке (опционально)
     }
 
     public boolean isSubscribedToCreator(Long subscriberId, Long creatorId) {

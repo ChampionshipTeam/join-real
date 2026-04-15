@@ -17,6 +17,10 @@ import java.util.function.Function;
 @Service
 public class JwtService {
 
+    public static final String CLAIM_TYPE = "typ";
+    public static final String TYPE_ACCESS = "access";
+    public static final String TYPE_TICKET = "ticket";
+
     @Value("${jwt.secret:YXNkZmFzZGZhc2RmYXNkZmFzZGZhc2RmYXNkZmFzZGZhc2Rm}")
     private String secret;
 
@@ -35,6 +39,10 @@ public class JwtService {
         return extractClaim(token, Claims::getSubject);
     }
 
+    public String extractType(String token) {
+        return extractClaim(token, claims -> claims.get(CLAIM_TYPE, String.class));
+    }
+
     @SuppressWarnings("unchecked")
     public java.util.List<String> extractRoles(String token) {
         final Claims claims = extractAllClaims(token);
@@ -47,14 +55,22 @@ public class JwtService {
     }
 
     public String generateToken(String username) {
-        return generateToken(new HashMap<>(), username, jwtExpiration);
+        Map<String, Object> claims = new HashMap<>();
+        claims.put(CLAIM_TYPE, TYPE_ACCESS);
+        return generateToken(claims, username, jwtExpiration);
     }
 
     public String generateToken(Map<String, Object> extraClaims, String username) {
+        if (!extraClaims.containsKey(CLAIM_TYPE)) {
+            extraClaims.put(CLAIM_TYPE, TYPE_ACCESS);
+        }
         return generateToken(extraClaims, username, jwtExpiration);
     }
 
     public String generateToken(Map<String, Object> extraClaims, String username, long expiration) {
+        if (!extraClaims.containsKey(CLAIM_TYPE)) {
+            extraClaims.put(CLAIM_TYPE, TYPE_ACCESS);
+        }
         return Jwts.builder()
                 .claims(extraClaims)
                 .subject(username)

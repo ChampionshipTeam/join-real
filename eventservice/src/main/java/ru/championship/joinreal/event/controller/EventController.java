@@ -67,7 +67,7 @@ public class EventController {
         return ResponseEntity.ok(eventService.patchEvent(id, req, user));
     }
 
-    @GetMapping
+    @GetMapping()
     @PreAuthorize("hasRole('USER')")
     @Operation(summary = "Получить ленту мероприятий", description = "Возвращает пагинированный список мероприятий с фильтрацией")
     @ApiResponse(responseCode = "200", description = "Лента мероприятий успешно получена")
@@ -80,14 +80,16 @@ public class EventController {
             @RequestParam(required = false) String city,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate eventDateFrom,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate eventDateTo,
-            @RequestParam(required = false) String tags) {
+            @RequestParam(required = false) String tags,
+            @RequestParam(required = false) Long ownerId) {
 
         Long currentUserId = userId != null ? Long.valueOf(userId) : null;
 
         log.info("User {} requesting feed: city={}, dates=[{} - {}], tags={}, start={}, count={}",
                 userId, city, eventDateFrom, eventDateTo, tags, start, count);
 
-        EventFeedResponse response = eventService.getFeed(start, count, city, eventDateFrom, eventDateTo, tags, currentUserId);
+        EventFeedResponse response = eventService.getFeed(start, count, city, eventDateFrom, eventDateTo, tags, currentUserId, ownerId);
+
         return ResponseEntity.ok(response);
     }
 }
