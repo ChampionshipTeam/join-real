@@ -76,12 +76,13 @@ public class EventController {
             @RequestParam(required = false) String city,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate eventDateFrom,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate eventDateTo,
-            @RequestParam(required = false) String tags) {
+            @RequestParam(required = false) String tags,
+            @RequestParam(required = false) Long ownerId) {
 
-        log.info("User requesting feed: city={}, dates=[{} - {}], tags={}, start={}, count={}",
-                city, eventDateFrom, eventDateTo, tags, start, count);
+        log.info("User requesting feed: city={}, dates=[{} - {}], tags={}, ownerId={}, start={}, count={}",
+                city, eventDateFrom, eventDateTo, tags, ownerId, start, count);
 
-        EventFeedResponse response = eventService.getFeed(start, count, city, eventDateFrom, eventDateTo, tags);
+        EventFeedResponse response = eventService.getFeed(start, count, city, eventDateFrom, eventDateTo, tags, ownerId);
         return ResponseEntity.ok(response);
     }
 }
