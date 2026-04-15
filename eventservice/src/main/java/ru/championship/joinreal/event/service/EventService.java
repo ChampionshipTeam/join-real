@@ -38,6 +38,7 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 @Slf4j
@@ -103,15 +104,20 @@ public class EventService {
                 pageable
         );
 
+        final Set<Long> subscribedCreatorIds;
+        if (currentUserId != null && !events.isEmpty()) {
+            Set<Long> ownerIds = events.stream()
+                    .map(Event::getOwnerId)
+                    .collect(Collectors.toSet());
+            subscribedCreatorIds = eventRepository.findSubscribedCreatorIds(currentUserId, ownerIds);
+        } else {
+            subscribedCreatorIds = Set.of();
+        }
+
         List<EventDTO> dtos = events.stream()
                 .map(event -> {
                     EventDTO dto = eventMapper.toDTO(event);
-
-                    boolean isSubscribed = false;
-                    if (currentUserId != null) {
-                        isSubscribed = creatorSubscriptionRepository
-                                .existsById_SubscriberIdAndId_CreatorId(currentUserId, event.getOwnerId());
-                    }
+                    boolean isSubscribed = subscribedCreatorIds.contains(event.getOwnerId());
                     dto.setSubscribedToOwner(isSubscribed);
                     return dto;
                 })
