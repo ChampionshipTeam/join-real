@@ -1,0 +1,29 @@
+spring:
+  application:
+    name: fileservice
+  liquibase:
+    change-log: classpath:/db/changelog/db.changelog-master.yaml
+  datasource:
+    url: jdbc:postgresql://localhost:5437/file_db
+    username: file_service_user
+    password: file_service_password
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    show-sql: false
+  servlet:
+    multipart:
+      max-file-size: 2MB
+      max-request-size: 2MB
+
+minio:
+  endpoint: http://localhost:9000
+  access-key: minioadmin
+  secret-key: minioadmin
+  bucket: avatars
+
+server:
+  port: 8085
+internal:
+  system-token: my_super_secret_system_token_123
