@@ -13,14 +13,14 @@ dependencies {
     implementation 'org.springframework.boot:spring-boot-starter-kafka'
 
     testImplementation 'org.springframework.kafka:spring-kafka-test'
-
-    annotationProcessor 'org.mapstruct:mapstruct-processor:1.5.5.Final'
-    runtimeOnly 'org.postgresql:postgresql'
-
     testImplementation 'org.springframework.boot:spring-boot-starter-test'
     testImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'
     testImplementation 'org.testcontainers:junit-jupiter:1.20.3'
     testImplementation 'org.testcontainers:postgresql:1.20.3'
+
+    annotationProcessor 'org.mapstruct:mapstruct-processor:1.5.5.Final'
+    runtimeOnly 'org.postgresql:postgresql'
+
 }
 
 bootJar {
