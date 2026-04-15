@@ -179,7 +179,7 @@ services:
       SPRING_DATASOURCE_PASSWORD: notification_service_password
       SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
     ports:
-      - "127.0.0.1:8085:8085"
+      - "127.0.0.1:8084:8084"
     depends_on:
       notification-postgres:
         condition: service_healthy
