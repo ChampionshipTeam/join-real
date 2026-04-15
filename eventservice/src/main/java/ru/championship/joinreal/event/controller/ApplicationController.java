@@ -37,7 +37,7 @@ public class ApplicationController {
         String applicantComment = (request != null) ? request.getApplicantComment() : null;
 
         log.info("User {} is submitting application to event {} with comment: {}",
-                applicantId, eventId, applicantComment != null);
+                applicantId, eventId, applicantComment);
 
         return ResponseEntity.ok(eventService.submitApplication(eventId, applicantId, applicantComment));
     }
