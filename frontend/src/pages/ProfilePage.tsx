@@ -126,8 +126,36 @@ export const ProfilePage = () => {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['subscription-check', user?.id] });
+      queryClient.invalidateQueries({ queryKey: ['subscribers', user?.id] });
     }
   });
+
+  // Запрос подписчиков пользователя
+  const { data: subscribersData } = useQuery({
+    queryKey: ['subscribers', user?.id],
+    queryFn: async () => {
+      const response = await api.get(`/event-subscription/${user?.id}/subscribers`, {
+        params: { count: 100 } // Берем первые 100 для счета
+      });
+      return response.data;
+    },
+    enabled: !!user?.id
+  });
+
+  // Запрос моих подписок (только для своего профиля)
+  const { data: mySubscriptionsData } = useQuery({
+    queryKey: ['my-subscriptions'],
+    queryFn: async () => {
+      const response = await api.get(`/event-subscription/my`, {
+        params: { count: 100 }
+      });
+      return response.data;
+    },
+    enabled: isOwnProfile
+  });
+
+  const subscribersCount = subscribersData?.subscriptions?.length || 0;
+  const subscriptionsCount = mySubscriptionsData?.subscriptions?.length || 0;
 
   const startEdit = () => {
     if (user) {
@@ -247,6 +275,19 @@ export const ProfilePage = () => {
                       <Mail className={`w-4 h-4 ${authMe.email ? 'text-blue-400' : 'text-red-400'}`} /> {authMe.email || 'Email не указан'}
                     </p>
                   )}
+
+                  <div className="flex justify-center md:justify-start gap-8 mt-6 pt-6 border-t border-slate-50">
+                    <div className="flex flex-col items-center md:items-start cursor-pointer group">
+                      <span className="text-2xl font-black text-slate-900 group-hover:text-blue-600 transition-colors">{subscribersCount}</span>
+                      <span className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em]">Подписчики</span>
+                    </div>
+                    {isOwnProfile && (
+                      <div className="flex flex-col items-center md:items-start cursor-pointer group">
+                        <span className="text-2xl font-black text-slate-900 group-hover:text-blue-600 transition-colors">{subscriptionsCount}</span>
+                        <span className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em]">Подписки</span>
+                      </div>
+                    )}
+                  </div>
                 </>
               )}
               
