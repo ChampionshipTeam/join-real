@@ -109,10 +109,11 @@ export const ProfilePage = () => {
     }
   });
 
+  // Проверка подписки
   const { data: subCheck, isLoading: subCheckLoading } = useQuery({
     queryKey: ['subscription-check', user?.id],
     queryFn: async () => {
-      const response = await api.get(`/event-subscription/${user?.id}/check`);
+      const response = await api.get(`/event-subscription/${user?.id}`);
       return response.data;
     },
     enabled: !!user?.id && !isOwnProfile
@@ -121,25 +122,29 @@ export const ProfilePage = () => {
   const toggleSubMutation = useMutation({
     mutationFn: async () => {
       const isSubscribed = subCheck?.subscribed;
-      const endpoint = `/event-subscription/${user?.id}/${isSubscribed ? 'unsubscribe' : 'subscribe'}`;
-      return api.post(endpoint);
+      if (isSubscribed) {
+        return api.delete(`/event-subscription/${user?.id}`);
+      } else {
+        return api.post(`/event-subscription/${user?.id}`);
+      }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['subscription-check', user?.id] });
       queryClient.invalidateQueries({ queryKey: ['subscribers', user?.id] });
+      queryClient.invalidateQueries({ queryKey: ['subscribers', 'me'] });
     }
   });
 
-  // Запрос подписчиков пользователя
+  // Запрос подписчиков (только для своего профиля)
   const { data: subscribersData } = useQuery({
-    queryKey: ['subscribers', user?.id],
+    queryKey: ['subscribers', 'me'],
     queryFn: async () => {
-      const response = await api.get(`/event-subscription/${user?.id}/subscribers`, {
-        params: { count: 100 } // Берем первые 100 для счета
+      const response = await api.get('/event-subscription/subscribers', {
+        params: { count: 100 }
       });
       return response.data;
     },
-    enabled: !!user?.id
+    enabled: isOwnProfile
   });
 
   // Запрос моих подписок (только для своего профиля)
@@ -276,18 +281,18 @@ export const ProfilePage = () => {
                     </p>
                   )}
 
-                  <div className="flex justify-center md:justify-start gap-8 mt-6 pt-6 border-t border-slate-50">
-                    <div className="flex flex-col items-center md:items-start cursor-pointer group">
-                      <span className="text-2xl font-black text-slate-900 group-hover:text-blue-600 transition-colors">{subscribersCount}</span>
-                      <span className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em]">Подписчики</span>
-                    </div>
-                    {isOwnProfile && (
+                  {isOwnProfile && (
+                    <div className="flex justify-center md:justify-start gap-8 mt-6 pt-6 border-t border-slate-50">
+                      <div className="flex flex-col items-center md:items-start cursor-pointer group">
+                        <span className="text-2xl font-black text-slate-900 group-hover:text-blue-600 transition-colors">{subscribersCount}</span>
+                        <span className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em]">Подписчики</span>
+                      </div>
                       <div className="flex flex-col items-center md:items-start cursor-pointer group">
                         <span className="text-2xl font-black text-slate-900 group-hover:text-blue-600 transition-colors">{subscriptionsCount}</span>
                         <span className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em]">Подписки</span>
                       </div>
-                    )}
-                  </div>
+                    </div>
+                  )}
                 </>
               )}
               
@@ -433,4 +438,3 @@ export const ProfilePage = () => {
                </Layout>
                );
                };
-
