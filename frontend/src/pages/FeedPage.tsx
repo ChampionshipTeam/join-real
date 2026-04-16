@@ -14,6 +14,7 @@ interface Event {
   start_time: string;
   required_participants: number;
   owner_id: string;
+  is_subscribed_to_owner: boolean;
 }
 
 // Вспомогательный компонент для загрузки никнейма пользователя
@@ -39,6 +40,14 @@ export const FeedPage = () => {
     eventDateTo: ''
   });
 
+  const { data: me } = useQuery({
+    queryKey: ['me'],
+    queryFn: async () => {
+      const response = await api.get('/user/me');
+      return response.data;
+    }
+  });
+
   const { data, isLoading, error } = useQuery<{events: Event[]}>({
     queryKey: ['events', filters],
     queryFn: async () => {
@@ -52,16 +61,6 @@ export const FeedPage = () => {
       return response.data;
     }
   });
-
-  const { data: mySubs } = useQuery({
-    queryKey: ['my-subscriptions'],
-    queryFn: async () => {
-      const response = await api.get('/event-subscription/my', { params: { count: 100 } });
-      return response.data;
-    }
-  });
-
-  const mySubscribedIds = new Set(mySubs?.subscriptions?.map((s: any) => s.creator_id) || []);
 
   const events = data?.events || [];
 
@@ -137,7 +136,9 @@ export const FeedPage = () => {
           ) : (
             <div className="grid gap-4">
               {events.map((event) => {
-                const isSubscribed = mySubscribedIds.has(Number(event.owner_id));
+                const isOwnEvent = me && String(event.owner_id) === String(me.id);
+                const isSubscribed = event.is_subscribed_to_owner;
+
                 return (
                   <Link 
                     key={event.id} 
@@ -145,23 +146,37 @@ export const FeedPage = () => {
                     className="bg-white p-6 rounded-3xl shadow-xl shadow-slate-100/50 border border-slate-100 hover:border-blue-300 hover:shadow-blue-100 transition-all group flex flex-col gap-4"
                   >
                     <div className="flex justify-between items-start">
-                      <div className="flex items-center gap-3">
-                        <Avatar 
-                          userId={event.owner_id} 
-                          size="sm" 
-                          className="shadow-md shadow-blue-50 group-hover:scale-110 transition-transform" 
-                        />
+                      <div className="flex items-center gap-4">
+                        <div className="relative">
+                          <Avatar 
+                            userId={event.owner_id} 
+                            size="md" 
+                            className={`transition-transform group-hover:scale-110 ${
+                              isSubscribed || isOwnEvent ? 'ring-4 ring-blue-500/20 border-2 border-white' : 'shadow-md shadow-blue-50'
+                            }`} 
+                          />
+                          {(isSubscribed || isOwnEvent) && (
+                            <div className="absolute -top-1 -right-1 bg-blue-600 rounded-full p-1 border-2 border-white shadow-lg animate-in zoom-in duration-300">
+                              <CheckCircle2 className="w-2.5 h-2.5 text-white" />
+                            </div>
+                          )}
+                        </div>
+                        
                         <div className="flex flex-col">
-                          <h3 className="text-lg font-black text-slate-900 group-hover:text-blue-600 transition-colors tracking-tight leading-none">
+                          <h3 className="text-lg font-black text-slate-900 group-hover:text-blue-600 transition-colors tracking-tight leading-none mb-2">
                             {event.title}
                           </h3>
-                          <div className="flex items-center gap-1.5 mt-1.5">
-                            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
+                          <div className="flex items-center gap-2">
+                            <span className="text-[10px] font-black text-slate-400 uppercase tracking-[0.1em]">
                               <UserNickname userId={event.owner_id} />
                             </span>
-                            {isSubscribed && (
-                              <span className="flex items-center gap-1 px-1.5 py-0.5 bg-blue-50 text-blue-600 rounded-md text-[8px] font-black uppercase tracking-tighter">
-                                <CheckCircle2 className="w-2.5 h-2.5" /> Подписка
+                            {isOwnEvent ? (
+                              <span className="px-2 py-0.5 bg-blue-600 text-white rounded-lg text-[10px] font-black uppercase tracking-tighter shadow-sm shadow-blue-100">
+                                Ваше мероприятие
+                              </span>
+                            ) : isSubscribed && (
+                              <span className="px-2 py-0.5 bg-blue-600 text-white rounded-lg text-[10px] font-black uppercase tracking-tighter shadow-sm shadow-blue-100">
+                                Вы подписаны
                               </span>
                             )}
                           </div>
@@ -172,16 +187,21 @@ export const FeedPage = () => {
                       </div>
                     </div>
                     
-                    <div className="flex flex-wrap gap-x-6 gap-y-2 text-xs font-bold text-slate-400 uppercase tracking-widest pt-3 border-t border-slate-50">
-                      <div className="flex items-center gap-1.5">
-                        <Calendar className="w-4 h-4 text-blue-500" /> {event.event_date}
+                    <div className="flex justify-between items-end pt-3 border-t border-slate-50">
+                      <div className="flex flex-wrap gap-x-6 gap-y-2 text-xs font-bold text-slate-400 uppercase tracking-widest">
+                        <div className="flex items-center gap-1.5">
+                          <Calendar className="w-4 h-4 text-blue-500" /> {event.event_date}
+                        </div>
+                        <div className="flex items-center gap-1.5">
+                          <Clock className="w-4 h-4 text-blue-500" /> {event.start_time}
+                        </div>
+                        <div className="flex items-center gap-1.5">
+                          <MapPin className="w-4 h-4 text-red-500" /> {event.city}
+                        </div>
                       </div>
-                      <div className="flex items-center gap-1.5">
-                        <Clock className="w-4 h-4 text-blue-500" /> {event.start_time}
-                      </div>
-                      <div className="flex items-center gap-1.5">
-                        <MapPin className="w-4 h-4 text-red-500" /> {event.city}
-                      </div>
+
+                      {/* Место под кнопку Избранное (в будущем) */}
+                      <div className="w-10 h-10 flex-shrink-0"></div>
                     </div>
                   </Link>
                 );
