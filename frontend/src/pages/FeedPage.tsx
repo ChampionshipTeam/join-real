@@ -2,7 +2,8 @@ import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import api from '../api/client';
 import { Layout } from '../components/Layout';
-import { Filter, Calendar, MapPin, Search, Users } from 'lucide-react';
+import { Avatar } from '../components/Avatar';
+import { Filter, Calendar, MapPin, Search, Users, Clock } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 interface Event {
@@ -114,23 +115,34 @@ export const FeedPage = () => {
                 <Link 
                   key={event.id} 
                   to={`/events/${event.id}`}
-                  className="bg-white p-6 rounded-3xl shadow-xl shadow-slate-100/50 border border-slate-100 hover:border-blue-300 hover:shadow-blue-100 transition-all group"
+                  className="bg-white p-6 rounded-3xl shadow-xl shadow-slate-100/50 border border-slate-100 hover:border-blue-300 hover:shadow-blue-100 transition-all group flex items-center gap-6"
                 >
-                  <div className="flex justify-between items-start mb-3">
-                    <h3 className="text-xl font-black text-slate-900 group-hover:text-blue-600 transition-colors tracking-tight">
-                      {event.title}
-                    </h3>
-                    <div className="flex items-center gap-1.5 px-3 py-1 bg-blue-50 text-blue-600 rounded-full text-xs font-black uppercase tracking-wider">
-                      <Users className="w-3 h-3" /> {event.required_participants}
-                    </div>
-                  </div>
+                  <Avatar 
+                    userId={event.owner_id} 
+                    size="md" 
+                    className="shadow-lg shadow-blue-100 group-hover:scale-110 transition-transform" 
+                  />
                   
-                  <div className="flex flex-wrap gap-4 text-sm font-bold text-slate-400 uppercase tracking-widest">
-                    <div className="flex items-center gap-1.5">
-                      <Calendar className="w-4 h-4 text-blue-500" /> {event.event_date} в {event.start_time}
+                  <div className="flex-1 min-w-0">
+                    <div className="flex justify-between items-start mb-2">
+                      <h3 className="text-xl font-black text-slate-900 group-hover:text-blue-600 transition-colors tracking-tight truncate pr-4">
+                        {event.title}
+                      </h3>
+                      <div className="flex items-center gap-1.5 px-3 py-1 bg-blue-50 text-blue-600 rounded-full text-[10px] font-black uppercase tracking-wider shrink-0">
+                        <Users className="w-3 h-3" /> {event.required_participants}
+                      </div>
                     </div>
-                    <div className="flex items-center gap-1.5">
-                      <MapPin className="w-4 h-4 text-red-500" /> {event.city}
+                    
+                    <div className="flex flex-wrap gap-x-6 gap-y-2 text-xs font-bold text-slate-400 uppercase tracking-widest">
+                      <div className="flex items-center gap-1.5">
+                        <Calendar className="w-4 h-4 text-blue-500" /> {event.event_date}
+                      </div>
+                      <div className="flex items-center gap-1.5">
+                        <Clock className="w-4 h-4 text-blue-500" /> {event.start_time}
+                      </div>
+                      <div className="flex items-center gap-1.5">
+                        <MapPin className="w-4 h-4 text-red-500" /> {event.city}
+                      </div>
                     </div>
                   </div>
                 </Link>

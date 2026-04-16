@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Layout } from '../components/Layout';
+import { Avatar } from '../components/Avatar';
 import api from '../api/client';
 import { MapPin, Calendar, Info, Edit, Phone, X, Save, ChevronLeft, AlertCircle, Mail, Settings, Plus, Users, Search } from 'lucide-react';
 
@@ -94,6 +95,20 @@ export const ProfilePage = () => {
     }
   });
 
+  const uploadAvatarMutation = useMutation({
+    mutationFn: async (file: File) => {
+      const buffer = await file.arrayBuffer();
+      return api.post('/profile/avatar', buffer, {
+        headers: {
+          'Content-Type': 'application/octet-stream'
+        }
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['user', 'me'] });
+    }
+  });
+
   const startEdit = () => {
     if (user) {
       setEditData({
@@ -143,9 +158,15 @@ export const ProfilePage = () => {
           )}
 
           <div className="flex flex-col md:flex-row items-center gap-8 mb-8">
-            <div className="w-32 h-32 bg-gradient-to-br from-blue-500 to-blue-700 rounded-3xl flex items-center justify-center text-white text-5xl font-black shadow-lg shadow-blue-200">
-              {user.nickname ? user.nickname[0].toUpperCase() : 'U'}
-            </div>
+            <Avatar 
+              userId={user.id} 
+              nickname={user.nickname} 
+              size="xl" 
+              editable={isOwnProfile}
+              onUpload={(file) => uploadAvatarMutation.mutate(file)}
+              isUploading={uploadAvatarMutation.isPending}
+              className="shadow-2xl shadow-blue-200/50 border-4 border-white"
+            />
             
             <div className="text-center md:text-left flex-1">
               {isEditing ? (
