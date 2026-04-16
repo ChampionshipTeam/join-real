@@ -124,7 +124,10 @@ public class NotificationListIntegrationTest {
     }
 
     private void createNotification(NotificationType type, boolean isRead) {
-        NotificationData data = new NotificationData(100L, "Test Event", null);
+        NotificationData data = NotificationData.builder()
+                                .eventId(100L)
+                                .eventName("Test Event")
+                                .build();
         NotificationData savedData = notificationDataRepository.save(data);
 
         Notification notification = new Notification(

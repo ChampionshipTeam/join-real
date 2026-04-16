@@ -17,17 +17,12 @@ databaseChangeLog:
                   name: event_id
                   type: bigint
                   constraints:
-                    nullable: true
+                    nullable: false
               - column:
                   name: event_name
                   type: varchar(255)
                   constraints:
-                    nullable: true
-              - column:
-                  name: event_owner_id
-                  type: bigint
-                  constraints:
-                    nullable: true
+                    nullable: false
               - column:
                   name: comment
                   type: varchar(255)

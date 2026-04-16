@@ -98,24 +98,25 @@ public class NotificationService {
 
     public void handleApplicationType(String key, ApplicationMessageDTO applicationMessage) {
         NotificationType notificationType = getStatusFromKey(key);
-        makeNotificationFromApplication(applicationMessage, notificationType);
+        saveNotificationForApplication(applicationMessage, notificationType);
     }
 
     private NotificationType getStatusFromKey(String key) {
         return NotificationType.fromStatusString(key.split("_")[0]);
     }
 
-    private void makeNotificationFromApplication(ApplicationMessageDTO applicationMessage,
-                                                 NotificationType notificationType) {
+    private void saveNotificationForApplication(ApplicationMessageDTO applicationMessage,
+                                                NotificationType notificationType) {
         NotificationData data = notificationDataRepository.save(
-                new NotificationData(
-                applicationMessage.getEventId(),
-                applicationMessage.getEventName(),
-                null,
-                (applicationMessage.getComment() != null && !applicationMessage.getComment().trim().isEmpty()) ?
-                        applicationMessage.getComment().trim() :
-                        null
-        ));
+                NotificationData.builder()
+                        .eventId(applicationMessage.getEventId())
+                        .eventName(applicationMessage.getEventName())
+                        .comment((applicationMessage.getComment() != null && !applicationMessage
+                                .getComment().trim().isEmpty()) ?
+                                applicationMessage.getComment().trim() :
+                                null)
+                        .build()
+        );
 
         Notification notification = new Notification(
                 applicationMessage.getOwnerId(),
@@ -129,17 +130,17 @@ public class NotificationService {
 
     public void handleEventType(String key, EventMessageDTO eventMessage) {
         NotificationType notificationType = getStatusFromKey(key);
-        makeNotificationFromEvent(eventMessage, notificationType);
+        saveNotificationForEvent(eventMessage, notificationType);
     }
 
-    private void  makeNotificationFromEvent(EventMessageDTO eventMessage, NotificationType notificationType) {
+    private void saveNotificationForEvent(EventMessageDTO eventMessage, NotificationType notificationType) {
         NotificationData data = notificationDataRepository.save(
-                new NotificationData(
-                eventMessage.getEventId(),
-                eventMessage.getEventName(),
-                        eventMessage.getOwnerId(),
-                        null
-        ));
+                NotificationData.builder()
+                        .eventId(eventMessage.getEventId())
+                        .eventName(eventMessage.getEventName())
+                        .relatedUserId(eventMessage.getOwnerId())
+                        .build()
+        );
 
         Notification notification = new Notification(
                 eventMessage.getSubscriberId(),
@@ -153,18 +154,17 @@ public class NotificationService {
 
     public void handleSubscription(String key, SubscriptionMessageDTO subscriptionMessage) {
         NotificationType notificationType = getStatusFromKey(key);
-        makeNotificationFromSubscription(subscriptionMessage, notificationType);
+        saveNotificationForSubscription(subscriptionMessage, notificationType);
     }
 
-    private void makeNotificationFromSubscription(SubscriptionMessageDTO subscriptionMessage,
-                                                  NotificationType notificationType) {
+    private void saveNotificationForSubscription(SubscriptionMessageDTO subscriptionMessage,
+                                                 NotificationType notificationType) {
         NotificationData data = notificationDataRepository.save(
-                new NotificationData(
-                        null,
-                        null,
-                        subscriptionMessage.getSubscriberId(),
-                        null
-                ));
+                NotificationData
+                        .builder()
+                        .relatedUserId(subscriptionMessage.getSubscriberId())
+                        .build()
+        );
 
         Notification notification = new Notification(
                 subscriptionMessage.getCreatorId(),

@@ -1,20 +1,18 @@
 package ru.championship.joinreal.notification.model;
 
 import jakarta.persistence.*;
-import lombok.AllArgsConstructor;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.RequiredArgsConstructor;
+import lombok.*;
 
 @Entity
 @Table(name = "notifications_data")
 @NoArgsConstructor(force = true)
-@RequiredArgsConstructor
+@AllArgsConstructor
 @Getter
+@Builder
 public class NotificationData {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private long id;
+    private Long id;
 
     @Column(name = "event_id")
     private final Long eventId;
@@ -22,8 +20,8 @@ public class NotificationData {
     @Column(name = "event_name")
     private final String eventName;
 
-    @Column(name = "event_owner_id")
-    private final Long eventOwnerId;
+    @Column(name = "related_user_id")
+    private final Long relatedUserId;
 
     @Column(name = "comment")
     private final String comment;
