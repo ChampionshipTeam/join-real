@@ -5,3 +5,5 @@ databaseChangeLog:
       file: db/changelog/changes/003-alter-notifications-data.yaml
   - include:
       file: db/changelog/changes/001-create-notifications.yaml
+  - include:
+      file: db/changelog/changes/004-update-notification-type-check.yaml

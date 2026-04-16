@@ -48,8 +48,7 @@ databaseChangeLog:
               ALTER TABLE notifications
                 ADD CONSTRAINT chk_notification_type
                 CHECK (notification_type IN ('APPROVED_APPLICATION', 'REJECTED_APPLICATION', 'PENDING_APPLICATION', 
-                                             'OPEN_EVENT', 'CLOSED_EVENT', 'CANCELLED_EVENT', 'SUSPENDED_EVENT', 
-                                             'SUBSCRIBED_USER'));
+                                             'OPEN_EVENT', 'CLOSED_EVENT', 'CANCELLED_EVENT', 'SUSPENDED_EVENT'));
 
         - createIndex:
             indexName: idx_notifications_user_is_read
