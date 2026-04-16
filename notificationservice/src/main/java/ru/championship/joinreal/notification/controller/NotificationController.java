@@ -18,8 +18,6 @@ import ru.championship.joinreal.notification.dto.NotificationResponse;
 import ru.championship.joinreal.notification.dto.NotificationsListResponse;
 import ru.championship.joinreal.notification.service.NotificationService;
 
-import java.util.List;
-
 @RestController
 @RequestMapping("notifications")
 @Validated
@@ -92,14 +90,14 @@ public class NotificationController {
             @RequestParam(defaultValue = "false") boolean unread,
             @Parameter(description = "Maximum number of notifications", example = "20")
             @RequestParam(defaultValue = "20") @Min(1) int count,
+            @Parameter(description = "Cursor: last notification ID received (optional)")
+            @RequestParam(required = false) @Min(1) Long lastId,
             @AuthenticationPrincipal String userIdFromJWT
     ) {
         long userId = Long.parseLong(userIdFromJWT);
-        log.info("Getting notifications for user with id: {} with parameters: unread = {}, count = {}",
-                userId, unread, count);
+        log.info("Getting notifications for user with id: {} with parameters: unread = {}, count = {}, lastId = {}",
+                userId, unread, count, lastId);
 
-        List<NotificationResponse> notifications = notificationService.getUserNotifications(userId, unread, count);
-
-        return ResponseEntity.ok(new NotificationsListResponse(notifications));
+        return ResponseEntity.ok(notificationService.getUserNotifications(userId, unread, count, lastId));
     }
 }
