@@ -137,12 +137,12 @@ public class NotificationService {
                 new NotificationData(
                 eventMessage.getEventId(),
                 eventMessage.getEventName(),
-                        null,
+                        eventMessage.getOwnerId(),
                         null
         ));
 
         Notification notification = new Notification(
-                eventMessage.getOwnerId(),
+                eventMessage.getSubscriberId(),
                 notificationType,
                 eventMessage.getCreatedAt(),
                 data

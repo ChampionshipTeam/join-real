@@ -71,8 +71,10 @@ public class EventService {
 
         log.info("Event {} successfully created by user {}", saved.getId(), ownerId);
 
-        //Пока отправляем создателю позже будет исправлено на отправку подписчикам
-        eventPublisher.publishEvent(new EventCreatedEvent(saved));
+        for (CreatorSubscription creatorSubscription : creatorSubscriptionRepository
+                .findById_CreatorIdOrderByCreatedAtDesc(ownerId)) {
+            eventPublisher.publishEvent(new EventCreatedEvent(saved, creatorSubscription.getSubscriberId()));
+        }
 
         return eventMapper.toDTO(saved);
     }
