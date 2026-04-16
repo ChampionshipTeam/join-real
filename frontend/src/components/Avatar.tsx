@@ -15,7 +15,7 @@ interface AvatarProps {
 
 export const Avatar: React.FC<AvatarProps> = ({ 
   userId, 
-  nickname, 
+  nickname: initialNickname, 
   size = 'md', 
   className = '', 
   editable = false,
@@ -23,6 +23,20 @@ export const Avatar: React.FC<AvatarProps> = ({
   isUploading = false
 }) => {
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
+
+  // Подгружаем данные пользователя, если никнейм не передан (для фоллбэка на букву)
+  const { data: user } = useQuery({
+    queryKey: ['user', userId],
+    queryFn: async () => {
+      if (!userId || userId === 'me') return null;
+      const response = await api.get(`/user/${userId}`);
+      return response.data;
+    },
+    enabled: !!userId && !initialNickname && userId !== 'me',
+    staleTime: 5 * 60 * 1000,
+  });
+
+  const nickname = initialNickname || user?.nickname;
 
   // Используем useQuery для глобального кеширования блоба аватара
   const { data: blob, isLoading: isBlobLoading, isError } = useQuery({

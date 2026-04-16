@@ -4,7 +4,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Layout } from '../components/Layout';
 import { Avatar } from '../components/Avatar';
 import api from '../api/client';
-import { MapPin, Calendar, Info, Edit, Phone, X, Save, ChevronLeft, AlertCircle, Mail, Settings, Plus, Users, Search } from 'lucide-react';
+import { MapPin, Calendar, Info, Edit, Phone, X, Save, ChevronLeft, AlertCircle, Mail, Settings, Plus, Users, Search, UserPlus, UserMinus, Loader2 } from 'lucide-react';
 
 interface UserProfile {
   id: number;
@@ -109,6 +109,59 @@ export const ProfilePage = () => {
     }
   });
 
+  // Проверка подписки
+  const { data: subCheck, isLoading: subCheckLoading } = useQuery({
+    queryKey: ['subscription-check', user?.id],
+    queryFn: async () => {
+      const response = await api.get(`/event-subscription/${user?.id}`);
+      return response.data;
+    },
+    enabled: !!user?.id && !isOwnProfile
+  });
+
+  const toggleSubMutation = useMutation({
+    mutationFn: async () => {
+      const isSubscribed = subCheck?.subscribed;
+      if (isSubscribed) {
+        return api.delete(`/event-subscription/${user?.id}`);
+      } else {
+        return api.post(`/event-subscription/${user?.id}`);
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['subscription-check', user?.id] });
+      queryClient.invalidateQueries({ queryKey: ['subscribers', user?.id] });
+      queryClient.invalidateQueries({ queryKey: ['subscribers', 'me'] });
+    }
+  });
+
+  // Запрос подписчиков (только для своего профиля)
+  const { data: subscribersData } = useQuery({
+    queryKey: ['subscribers', 'me'],
+    queryFn: async () => {
+      const response = await api.get('/event-subscription/subscribers', {
+        params: { count: 100 }
+      });
+      return response.data;
+    },
+    enabled: isOwnProfile
+  });
+
+  // Запрос моих подписок (только для своего профиля)
+  const { data: mySubscriptionsData } = useQuery({
+    queryKey: ['my-subscriptions'],
+    queryFn: async () => {
+      const response = await api.get(`/event-subscription/my`, {
+        params: { count: 100 }
+      });
+      return response.data;
+    },
+    enabled: isOwnProfile
+  });
+
+  const subscribersCount = subscribersData?.subscriptions?.length || 0;
+  const subscriptionsCount = mySubscriptionsData?.subscriptions?.length || 0;
+
   const startEdit = () => {
     if (user) {
       setEditData({
@@ -198,10 +251,47 @@ export const ProfilePage = () => {
                   <p className="text-slate-500 font-medium flex items-center justify-center md:justify-start gap-1.5 font-black uppercase tracking-widest text-[10px]">
                     <MapPin className="w-4 h-4 text-red-400" /> {user.city || 'Город не указан'}
                   </p>
+                  
+                  {!isOwnProfile && (
+                    <div className="mt-4 flex justify-center md:justify-start">
+                      <button 
+                        onClick={() => toggleSubMutation.mutate()}
+                        disabled={subCheckLoading || toggleSubMutation.isPending}
+                        className={`flex items-center gap-2 px-6 py-2.5 rounded-2xl text-[10px] font-black uppercase tracking-[0.15em] transition-all shadow-sm ${
+                          subCheck?.subscribed 
+                            ? 'bg-white text-slate-400 border border-slate-200 hover:border-red-200 hover:text-red-500' 
+                            : 'bg-blue-600 text-white hover:bg-blue-700 shadow-blue-100'
+                        }`}
+                      >
+                        {toggleSubMutation.isPending ? (
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        ) : subCheck?.subscribed ? (
+                          <UserMinus className="w-3.5 h-3.5" />
+                        ) : (
+                          <UserPlus className="w-3.5 h-3.5" />
+                        )}
+                        {subCheck?.subscribed ? 'Вы подписаны' : 'Подписаться'}
+                      </button>
+                    </div>
+                  )}
+
                   {isOwnProfile && authMe && (
                     <p className={`font-medium flex items-center justify-center md:justify-start gap-1.5 font-black uppercase tracking-widest text-[10px] mt-1 ${authMe.email ? 'text-slate-500' : 'text-red-500/70'}`}>
                       <Mail className={`w-4 h-4 ${authMe.email ? 'text-blue-400' : 'text-red-400'}`} /> {authMe.email || 'Email не указан'}
                     </p>
+                  )}
+
+                  {isOwnProfile && (
+                    <div className="flex justify-center md:justify-start gap-8 mt-6 pt-6 border-t border-slate-50">
+                      <div className="flex flex-col items-center md:items-start cursor-pointer group">
+                        <span className="text-2xl font-black text-slate-900 group-hover:text-blue-600 transition-colors">{subscribersCount}</span>
+                        <span className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em]">Подписчики</span>
+                      </div>
+                      <div className="flex flex-col items-center md:items-start cursor-pointer group">
+                        <span className="text-2xl font-black text-slate-900 group-hover:text-blue-600 transition-colors">{subscriptionsCount}</span>
+                        <span className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em]">Подписки</span>
+                      </div>
+                    </div>
                   )}
                 </>
               )}
@@ -348,4 +438,3 @@ export const ProfilePage = () => {
                </Layout>
                );
                };
-

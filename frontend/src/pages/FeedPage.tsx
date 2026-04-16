@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import api from '../api/client';
 import { Layout } from '../components/Layout';
 import { Avatar } from '../components/Avatar';
-import { Filter, Calendar, MapPin, Search, Users, Clock } from 'lucide-react';
+import { Filter, Calendar, MapPin, Search, Users, Clock, CheckCircle2 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 interface Event {
@@ -14,7 +14,23 @@ interface Event {
   start_time: string;
   required_participants: number;
   owner_id: string;
+  is_subscribed_to_owner: boolean;
 }
+
+// Вспомогательный компонент для загрузки никнейма пользователя
+const UserNickname = ({ userId, className }: { userId: string | number, className?: string }) => {
+  const { data: user, isLoading } = useQuery({
+    queryKey: ['user', userId],
+    queryFn: async () => {
+      const response = await api.get(`/user/${userId}`);
+      return response.data;
+    },
+    staleTime: 5 * 60 * 1000,
+  });
+
+  if (isLoading) return <span className="animate-pulse bg-slate-200 h-3 w-20 rounded inline-block"></span>;
+  return <span className={className}>{user?.nickname || `Организатор #${userId}`}</span>;
+};
 
 export const FeedPage = () => {
   const [filters, setFilters] = useState({
@@ -22,6 +38,14 @@ export const FeedPage = () => {
     tags: '',
     eventDateFrom: '',
     eventDateTo: ''
+  });
+
+  const { data: me } = useQuery({
+    queryKey: ['me'],
+    queryFn: async () => {
+      const response = await api.get('/user/me');
+      return response.data;
+    }
   });
 
   const { data, isLoading, error } = useQuery<{events: Event[]}>({
@@ -111,42 +135,68 @@ export const FeedPage = () => {
             </div>
           ) : (
             <div className="grid gap-4">
-              {events.map((event) => (
-                <Link 
-                  key={event.id} 
-                  to={`/events/${event.id}`}
-                  className="bg-white p-6 rounded-3xl shadow-xl shadow-slate-100/50 border border-slate-100 hover:border-blue-300 hover:shadow-blue-100 transition-all group flex items-center gap-6"
-                >
-                  <Avatar 
-                    userId={event.owner_id} 
-                    size="md" 
-                    className="shadow-lg shadow-blue-100 group-hover:scale-110 transition-transform" 
-                  />
-                  
-                  <div className="flex-1 min-w-0">
-                    <div className="flex justify-between items-start mb-2">
-                      <h3 className="text-xl font-black text-slate-900 group-hover:text-blue-600 transition-colors tracking-tight truncate pr-4">
-                        {event.title}
-                      </h3>
+              {events.map((event) => {
+                const isOwnEvent = me && String(event.owner_id) === String(me.id);
+                const isSubscribed = event.is_subscribed_to_owner;
+
+                return (
+                  <Link 
+                    key={event.id} 
+                    to={`/events/${event.id}`}
+                    className="bg-white p-6 rounded-3xl shadow-xl shadow-slate-100/50 border border-slate-100 hover:border-blue-300 hover:shadow-blue-100 transition-all group flex flex-col gap-4"
+                  >
+                    <div className="flex justify-between items-start">
+                      <div className="flex items-center gap-4">
+                        <Avatar 
+                          userId={event.owner_id} 
+                          size="md" 
+                          className="shadow-md shadow-blue-50 group-hover:scale-110 transition-transform" 
+                        />
+                        
+                        <div className="flex flex-col">
+                          <h3 className="text-lg font-black text-slate-900 group-hover:text-blue-600 transition-colors tracking-tight leading-none mb-2">
+                            {event.title}
+                          </h3>
+                          <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.1em]">
+                            <span className="text-slate-400">
+                              <UserNickname userId={event.owner_id} />
+                            </span>
+                            {isOwnEvent ? (
+                              <span className="text-blue-600">
+                                (Ваше мероприятие)
+                              </span>
+                            ) : isSubscribed && (
+                              <span className="text-blue-600">
+                                (Вы подписаны)
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      </div>
                       <div className="flex items-center gap-1.5 px-3 py-1 bg-blue-50 text-blue-600 rounded-full text-[10px] font-black uppercase tracking-wider shrink-0">
                         <Users className="w-3 h-3" /> {event.required_participants}
                       </div>
                     </div>
                     
-                    <div className="flex flex-wrap gap-x-6 gap-y-2 text-xs font-bold text-slate-400 uppercase tracking-widest">
-                      <div className="flex items-center gap-1.5">
-                        <Calendar className="w-4 h-4 text-blue-500" /> {event.event_date}
+                    <div className="flex justify-between items-end pt-3 border-t border-slate-50">
+                      <div className="flex flex-wrap gap-x-6 gap-y-2 text-xs font-bold text-slate-400 uppercase tracking-widest">
+                        <div className="flex items-center gap-1.5">
+                          <Calendar className="w-4 h-4 text-blue-500" /> {event.event_date}
+                        </div>
+                        <div className="flex items-center gap-1.5">
+                          <Clock className="w-4 h-4 text-blue-500" /> {event.start_time}
+                        </div>
+                        <div className="flex items-center gap-1.5">
+                          <MapPin className="w-4 h-4 text-red-500" /> {event.city}
+                        </div>
                       </div>
-                      <div className="flex items-center gap-1.5">
-                        <Clock className="w-4 h-4 text-blue-500" /> {event.start_time}
-                      </div>
-                      <div className="flex items-center gap-1.5">
-                        <MapPin className="w-4 h-4 text-red-500" /> {event.city}
-                      </div>
+
+                      {/* Место под кнопку Избранное (в будущем) */}
+                      <div className="w-10 h-10 flex-shrink-0"></div>
                     </div>
-                  </div>
-                </Link>
-              ))}
+                  </Link>
+                );
+              })}
             </div>
           )}
         </div>
