@@ -32,6 +32,7 @@ import ru.championship.joinreal.event.repository.CreatorSubscriptionRepository;
 import ru.championship.joinreal.event.repository.EventRepository;
 import ru.championship.joinreal.event.service.kafka.EventCreatedApplication;
 import ru.championship.joinreal.event.service.kafka.EventCreatedEvent;
+import ru.championship.joinreal.event.service.kafka.EventCreatedSubscription;
 
 import java.time.Instant;
 import java.time.LocalDate;
@@ -360,11 +361,11 @@ public class EventService {
                 .id(new CreatorSubscriptionId(subscriberId, creatorId))
                 .build();
 
-        creatorSubscriptionRepository.save(subscription);
+        CreatorSubscription saved = creatorSubscriptionRepository.save(subscription);
 
         log.info("User {} successfully subscribed to creator {}", subscriberId, creatorId);
 
-        // TODO: NotificationService — уведомить криэйтора о новом подписчике
+        eventPublisher.publishEvent(new EventCreatedSubscription(saved));
     }
 
     @Transactional

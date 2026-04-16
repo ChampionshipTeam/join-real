@@ -11,7 +11,8 @@ public enum NotificationType {
     OPEN_EVENT ("OPEN"),
     CLOSED_EVENT ("CLOSED"),
     CANCELLED_EVENT ("CANCELLED"),
-    SUSPENDED_EVENT ("SUSPENDED");
+    SUSPENDED_EVENT ("SUSPENDED"),
+    SUBSCRIBED_USER("SUBSCRIBED");
 
     private final String status;
 

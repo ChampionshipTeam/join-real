@@ -23,8 +23,18 @@ public interface NotificationMapper {
         }
 
         Map<String, String> dataMap = new HashMap<>();
-        dataMap.put("event_id", String.valueOf(data.getEventId()));
-        dataMap.put("event_name", data.getEventName());
+
+        if (data.getEventId() != null) {
+            dataMap.put("event_id", String.valueOf(data.getEventId()));
+        }
+
+        if (data.getEventName() != null) {
+            dataMap.put("event_name", data.getEventName());
+        }
+
+        if (data.getEventOwnerId() != null) {
+            dataMap.put("event_owner_id", String.valueOf(data.getEventOwnerId()));
+        }
 
         if (data.getComment() != null) {
             dataMap.put("comment", data.getComment());
