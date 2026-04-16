@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useQuery, useQueries } from '@tanstack/react-query';
 import api from '../api/client';
 import { Layout } from '../components/Layout';
+import { Avatar } from '../components/Avatar';
 import { 
   Calendar, 
   Clock, 
@@ -29,6 +30,7 @@ interface Event {
   title: string;
   event_date: string;
   start_time: string;
+  owner_id: number;
   status: 'DRAFT' | 'OPEN' | 'CLOSED' | 'COMPLETED' | 'CANCELLED';
 }
 
@@ -152,33 +154,41 @@ export const ApplicationsPage = () => {
                   {/* Основная часть (слева) */}
                   <Link 
                     to={event ? `/events/${event.id}` : '#'} 
-                    className="flex-1 p-6 flex flex-col justify-center min-w-0"
+                    className="flex-1 p-6 flex items-center gap-6 min-w-0"
                   >
-                    {eventQuery.isLoading ? (
-                      <div className="animate-pulse space-y-2">
-                        <div className="h-6 bg-slate-100 rounded w-3/4"></div>
-                        <div className="h-4 bg-slate-50 rounded w-1/2"></div>
-                      </div>
-                    ) : event ? (
-                      <>
-                        <h3 className="text-xl font-black text-slate-900 mb-2 truncate group-hover:text-blue-600 transition-colors">
-                          {event.title}
-                        </h3>
-                        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm font-bold uppercase tracking-wider">
-                          <span className="text-slate-400 flex items-center gap-1.5">
-                            <Calendar className="w-4 h-4 text-blue-500" /> {event.event_date}
-                          </span>
-                          <span className="text-slate-400 flex items-center gap-1.5">
-                            <Clock className="w-4 h-4 text-blue-500" /> {event.start_time}
-                          </span>
-                          <span className={`${eventInfo?.color} ml-1`}>
-                            {eventInfo?.text}
-                          </span>
+                    <Avatar 
+                      userId={event?.owner_id} 
+                      size="md" 
+                      className="shadow-lg shadow-blue-50 group-hover:scale-105 transition-transform"
+                    />
+                    
+                    <div className="flex-1 min-w-0">
+                      {eventQuery.isLoading ? (
+                        <div className="animate-pulse space-y-2">
+                          <div className="h-6 bg-slate-100 rounded w-3/4"></div>
+                          <div className="h-4 bg-slate-50 rounded w-1/2"></div>
                         </div>
-                      </>
-                    ) : (
-                      <span className="text-slate-400 font-bold italic">Информация о событии недоступна</span>
-                    )}
+                      ) : event ? (
+                        <>
+                          <h3 className="text-xl font-black text-slate-900 mb-2 truncate group-hover:text-blue-600 transition-colors">
+                            {event.title}
+                          </h3>
+                          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm font-bold uppercase tracking-wider">
+                            <span className="text-slate-400 flex items-center gap-1.5">
+                              <Calendar className="w-4 h-4 text-blue-500" /> {event.event_date}
+                            </span>
+                            <span className="text-slate-400 flex items-center gap-1.5">
+                              <Clock className="w-4 h-4 text-blue-500" /> {event.start_time}
+                            </span>
+                            <span className={`${eventInfo?.color} ml-1`}>
+                              {eventInfo?.text}
+                            </span>
+                          </div>
+                        </>
+                      ) : (
+                        <span className="text-slate-400 font-bold italic">Информация о событии недоступна</span>
+                      )}
+                    </div>
                   </Link>
 
                   {/* Краткое поле (справа) */}

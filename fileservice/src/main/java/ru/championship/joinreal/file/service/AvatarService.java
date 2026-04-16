@@ -1,6 +1,7 @@
 package ru.championship.joinreal.file.service;
 
 import io.minio.*;
+import jakarta.annotation.PostConstruct;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -32,6 +33,15 @@ public class AvatarService {
     private final FileRepository fileRepository;
     private final UserFileRepository userFileRepository;
     private final FileValidator fileValidator;
+
+    @PostConstruct
+    public void init() {
+        try {
+            ensureBucketExists();
+        } catch (Exception e) {
+            log.error("Failed to create bucket: {}", minioConfig.getBucket(), e);
+        }
+    }
 
     @Transactional
     public void uploadAvatar(Long userId, byte[] data) {
