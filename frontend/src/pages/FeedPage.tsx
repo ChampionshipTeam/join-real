@@ -147,36 +147,27 @@ export const FeedPage = () => {
                   >
                     <div className="flex justify-between items-start">
                       <div className="flex items-center gap-4">
-                        <div className="relative">
-                          <Avatar 
-                            userId={event.owner_id} 
-                            size="md" 
-                            className={`transition-transform group-hover:scale-110 ${
-                              isSubscribed || isOwnEvent ? 'ring-4 ring-blue-500/20 border-2 border-white' : 'shadow-md shadow-blue-50'
-                            }`} 
-                          />
-                          {(isSubscribed || isOwnEvent) && (
-                            <div className="absolute -top-1 -right-1 bg-blue-600 rounded-full p-1 border-2 border-white shadow-lg animate-in zoom-in duration-300">
-                              <CheckCircle2 className="w-2.5 h-2.5 text-white" />
-                            </div>
-                          )}
-                        </div>
+                        <Avatar 
+                          userId={event.owner_id} 
+                          size="md" 
+                          className="shadow-md shadow-blue-50 group-hover:scale-110 transition-transform" 
+                        />
                         
                         <div className="flex flex-col">
                           <h3 className="text-lg font-black text-slate-900 group-hover:text-blue-600 transition-colors tracking-tight leading-none mb-2">
                             {event.title}
                           </h3>
-                          <div className="flex items-center gap-2">
-                            <span className="text-[10px] font-black text-slate-400 uppercase tracking-[0.1em]">
+                          <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.1em]">
+                            <span className="text-slate-400">
                               <UserNickname userId={event.owner_id} />
                             </span>
                             {isOwnEvent ? (
-                              <span className="px-2 py-0.5 bg-blue-600 text-white rounded-lg text-[10px] font-black uppercase tracking-tighter shadow-sm shadow-blue-100">
-                                Ваше мероприятие
+                              <span className="text-blue-600">
+                                (Ваше мероприятие)
                               </span>
                             ) : isSubscribed && (
-                              <span className="px-2 py-0.5 bg-blue-600 text-white rounded-lg text-[10px] font-black uppercase tracking-tighter shadow-sm shadow-blue-100">
-                                Вы подписаны
+                              <span className="text-blue-600">
+                                (Вы подписаны)
                               </span>
                             )}
                           </div>
