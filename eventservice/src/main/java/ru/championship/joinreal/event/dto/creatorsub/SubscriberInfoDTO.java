@@ -12,11 +12,11 @@ import java.time.Instant;
 @Schema(description = "Информация о подписчике")
 public class SubscriberInfoDTO {
 
-    @JsonProperty("subscriberId")
+    @JsonProperty("subscriber_id")
     @Schema(description = "ID подписчика", example = "123", accessMode = Schema.AccessMode.READ_ONLY)
     private final Long subscriberId;
 
-    @JsonProperty("createdAt")
+    @JsonProperty("created_at")
     @Schema(description = "Дата и время создания подписки (ISO 8601)", example = "2026-04-01T12:00:00Z", accessMode = Schema.AccessMode.READ_ONLY)
     private final Instant createdAt;
 }
