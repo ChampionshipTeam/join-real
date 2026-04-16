@@ -22,10 +22,14 @@ public interface CreatorSubscriptionRepository
     List<CreatorSubscription> findById_SubscriberIdAndCreatedAtLessThanOrderByCreatedAtDesc(
             Long subscriberId, Instant createdAtCursor, Pageable pageable);
 
+
     // Мои подписчики (пагинация по createdAt DESC)
     List<CreatorSubscription> findById_CreatorIdOrderByCreatedAtDesc(
             Long creatorId, Pageable pageable);
 
     List<CreatorSubscription> findById_CreatorIdAndCreatedAtLessThanOrderByCreatedAtDesc(
             Long creatorId, Instant createdAtCursor, Pageable pageable);
+
+    List<CreatorSubscription> findById_CreatorIdOrderByCreatedAtDesc(
+            Long creatorId);
 }

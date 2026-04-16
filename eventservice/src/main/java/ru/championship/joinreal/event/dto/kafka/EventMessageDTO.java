@@ -22,6 +22,9 @@ public class EventMessageDTO {
     @JsonProperty("owner_id")
     private long ownerId;
 
+    @JsonProperty("subscriber_id")
+    private long subscriberId;
+
     @JsonProperty("created_at")
     private OffsetDateTime createdAt;
 }

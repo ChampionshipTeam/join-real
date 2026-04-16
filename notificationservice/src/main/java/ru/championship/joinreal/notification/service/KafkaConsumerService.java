@@ -11,6 +11,7 @@ import org.springframework.stereotype.Service;
 import ru.championship.joinreal.notification.data.KafkaConstants;
 import ru.championship.joinreal.notification.dto.ApplicationMessageDTO;
 import ru.championship.joinreal.notification.dto.EventMessageDTO;
+import ru.championship.joinreal.notification.dto.SubscriptionMessageDTO;
 
 @Service
 @AllArgsConstructor
@@ -49,6 +50,23 @@ public class KafkaConsumerService {
             notificationService.handleEventType(eventMessage.key(), eventMessage.value());
         } catch (Exception e) {
             log.error("Couldn't consume message from event topic, because: ", e);
+            throw e;
+        }
+    }
+
+    @KafkaListener(topics = KafkaConstants.SUBSCRIPTION_TOPIC_NAME,
+            containerFactory = KafkaConstants.SUBSCRIPTION_CONTAINER_FACTORY_NAME)
+    @RetryableTopic(
+            attempts = KafkaConstants.NUMBER_ATTEMPTS_FOR_RETRY,
+            dltStrategy = DltStrategy.ALWAYS_RETRY_ON_ERROR,
+            backOff = @BackOff(delay = KafkaConstants.VALUE_DELAY_FOR_BACKOFF,
+                    multiplier = KafkaConstants.VALUE_MULTIPLIER_FOR_BACKOFF)
+    )
+    public void consumeSubscriptions(ConsumerRecord<String, SubscriptionMessageDTO> subscriptionMessage) {
+        try {
+            notificationService.handleSubscription(subscriptionMessage.key(), subscriptionMessage.value());
+        } catch (Exception e) {
+            log.error("Couldn't consume message from subscription topic, because: ", e);
             throw e;
         }
     }
