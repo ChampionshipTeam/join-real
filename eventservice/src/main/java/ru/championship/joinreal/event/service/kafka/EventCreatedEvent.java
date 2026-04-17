@@ -8,4 +8,5 @@ import ru.championship.joinreal.event.entity.Event;
 @Getter
 public class EventCreatedEvent {
     private final Event event;
+    private final Long subscriberId;
 }

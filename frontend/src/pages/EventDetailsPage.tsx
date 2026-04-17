@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Layout } from '../components/Layout';
+import { Avatar } from '../components/Avatar';
 import api from '../api/client';
 import { Calendar, MapPin, Users, ChevronLeft, CheckCircle, Clock, XCircle, AlertCircle, User as UserIcon, QrCode } from 'lucide-react';
 import { ScannerModal } from '../components/ScannerModal';
@@ -49,6 +50,15 @@ export const EventDetailsPage = () => {
       const response = await api.get(`/event/${id}`);
       return response.data;
     }
+  });
+
+  const { data: owner } = useQuery({
+    queryKey: ['user', event?.owner_id],
+    queryFn: async () => {
+      const response = await api.get(`/user/${event?.owner_id}`);
+      return response.data;
+    },
+    enabled: !!event?.owner_id && event?.owner_id !== currentUser?.id
   });
 
   const { data: appsData, isLoading: appsLoading } = useQuery<{applications: Application[]}>({
@@ -156,8 +166,8 @@ export const EventDetailsPage = () => {
                       <div key={req.id} className="bg-slate-50 rounded-3xl border border-slate-100 flex items-stretch overflow-hidden group hover:bg-white hover:shadow-xl hover:shadow-slate-100 transition-all">
                         {/* Левая часть: Игрок */}
                         <div className="flex-1 p-6 flex items-center gap-4 min-w-0">
-                           <Link to={`/profile/${req.user_id}`} className="w-12 h-12 bg-white rounded-2xl flex items-center justify-center shadow-sm border border-slate-100 shrink-0 hover:scale-105 transition-transform">
-                              <UserIcon className="w-6 h-6 text-slate-300" />
+                           <Link to={`/profile/${req.user_id}`} className="hover:scale-105 transition-transform shrink-0">
+                              <Avatar userId={req.user_id} size="md" />
                            </Link>
                            <Link to={`/profile/${req.user_id}`} className="font-black text-slate-900 tracking-tight text-lg truncate hover:text-blue-600 transition-colors">
                               <UserNickname userId={req.user_id} />
@@ -261,12 +271,17 @@ export const EventDetailsPage = () => {
                 <UserIcon className="w-3 h-3" /> Организатор
               </h3>
               <div className="flex items-center gap-4">
-                 <Link to={isCreator ? "/profile" : `/profile/${event.owner_id}`} className="w-14 h-14 bg-gradient-to-br from-blue-400 to-blue-600 rounded-2xl flex items-center justify-center font-black text-2xl shadow-lg uppercase hover:scale-105 transition-transform shrink-0">
-                    {isCreator ? 'ВЫ' : <UserIcon className="w-8 h-8 text-white opacity-50" />}
+                 <Link to={isCreator ? "/profile" : `/profile/${event.owner_id}`} className="hover:scale-105 transition-transform shrink-0">
+                    <Avatar 
+                      userId={event.owner_id} 
+                      nickname={isCreator ? currentUser?.nickname : owner?.nickname} 
+                      size="lg" 
+                      className="shadow-lg shadow-blue-500/20"
+                    />
                  </Link>
-                 <div className="min-w-0">
-                    <Link to={isCreator ? "/profile" : `/profile/${event.owner_id}`} className="font-black text-lg tracking-tight hover:text-blue-400 transition-colors block truncate">
-                      {isCreator ? 'Это ваше событие' : <UserNickname userId={event.owner_id} />}
+                 <div className="min-w-0 flex-1">
+                    <Link to={isCreator ? "/profile" : `/profile/${event.owner_id}`} className="font-black text-lg leading-tight tracking-tight hover:text-blue-400 transition-colors">
+                      {isCreator ? 'Это ваше мероприятие' : <UserNickname userId={event.owner_id} />}
                     </Link>
                  </div>
               </div>

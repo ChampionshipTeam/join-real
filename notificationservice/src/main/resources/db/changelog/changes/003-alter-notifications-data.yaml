@@ -1,0 +1,22 @@
+databaseChangeLog:
+  - changeSet:
+      id: 003-alter-notifications-data
+      author: ilyap
+      changes:
+        - dropNotNullConstraint:
+            tableName: notifications_data
+            columnName: event_id
+            columnDataType: bigint
+        - dropNotNullConstraint:
+            tableName: notifications_data
+            columnName: event_name
+            columnDataType: varchar(255)
+
+        - addColumn:
+            tableName: notifications_data
+            columns:
+              - column:
+                  name: related_user_id
+                  type: bigint
+                  constraints:
+                    nullable: true

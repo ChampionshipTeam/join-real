@@ -18,9 +18,10 @@ public class EventKafkaPublisher {
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void handleEventCreated(EventCreatedEvent eventCreatedEvent) {
         Event event = eventCreatedEvent.getEvent();
+        Long subscriberId = eventCreatedEvent.getSubscriberId();
 
         String key = event.getStatus() + "_" + event.getId();
-        EventMessageDTO eventMessage = eventMessageMapper.toDto(event);
+        EventMessageDTO eventMessage = eventMessageMapper.toDto(event, subscriberId);
 
         eventProducer.send(key, eventMessage);
     }

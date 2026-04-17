@@ -10,8 +10,8 @@ import java.time.ZoneOffset;
 @Mapper(componentModel = "spring", imports = ZoneOffset.class)
 public interface EventMessageMapper {
 
-    @Mapping(source = "title", target = "eventName")
-    @Mapping(source = "id", target = "eventId")
+    @Mapping(target = "eventName", expression = "java(event.getTitle())")
+    @Mapping(target = "eventId", expression = "java(event.getId())")
     @Mapping(target = "createdAt", expression = "java(event.getCreatedAt().atOffset(ZoneOffset.UTC))")
-    EventMessageDTO toDto(Event event);
+    EventMessageDTO toDto(Event event, Long subscriberId);
 }

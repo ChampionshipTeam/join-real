@@ -30,6 +30,7 @@ import ru.championship.joinreal.event.repository.EventRepository;
 import ru.championship.joinreal.event.repository.FavoriteEventRepository;
 import ru.championship.joinreal.event.service.kafka.EventCreatedApplication;
 import ru.championship.joinreal.event.service.kafka.EventCreatedEvent;
+import ru.championship.joinreal.event.service.kafka.EventCreatedSubscription;
 
 import java.time.Instant;
 import java.time.LocalDate;
@@ -67,7 +68,12 @@ public class EventService {
 
         log.info("Event {} successfully created by user {}", saved.getId(), ownerId);
 
-        eventPublisher.publishEvent(new EventCreatedEvent(saved));
+        // Отправляем уведомления всем подписчикам организатора
+        List<CreatorSubscription> subscriptions = creatorSubscriptionRepository
+                .findById_CreatorIdOrderByCreatedAtDesc(ownerId, Pageable.unpaged());
+        for (CreatorSubscription subscription : subscriptions) {
+            eventPublisher.publishEvent(new EventCreatedEvent(saved, subscription.getSubscriberId()));
+        }
 
         return eventMapper.toDTO(saved);
     }
@@ -368,9 +374,11 @@ public class EventService {
                 .id(new CreatorSubscriptionId(subscriberId, creatorId))
                 .build();
 
-        creatorSubscriptionRepository.save(subscription);
+        CreatorSubscription saved = creatorSubscriptionRepository.save(subscription);
 
         log.info("User {} successfully subscribed to creator {}", subscriberId, creatorId);
+
+        eventPublisher.publishEvent(new EventCreatedSubscription(saved));
     }
 
     @Transactional

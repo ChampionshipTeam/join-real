@@ -5,6 +5,7 @@ import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Limit;
 import org.springframework.stereotype.Service;
+import ru.championship.joinreal.notification.dto.SubscriptionMessageDTO;
 import ru.championship.joinreal.notification.mapper.NotificationMapper;
 import ru.championship.joinreal.notification.dto.ApplicationMessageDTO;
 import ru.championship.joinreal.notification.dto.EventMessageDTO;
@@ -97,23 +98,25 @@ public class NotificationService {
 
     public void handleApplicationType(String key, ApplicationMessageDTO applicationMessage) {
         NotificationType notificationType = getStatusFromKey(key);
-        makeNotificationFromApplication(applicationMessage, notificationType);
+        saveNotificationForApplication(applicationMessage, notificationType);
     }
 
     private NotificationType getStatusFromKey(String key) {
         return NotificationType.fromStatusString(key.split("_")[0]);
     }
 
-    private void makeNotificationFromApplication(ApplicationMessageDTO applicationMessage,
-                                                 NotificationType notificationType) {
+    private void saveNotificationForApplication(ApplicationMessageDTO applicationMessage,
+                                                NotificationType notificationType) {
         NotificationData data = notificationDataRepository.save(
-                new NotificationData(
-                applicationMessage.getEventId(),
-                applicationMessage.getEventName(),
-                (applicationMessage.getComment() != null && !applicationMessage.getComment().trim().isEmpty()) ?
-                        applicationMessage.getComment().trim() :
-                        null
-        ));
+                NotificationData.builder()
+                        .eventId(applicationMessage.getEventId())
+                        .eventName(applicationMessage.getEventName())
+                        .comment((applicationMessage.getComment() != null && !applicationMessage
+                                .getComment().trim().isEmpty()) ?
+                                applicationMessage.getComment().trim() :
+                                null)
+                        .build()
+        );
 
         Notification notification = new Notification(
                 applicationMessage.getOwnerId(),
@@ -127,19 +130,20 @@ public class NotificationService {
 
     public void handleEventType(String key, EventMessageDTO eventMessage) {
         NotificationType notificationType = getStatusFromKey(key);
-        makeNotificationFromEvent(eventMessage, notificationType);
+        saveNotificationForEvent(eventMessage, notificationType);
     }
 
-    private void  makeNotificationFromEvent(EventMessageDTO eventMessage, NotificationType notificationType) {
+    private void saveNotificationForEvent(EventMessageDTO eventMessage, NotificationType notificationType) {
         NotificationData data = notificationDataRepository.save(
-                new NotificationData(
-                eventMessage.getEventId(),
-                eventMessage.getEventName(),
-                null
-        ));
+                NotificationData.builder()
+                        .eventId(eventMessage.getEventId())
+                        .eventName(eventMessage.getEventName())
+                        .relatedUserId(eventMessage.getOwnerId())
+                        .build()
+        );
 
         Notification notification = new Notification(
-                eventMessage.getOwnerId(),
+                eventMessage.getSubscriberId(),
                 notificationType,
                 eventMessage.getCreatedAt(),
                 data
@@ -147,4 +151,29 @@ public class NotificationService {
 
         notificationRepository.save(notification);
     }
+
+    public void handleSubscription(String key, SubscriptionMessageDTO subscriptionMessage) {
+        NotificationType notificationType = getStatusFromKey(key);
+        saveNotificationForSubscription(subscriptionMessage, notificationType);
+    }
+
+    private void saveNotificationForSubscription(SubscriptionMessageDTO subscriptionMessage,
+                                                 NotificationType notificationType) {
+        NotificationData data = notificationDataRepository.save(
+                NotificationData
+                        .builder()
+                        .relatedUserId(subscriptionMessage.getSubscriberId())
+                        .build()
+        );
+
+        Notification notification = new Notification(
+                subscriptionMessage.getCreatorId(),
+                notificationType,
+                subscriptionMessage.getCreatedAt(),
+                data
+        );
+
+        notificationRepository.save(notification);
+    }
+
 }
