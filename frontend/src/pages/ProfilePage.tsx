@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useParams, Link, useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Layout } from '../components/Layout';
-import { AccountSettings } from '../components/AccountSettings';
+import { Avatar } from '../components/Avatar';
 import api from '../api/client';
-import { MapPin, Calendar, Info, Edit, Phone, X, Save, ChevronLeft, AlertCircle, Mail } from 'lucide-react';
+import { MapPin, Calendar, Info, Edit, Phone, X, Save, ChevronLeft, AlertCircle, Mail, Settings, Plus, Users, Search, UserPlus, UserMinus, Loader2 } from 'lucide-react';
 
 interface UserProfile {
   id: number;
@@ -15,6 +15,16 @@ interface UserProfile {
   phone_number: string | null;
   about_me: string | null;
   contact_details: string | null;
+}
+
+interface Event {
+  id: string;
+  title: string;
+  city: string;
+  event_date: string;
+  start_time: string;
+  required_participants: number;
+  owner_id: string;
 }
 
 export const ProfilePage = () => {
@@ -57,6 +67,17 @@ export const ProfilePage = () => {
     enabled: isOwnProfile
   });
 
+  // 5. Загружаем созданные пользователем мероприятия
+  const { data: eventsData, isLoading: eventsLoading } = useQuery<{events: Event[]}>({
+    queryKey: ['userEvents', user?.id],
+    queryFn: async () => {
+      const response = await api.get(`/event`, { params: { ownerId: user?.id } });
+      return response.data;
+    },
+    enabled: !!user?.id
+  });
+  const createdEvents = eventsData?.events || [];
+
   const updateMutation = useMutation({
     mutationFn: (data: any) => api.patch('/user/me', data),
     onSuccess: () => {
@@ -73,6 +94,73 @@ export const ProfilePage = () => {
       }
     }
   });
+
+  const uploadAvatarMutation = useMutation({
+    mutationFn: async (file: File) => {
+      const buffer = await file.arrayBuffer();
+      return api.post('/profile/avatar', buffer, {
+        headers: {
+          'Content-Type': 'application/octet-stream'
+        }
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['user', 'me'] });
+    }
+  });
+
+  // Проверка подписки
+  const { data: subCheck, isLoading: subCheckLoading } = useQuery({
+    queryKey: ['subscription-check', user?.id],
+    queryFn: async () => {
+      const response = await api.get(`/event-subscription/${user?.id}`);
+      return response.data;
+    },
+    enabled: !!user?.id && !isOwnProfile
+  });
+
+  const toggleSubMutation = useMutation({
+    mutationFn: async () => {
+      const isSubscribed = subCheck?.subscribed;
+      if (isSubscribed) {
+        return api.delete(`/event-subscription/${user?.id}`);
+      } else {
+        return api.post(`/event-subscription/${user?.id}`);
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['subscription-check', user?.id] });
+      queryClient.invalidateQueries({ queryKey: ['subscribers', user?.id] });
+      queryClient.invalidateQueries({ queryKey: ['subscribers', 'me'] });
+    }
+  });
+
+  // Запрос подписчиков (только для своего профиля)
+  const { data: subscribersData } = useQuery({
+    queryKey: ['subscribers', 'me'],
+    queryFn: async () => {
+      const response = await api.get('/event-subscription/subscribers', {
+        params: { count: 100 }
+      });
+      return response.data;
+    },
+    enabled: isOwnProfile
+  });
+
+  // Запрос моих подписок (только для своего профиля)
+  const { data: mySubscriptionsData } = useQuery({
+    queryKey: ['my-subscriptions'],
+    queryFn: async () => {
+      const response = await api.get(`/event-subscription/my`, {
+        params: { count: 100 }
+      });
+      return response.data;
+    },
+    enabled: isOwnProfile
+  });
+
+  const subscribersCount = subscribersData?.subscriptions?.length || 0;
+  const subscriptionsCount = mySubscriptionsData?.subscriptions?.length || 0;
 
   const startEdit = () => {
     if (user) {
@@ -123,9 +211,15 @@ export const ProfilePage = () => {
           )}
 
           <div className="flex flex-col md:flex-row items-center gap-8 mb-8">
-            <div className="w-32 h-32 bg-gradient-to-br from-blue-500 to-blue-700 rounded-3xl flex items-center justify-center text-white text-5xl font-black shadow-lg shadow-blue-200">
-              {user.nickname ? user.nickname[0].toUpperCase() : 'U'}
-            </div>
+            <Avatar 
+              userId={user.id} 
+              nickname={user.nickname} 
+              size="xl" 
+              editable={isOwnProfile}
+              onUpload={(file) => uploadAvatarMutation.mutate(file)}
+              isUploading={uploadAvatarMutation.isPending}
+              className="shadow-2xl shadow-blue-200/50 border-4 border-white"
+            />
             
             <div className="text-center md:text-left flex-1">
               {isEditing ? (
@@ -157,10 +251,47 @@ export const ProfilePage = () => {
                   <p className="text-slate-500 font-medium flex items-center justify-center md:justify-start gap-1.5 font-black uppercase tracking-widest text-[10px]">
                     <MapPin className="w-4 h-4 text-red-400" /> {user.city || 'Город не указан'}
                   </p>
+                  
+                  {!isOwnProfile && (
+                    <div className="mt-4 flex justify-center md:justify-start">
+                      <button 
+                        onClick={() => toggleSubMutation.mutate()}
+                        disabled={subCheckLoading || toggleSubMutation.isPending}
+                        className={`flex items-center gap-2 px-6 py-2.5 rounded-2xl text-[10px] font-black uppercase tracking-[0.15em] transition-all shadow-sm ${
+                          subCheck?.subscribed 
+                            ? 'bg-white text-slate-400 border border-slate-200 hover:border-red-200 hover:text-red-500' 
+                            : 'bg-blue-600 text-white hover:bg-blue-700 shadow-blue-100'
+                        }`}
+                      >
+                        {toggleSubMutation.isPending ? (
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        ) : subCheck?.subscribed ? (
+                          <UserMinus className="w-3.5 h-3.5" />
+                        ) : (
+                          <UserPlus className="w-3.5 h-3.5" />
+                        )}
+                        {subCheck?.subscribed ? 'Вы подписаны' : 'Подписаться'}
+                      </button>
+                    </div>
+                  )}
+
                   {isOwnProfile && authMe && (
                     <p className={`font-medium flex items-center justify-center md:justify-start gap-1.5 font-black uppercase tracking-widest text-[10px] mt-1 ${authMe.email ? 'text-slate-500' : 'text-red-500/70'}`}>
                       <Mail className={`w-4 h-4 ${authMe.email ? 'text-blue-400' : 'text-red-400'}`} /> {authMe.email || 'Email не указан'}
                     </p>
+                  )}
+
+                  {isOwnProfile && (
+                    <div className="flex justify-center md:justify-start gap-8 mt-6 pt-6 border-t border-slate-50">
+                      <div className="flex flex-col items-center md:items-start cursor-pointer group">
+                        <span className="text-2xl font-black text-slate-900 group-hover:text-blue-600 transition-colors">{subscribersCount}</span>
+                        <span className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em]">Подписчики</span>
+                      </div>
+                      <div className="flex flex-col items-center md:items-start cursor-pointer group">
+                        <span className="text-2xl font-black text-slate-900 group-hover:text-blue-600 transition-colors">{subscriptionsCount}</span>
+                        <span className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em]">Подписки</span>
+                      </div>
+                    </div>
                   )}
                 </>
               )}
@@ -177,9 +308,14 @@ export const ProfilePage = () => {
                       </button>
                     </>
                   ) : (
-                    <button onClick={startEdit} className="flex items-center gap-2 px-6 py-2.5 bg-slate-900 text-white rounded-xl text-sm font-bold hover:bg-slate-800 transition-all shadow-lg shadow-slate-200">
-                      <Edit className="w-4 h-4" /> Редактировать
-                    </button>
+                    <>
+                      <button onClick={startEdit} className="flex items-center gap-2 px-6 py-2.5 bg-slate-900 text-white rounded-xl text-sm font-bold hover:bg-slate-800 transition-all shadow-lg shadow-slate-200">
+                        <Edit className="w-4 h-4" /> Редактировать
+                      </button>
+                      <Link to="/settings" className="flex items-center gap-2 px-6 py-2.5 bg-slate-100 text-slate-700 hover:bg-slate-200 rounded-xl text-sm font-bold transition-all">
+                        <Settings className="w-4 h-4" /> Настройки
+                      </Link>
+                    </>
                   )}
                 </div>
               )}
@@ -250,12 +386,55 @@ export const ProfilePage = () => {
                </div>
                </div>
                </div>
+
+               {/* Created Events Section */}
+               <div className="mt-8 pt-8 border-t border-slate-100">
+                 <h3 className="font-bold text-slate-700 text-lg flex items-center gap-2 mb-6">
+                   <Calendar className="w-5 h-5 text-blue-500" /> Мероприятия пользователя
+                 </h3>
+
+                 {eventsLoading ? (
+                   <div className="animate-pulse space-y-4">
+                     <div className="h-32 bg-white rounded-3xl border border-slate-100"></div>
+                   </div>
+                 ) : createdEvents.length === 0 ? (
+                   <div className="text-center py-12 bg-slate-50 rounded-[2rem] border-2 border-dashed border-slate-100">
+                     <Search className="w-12 h-12 text-slate-200 mx-auto mb-4" />
+                     <p className="text-slate-400 font-bold uppercase text-[10px] tracking-widest">Нет созданных мероприятий</p>
+                   </div>
+                 ) : (
+                   <div className="flex flex-wrap justify-center gap-4">
+                     {createdEvents.map((event: Event) => (
+                       <Link 
+                         key={event.id} 
+                         to={`/events/${event.id}`}
+                         className="flex-1 min-w-[280px] max-w-md bg-slate-50 p-6 rounded-3xl border border-slate-100 hover:border-blue-300 hover:shadow-xl hover:shadow-slate-100 transition-all group"
+                       >
+                         <div className="flex justify-between items-start mb-3">
+                           <h3 className="text-lg font-black text-slate-900 group-hover:text-blue-600 transition-colors tracking-tight truncate pr-4">
+                             {event.title}
+                           </h3>
+                           <div className="flex items-center shrink-0 gap-1.5 px-3 py-1 bg-blue-100 text-blue-700 rounded-full text-xs font-black uppercase tracking-wider">
+                             <Users className="w-3 h-3" /> {event.required_participants}
+                           </div>
+                         </div>
+                         
+                         <div className="flex flex-wrap gap-4 text-xs font-bold text-slate-400 uppercase tracking-widest">
+                           <div className="flex items-center gap-1.5">
+                             <Calendar className="w-4 h-4 text-blue-500" /> {event.event_date} в {event.start_time}
+                           </div>
+                           <div className="flex items-center gap-1.5">
+                             <MapPin className="w-4 h-4 text-red-500" /> {event.city}
+                           </div>
+                         </div>
+                       </Link>
+                     ))}
+                   </div>
+                 )}
+               </div>
                </div>
 
-               {/* Account Settings (Only for own profile) */}
-               {isOwnProfile && <AccountSettings />}
                </div>
                </Layout>
                );
                };
-

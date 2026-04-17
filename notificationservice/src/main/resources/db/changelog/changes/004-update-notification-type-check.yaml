@@ -1,0 +1,11 @@
+databaseChangeLog:
+  - changeSet:
+      id: 004-update-notification-type-check
+      author: ilyap
+      changes:
+        - sql:
+            sql: |
+              ALTER TABLE notifications DROP CONSTRAINT IF EXISTS chk_notification_type;
+              ALTER TABLE notifications ADD CONSTRAINT chk_notification_type
+              CHECK (notification_type IN ('APPROVED_APPLICATION', 'REJECTED_APPLICATION', 'PENDING_APPLICATION',
+                     'OPEN_EVENT', 'CLOSED_EVENT', 'CANCELLED_EVENT', 'SUSPENDED_EVENT', 'SUBSCRIBED_USER'));

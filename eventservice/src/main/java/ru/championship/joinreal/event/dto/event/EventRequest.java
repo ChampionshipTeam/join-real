@@ -1,4 +1,4 @@
-package ru.championship.joinreal.event.dto;
+package ru.championship.joinreal.event.dto.event;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonProperty;

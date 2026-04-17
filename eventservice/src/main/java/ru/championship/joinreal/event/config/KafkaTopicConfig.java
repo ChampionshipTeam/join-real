@@ -17,4 +17,8 @@ public class KafkaTopicConfig {
     @Bean NewTopic eventTopic() {
         return TopicBuilder.name(KafkaConstants.EVENT_TOPIC_NAME).build();
     }
+
+    @Bean NewTopic subscriptionTopic() {
+        return TopicBuilder.name(KafkaConstants.SUBSCRIPTION_TOPIC_NAME).build();
+    }
 }

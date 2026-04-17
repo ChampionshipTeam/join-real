@@ -1,4 +1,4 @@
-package ru.championship.joinreal.event.dto;
+package ru.championship.joinreal.event.dto.application;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -38,6 +38,6 @@ public class ApplicationDTO {
     private String organizerComment;
 
     @JsonProperty("created_at")
-    @Schema(description = "Дата и время создания заявки", example = "2024-03-15T10:30:00Z", accessMode = Schema.AccessMode.READ_ONLY)
+    @Schema(description = "Дата и время создания заявки в формате ISO 8601", example = "2024-03-15T10:30:00Z", accessMode = Schema.AccessMode.READ_ONLY)
     private Instant createdAt;
 }

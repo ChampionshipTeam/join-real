@@ -1,6 +1,8 @@
 import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import api from '../api/client';
+import { Avatar } from './Avatar';
 import { Home, PlusSquare, User, LogOut, Bell, ClipboardList } from 'lucide-react';
 
 interface LayoutProps {
@@ -10,6 +12,14 @@ interface LayoutProps {
 export const Layout: React.FC<LayoutProps> = ({ children }) => {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+
+  const { data: me } = useQuery({
+    queryKey: ['me'],
+    queryFn: async () => {
+      const response = await api.get('/user/me');
+      return response.data;
+    }
+  });
 
   const handleLogout = () => {
     localStorage.removeItem('token');
@@ -40,8 +50,8 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
             <Link to="/notifications" className="p-2 text-slate-600 hover:bg-slate-100 rounded-lg transition-colors relative" title="Уведомления">
               <Bell className="w-6 h-6" />
             </Link>
-            <Link to="/profile" className="p-2 text-slate-600 hover:bg-slate-100 rounded-lg transition-colors" title="Профиль">
-              <User className="w-6 h-6" />
+            <Link to="/profile" className="p-1 hover:bg-slate-100 rounded-xl transition-all" title="Профиль">
+              <Avatar userId={me?.id} nickname={me?.nickname} size="sm" />
             </Link>
             <button 
               onClick={handleLogout}
@@ -73,9 +83,9 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
             <ClipboardList className="w-6 h-6" />
             <span className="text-[10px]">Заявки</span>
          </Link>
-         <Link to="/profile" className="flex flex-col items-center text-slate-500">
-            <User className="w-6 h-6" />
-            <span className="text-[10px]">Профиль</span>
+         <Link to="/profile" className="flex flex-col items-center gap-0.5">
+            <Avatar userId={me?.id} nickname={me?.nickname} size="sm" />
+            <span className="text-[10px] text-slate-500">Профиль</span>
          </Link>
       </div>
       <div className="h-16 sm:hidden"></div> {/* Spacer for bottom nav */}

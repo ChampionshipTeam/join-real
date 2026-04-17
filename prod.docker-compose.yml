@@ -74,6 +74,43 @@ services:
       timeout: 5s
       retries: 5
 
+  file-postgres:
+    image: postgres:16-alpine
+    container_name: joinreal-file-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: file_db
+      POSTGRES_USER: file_service_user
+      POSTGRES_PASSWORD: file_service_password
+    ports:
+      - "127.0.0.1:5437:5432"
+    volumes:
+      - file_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U file_service_user -d file_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  minio:
+    image: minio/minio:latest
+    container_name: joinreal-minio
+    restart: unless-stopped
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin
+    command: server /data --console-address ":9001"
+    ports:
+      - "127.0.0.1:9000:9000"
+      - "127.0.0.1:9001:9001"
+    volumes:
+      - minio_data:/data
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
   kafka:
     image: apache/kafka:3.9.2
     container_name: joinreal-kafka
@@ -179,9 +216,31 @@ services:
       SPRING_DATASOURCE_PASSWORD: notification_service_password
       SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
     ports:
-      - "127.0.0.1:8085:8085"
+      - "127.0.0.1:8084:8084"
     depends_on:
       notification-postgres:
+        condition: service_healthy
+
+  file-service:
+    image: ghcr.io/championshipteam/joinreal-files:latest
+    build:
+      context: .
+      dockerfile: fileservice/Dockerfile
+    container_name: joinreal-file-service
+    restart: unless-stopped
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://file-postgres:5432/file_db
+      SPRING_DATASOURCE_USERNAME: file_service_user
+      SPRING_DATASOURCE_PASSWORD: file_service_password
+      MINIO_ENDPOINT: http://minio:9000
+      MINIO_ACCESS_KEY: minioadmin
+      MINIO_SECRET_KEY: minioadmin
+    ports:
+      - "127.0.0.1:8085:8085"
+    depends_on:
+      file-postgres:
+        condition: service_healthy
+      minio:
         condition: service_healthy
 
   # ==========================================
@@ -205,4 +264,6 @@ volumes:
   user_postgres_data:
   event_postgres_data:
   notification_postgres_data:
+  file_postgres_data:
+  minio_data:
   kafka_data:
