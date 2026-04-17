@@ -17,10 +17,7 @@ import ru.championship.joinreal.event.dto.event.EventDTO;
 import ru.championship.joinreal.event.dto.event.EventFeedResponse;
 import ru.championship.joinreal.event.dto.event.EventRequest;
 import ru.championship.joinreal.event.dto.kafka.ApplicationMessageDTO;
-import ru.championship.joinreal.event.entity.Application;
-import ru.championship.joinreal.event.entity.CreatorSubscription;
-import ru.championship.joinreal.event.entity.CreatorSubscriptionId;
-import ru.championship.joinreal.event.entity.Event;
+import ru.championship.joinreal.event.entity.*;
 import ru.championship.joinreal.event.entity.enums.ApplicationStatus;
 import ru.championship.joinreal.event.entity.enums.Visibility;
 import ru.championship.joinreal.event.mapper.ApplicationMapper;
@@ -30,15 +27,14 @@ import ru.championship.joinreal.event.mapper.kafka.ApplicationMessageMapper;
 import ru.championship.joinreal.event.repository.ApplicationRepository;
 import ru.championship.joinreal.event.repository.CreatorSubscriptionRepository;
 import ru.championship.joinreal.event.repository.EventRepository;
+import ru.championship.joinreal.event.repository.FavoriteEventRepository;
 import ru.championship.joinreal.event.service.kafka.EventCreatedApplication;
 import ru.championship.joinreal.event.service.kafka.EventCreatedEvent;
 
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalTime;
-import java.util.Arrays;
-import java.util.List;
-import java.util.Set;
+import java.util.*;
 import java.util.stream.Collectors;
 
 @Slf4j
@@ -50,6 +46,7 @@ public class EventService {
     private final EventRepository eventRepository;
     private final ApplicationRepository applicationRepository;
     private final CreatorSubscriptionRepository creatorSubscriptionRepository;
+    private final FavoriteEventRepository favoriteEventRepository;
 
     private final EventMapper eventMapper;
     private final ApplicationMapper applicationMapper;
@@ -70,7 +67,6 @@ public class EventService {
 
         log.info("Event {} successfully created by user {}", saved.getId(), ownerId);
 
-        //Пока отправляем создателю позже будет исправлено на отправку подписчикам
         eventPublisher.publishEvent(new EventCreatedEvent(saved));
 
         return eventMapper.toDTO(saved);
@@ -105,20 +101,28 @@ public class EventService {
         );
 
         final Set<Long> subscribedCreatorIds;
+        final Set<Long> favoritedEventIds;
+
         if (currentUserId != null && !events.isEmpty()) {
             Set<Long> ownerIds = events.stream()
                     .map(Event::getOwnerId)
                     .collect(Collectors.toSet());
             subscribedCreatorIds = eventRepository.findSubscribedCreatorIds(currentUserId, ownerIds);
+
+            Set<Long> eventIds = events.stream()
+                    .map(Event::getId)
+                    .collect(Collectors.toSet());
+            favoritedEventIds = favoriteEventRepository.findFavoriteEventIdsByUserAndEventIds(currentUserId, eventIds);
         } else {
             subscribedCreatorIds = Set.of();
+            favoritedEventIds = Set.of();
         }
 
         List<EventDTO> dtos = events.stream()
                 .map(event -> {
                     EventDTO dto = eventMapper.toDTO(event);
-                    boolean isSubscribed = subscribedCreatorIds.contains(event.getOwnerId());
-                    dto.setSubscribedToOwner(isSubscribed);
+                    dto.setSubscribedToOwner(subscribedCreatorIds.contains(event.getOwnerId()));
+                    dto.setFavourite(favoritedEventIds.contains(event.getId()));
                     return dto;
                 })
                 .collect(Collectors.toList());
@@ -139,8 +143,13 @@ public class EventService {
             boolean isSubscribed = creatorSubscriptionRepository
                     .existsById_SubscriberIdAndId_CreatorId(currentUserId, event.getOwnerId());
             dto.setSubscribedToOwner(isSubscribed);
+
+            boolean isFavourite = favoriteEventRepository
+                    .existsById_UserIdAndId_EventId(currentUserId, id);
+            dto.setFavourite(isFavourite);
         } else {
             dto.setSubscribedToOwner(false);
+            dto.setFavourite(false);
         }
 
         return dto;
@@ -326,7 +335,6 @@ public class EventService {
         }
 
         int limit = (count == null) ? 20 : Math.min(count, 100);
-
         Pageable pageable = PageRequest.of(0, limit);
 
         log.info("User {} is fetching their applications (start={}, count={})", applicantId, start, limit);
@@ -363,8 +371,6 @@ public class EventService {
         creatorSubscriptionRepository.save(subscription);
 
         log.info("User {} successfully subscribed to creator {}", subscriberId, creatorId);
-
-        // TODO: NotificationService — уведомить криэйтора о новом подписчике
     }
 
     @Transactional
@@ -433,6 +439,82 @@ public class EventService {
         log.info("Returned {} subscribers for user {}", dtos.size(), creatorId);
 
         return new SubscriberListResponse(dtos);
+    }
+
+    @Transactional
+    public void addToFavorites(Long userId, Long eventId) {
+        Event event = eventRepository.findById(eventId)
+                .orElseThrow(() -> new ServiceException("Event not found", HttpStatus.NOT_FOUND));
+
+        if (event.getOwnerId().equals(userId)) {
+            throw new ServiceException("Cannot add your own event to favorites", HttpStatus.BAD_REQUEST);
+        }
+
+        if (favoriteEventRepository.existsById_UserIdAndId_EventId(userId, eventId)) {
+            throw new ServiceException("Event already in favorites", HttpStatus.CONFLICT);
+        }
+
+        FavoriteEvent favorite = FavoriteEvent.builder()
+                .id(new FavoriteEventId(userId, eventId))
+                .build();
+
+        favoriteEventRepository.save(favorite);
+        log.info("User {} added event {} to favorites", userId, eventId);
+    }
+
+    @Transactional
+    public void removeFromFavorites(Long userId, Long eventId) {
+        if (!favoriteEventRepository.existsById_UserIdAndId_EventId(userId, eventId)) {
+            throw new ServiceException("Favorite not found", HttpStatus.NOT_FOUND);
+        }
+
+        favoriteEventRepository.deleteById_UserIdAndId_EventId(userId, eventId);
+        log.info("User {} removed event {} from favorites", userId, eventId);
+    }
+
+    public EventFeedResponse getFavoriteEvents(Long userId, Long start, Integer count) {
+        int limit = (count == null) ? 20 : Math.min(count, 100);
+        Pageable pageable = PageRequest.of(0, limit);
+
+        List<Long> eventIds;
+        if (start == null) {
+            eventIds = favoriteEventRepository.findEventIdsByUserId(userId, pageable);
+        } else {
+            Instant cursor = Instant.ofEpochMilli(start);
+            eventIds = favoriteEventRepository.findEventIdsByUserIdWithCursor(userId, cursor, pageable);
+        }
+
+        if (eventIds.isEmpty()) {
+            return new EventFeedResponse(List.of());
+        }
+
+        List<Event> events = eventRepository.findAllById(eventIds);
+        Map<Long, Event> eventMap = events.stream().collect(Collectors.toMap(Event::getId, e -> e));
+        List<Event> orderedEvents = eventIds.stream()
+                .map(eventMap::get)
+                .filter(Objects::nonNull)
+                .toList();
+
+        Set<Long> subscribedCreatorIds;
+        if (!orderedEvents.isEmpty()) {
+            Set<Long> ownerIds = orderedEvents.stream()
+                    .map(Event::getOwnerId)
+                    .collect(Collectors.toSet());
+            subscribedCreatorIds = eventRepository.findSubscribedCreatorIds(userId, ownerIds);
+        } else {
+            subscribedCreatorIds = Set.of();
+        }
+
+        List<EventDTO> dtos = orderedEvents.stream()
+                .map(event -> {
+                    EventDTO dto = eventMapper.toDTO(event);
+                    dto.setSubscribedToOwner(subscribedCreatorIds.contains(event.getOwnerId()));
+                    dto.setFavourite(true);
+                    return dto;
+                })
+                .toList();
+
+        return new EventFeedResponse(dtos);
     }
 
     private List<String> parseTags(String tagsStr) {
