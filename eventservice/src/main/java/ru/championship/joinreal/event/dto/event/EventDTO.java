@@ -96,4 +96,9 @@ public class EventDTO {
             example = "true",
             accessMode = Schema.AccessMode.READ_ONLY)
     private boolean subscribedToOwner;
+
+    @JsonProperty("is_favourite")
+    @Schema(description = "Добавлено ли мероприятие в избранное текущим пользователем",
+            example = "false")
+    private boolean favourite;
 }
