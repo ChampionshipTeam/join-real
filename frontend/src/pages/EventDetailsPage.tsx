@@ -4,7 +4,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Layout } from '../components/Layout';
 import { Avatar } from '../components/Avatar';
 import api from '../api/client';
-import { Calendar, MapPin, Users, ChevronLeft, CheckCircle, Clock, XCircle, AlertCircle, User as UserIcon, QrCode, MessageSquare } from 'lucide-react';
+import { Calendar, MapPin, Users, ChevronLeft, CheckCircle, Clock, XCircle, AlertCircle, User as UserIcon, QrCode, MessageSquare, Send, X } from 'lucide-react';
 import { ScannerModal } from '../components/ScannerModal';
 import { TicketModal } from '../components/TicketModal';
 
@@ -41,6 +41,9 @@ export const EventDetailsPage = () => {
   const [organizerComment, setOrganizerComment] = useState('');
   const [isScannerOpen, setIsScannerOpen] = useState(false);
   const [isTicketOpen, setIsTicketOpen] = useState(false);
+  
+  // Состояние для управления процессом одобрения/отклонения
+  const [pendingAction, setPendingAction] = useState<{ id: string, type: 'APPROVE' | 'REJECT' } | null>(null);
 
   const { data: currentUser } = useQuery({
     queryKey: ['me'],
@@ -96,6 +99,7 @@ export const EventDetailsPage = () => {
     mutationFn: (appId: string) => api.post(`/application/${appId}/approve`, { comment: organizerComment }),
     onSuccess: () => {
       setOrganizerComment('');
+      setPendingAction(null);
       queryClient.invalidateQueries({ queryKey: ['event-applications', id] });
     }
   });
@@ -104,6 +108,7 @@ export const EventDetailsPage = () => {
     mutationFn: (appId: string) => api.post(`/application/${appId}/reject`, { comment: organizerComment }),
     onSuccess: () => {
       setOrganizerComment('');
+      setPendingAction(null);
       queryClient.invalidateQueries({ queryKey: ['event-applications', id] });
     }
   });
@@ -121,7 +126,14 @@ export const EventDetailsPage = () => {
         <div className="lg:col-span-2 space-y-6">
           {/* Основная карточка события */}
           <div className="bg-white p-8 md:p-10 rounded-[2.5rem] shadow-xl shadow-slate-100 border border-slate-100">
-            <h1 className="text-4xl font-black text-slate-900 mb-6 tracking-tight">{event.title}</h1>
+            <div className="flex justify-between items-start mb-6">
+              <h1 className="text-4xl font-black text-slate-900 tracking-tight">{event.title}</h1>
+              {isCreator && (
+                <Link to={`/events/${id}/edit`} className="flex items-center gap-2 px-4 py-2 bg-slate-100 text-slate-600 rounded-2xl text-xs font-black uppercase tracking-widest hover:bg-slate-200 transition-all shrink-0">
+                  Редактировать
+                </Link>
+              )}
+            </div>
             
             <p className="text-slate-600 mb-8 font-medium whitespace-pre-wrap leading-relaxed">
               {event.description || 'Описание не предоставлено организатором.'}
@@ -172,23 +184,13 @@ export const EventDetailsPage = () => {
                   </div>
                 </div>
 
-                <div className="bg-slate-50 p-4 rounded-2xl border border-slate-100 mb-4">
-                   <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1 mb-1 block">Ваш комментарий игроку (при одобрении/отказе)</label>
-                   <textarea 
-                    className="w-full p-3 bg-white border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-blue-500 font-medium min-h-[60px] resize-none text-sm"
-                    placeholder="Напишите что-нибудь важное..."
-                    value={organizerComment}
-                    onChange={(e) => setOrganizerComment(e.target.value)}
-                  />
-                </div>
-
                 {applications.length === 0 ? (
                   <div className="text-center py-12 bg-slate-50 rounded-[2rem] border-2 border-dashed border-slate-100">
                     <Users className="w-12 h-12 text-slate-200 mx-auto mb-4" />
                     <p className="text-slate-400 font-bold uppercase text-[10px] tracking-widest">Пока заявок нет</p>
                   </div>
                 ) : (
-                  <div className="space-y-3">
+                  <div className="space-y-4">
                     {applications.map((req) => (
                       <div key={req.id} className="bg-slate-50 rounded-3xl border border-slate-100 flex flex-col overflow-hidden group hover:bg-white hover:shadow-xl hover:shadow-slate-100 transition-all">
                         <div className="flex items-stretch">
@@ -202,19 +204,41 @@ export const EventDetailsPage = () => {
                                     <UserNickname userId={req.user_id} />
                                  </Link>
                                  {req.applicant_comment && (
-                                    <p className="text-xs text-slate-500 font-medium italic truncate max-w-xs flex items-center gap-1">
+                                    <p className="text-xs text-slate-500 font-medium italic truncate max-w-xs flex items-center gap-1 mt-0.5">
                                        <MessageSquare className="w-3 h-3 shrink-0" /> {req.applicant_comment}
                                     </p>
                                  )}
                               </div>
                            </div>
 
-                           {/* Правая часть: Статус или Кнопки */}
+                           {/* Правая часть: Статус или Кнопки действий */}
                            <div className="shrink-0 flex">
                            {req.status === 'PENDING' ? (
                               <div className="px-6 flex items-center gap-2 border-l border-slate-200 bg-slate-50/50">
-                                 <button onClick={() => handleApprove.mutate(req.id)} disabled={handleApprove.isPending} className="px-6 py-2.5 bg-green-600 text-white rounded-xl text-xs font-black uppercase hover:bg-green-700 transition-all shadow-lg shadow-green-100 disabled:opacity-50">Принять</button>
-                                 <button onClick={() => handleReject.mutate(req.id)} disabled={handleReject.isPending} className="px-6 py-2.5 bg-white text-red-500 border border-red-100 rounded-xl text-xs font-black uppercase hover:bg-red-50 transition-all disabled:opacity-50">Отказ</button>
+                                 {pendingAction?.id === req.id ? (
+                                    <button 
+                                      onClick={() => { setPendingAction(null); setOrganizerComment(''); }} 
+                                      className="p-2.5 bg-slate-200 text-slate-600 rounded-xl hover:bg-slate-300 transition-all"
+                                      title="Отмена"
+                                    >
+                                       <X className="w-5 h-5" />
+                                    </button>
+                                 ) : (
+                                    <>
+                                       <button 
+                                         onClick={() => { setPendingAction({ id: req.id, type: 'APPROVE' }); setOrganizerComment(''); }} 
+                                         className="px-6 py-2.5 bg-green-600 text-white rounded-xl text-xs font-black uppercase hover:bg-green-700 transition-all shadow-lg shadow-green-100"
+                                       >
+                                         Принять
+                                       </button>
+                                       <button 
+                                         onClick={() => { setPendingAction({ id: req.id, type: 'REJECT' }); setOrganizerComment(''); }} 
+                                         className="px-6 py-2.5 bg-white text-red-500 border border-red-100 rounded-xl text-xs font-black uppercase hover:bg-red-50 transition-all"
+                                       >
+                                         Отказ
+                                       </button>
+                                    </>
+                                 )}
                               </div>
                            ) : (
                               <div className={`w-32 sm:w-40 flex flex-col items-center justify-center border-l border-white/20 transition-all ${
@@ -235,7 +259,41 @@ export const EventDetailsPage = () => {
                            )}
                            </div>
                         </div>
-                        {req.organizer_comment && (
+
+                        {/* Вспомогательная форма комментария при действии */}
+                        {pendingAction?.id === req.id && (
+                           <div className="px-6 pb-6 pt-2 bg-slate-100/30 border-t border-slate-100 animate-in slide-in-from-top-2 duration-200">
+                              <div className="flex flex-col gap-3">
+                                 <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1 block">
+                                    Комментарий к ответу ({pendingAction.type === 'APPROVE' ? 'Одобрение' : 'Отказ'})
+                                 </label>
+                                 <div className="flex gap-2">
+                                    <textarea 
+                                       className="flex-1 p-3 bg-white border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-blue-500 font-medium min-h-[50px] resize-none text-sm"
+                                       placeholder="Ваше сообщение игроку..."
+                                       autoFocus
+                                       value={organizerComment}
+                                       onChange={(e) => setOrganizerComment(e.target.value)}
+                                    />
+                                    <button 
+                                       onClick={() => pendingAction.type === 'APPROVE' ? handleApprove.mutate(req.id) : handleReject.mutate(req.id)}
+                                       disabled={handleApprove.isPending || handleReject.isPending}
+                                       className={`shrink-0 px-4 rounded-xl flex items-center justify-center text-white transition-all shadow-lg ${
+                                          pendingAction.type === 'APPROVE' ? 'bg-green-600 hover:bg-green-700 shadow-green-100' : 'bg-red-500 hover:bg-red-600 shadow-red-100'
+                                       }`}
+                                    >
+                                       {handleApprove.isPending || handleReject.isPending ? (
+                                          <Loader2 className="w-5 h-5 animate-spin" />
+                                       ) : (
+                                          <Send className="w-5 h-5" />
+                                       )}
+                                    </button>
+                                 </div>
+                              </div>
+                           </div>
+                        )}
+
+                        {req.organizer_comment && !pendingAction && (
                            <div className="px-6 pb-4 pt-2 bg-slate-100/50 border-t border-slate-100">
                               <p className="text-[10px] text-slate-400 font-black uppercase tracking-widest mb-1">Ваш ответ:</p>
                               <p className="text-xs text-slate-600 font-medium italic">{req.organizer_comment}</p>
@@ -319,7 +377,7 @@ export const EventDetailsPage = () => {
                 )}
                 
                 <div className="w-full max-w-md space-y-2">
-                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1 text-left block">Ваш комментарий (необязательно)</label>
+                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1 text-left block">Ваш комментарий к заявке... (необязательно)</label>
                   <textarea 
                     className="w-full p-4 bg-slate-50 border border-slate-100 rounded-2xl outline-none focus:ring-2 focus:ring-blue-500 font-medium min-h-[100px] resize-none text-sm"
                     placeholder="Ваш комментарий к заявке..."
@@ -383,3 +441,15 @@ export const EventDetailsPage = () => {
     </Layout>
   );
 };
+
+const Loader2 = ({ className }: { className?: string }) => (
+  <svg 
+    className={`animate-spin ${className}`} 
+    xmlns="http://www.w3.org/2000/svg" 
+    fill="none" 
+    viewBox="0 0 24 24"
+  >
+    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+  </svg>
+);

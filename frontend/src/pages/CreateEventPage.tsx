@@ -160,7 +160,7 @@ export const CreateEventPage = () => {
               <div className="relative">
                 <Tag className="absolute left-4 top-3.5 w-5 h-5 text-slate-400" />
                 <div className="flex items-center">
-                   <span className="absolute left-12 text-[10px] uppercase font-black text-slate-400 mt-[-18px]">Теги (через запятую)</span>
+                   <span className="absolute left-12 text-[10px] uppercase font-black text-slate-400 mt-[-18px]">теги, через запятую</span>
                    <input
                     type="text"
                     name="tags"

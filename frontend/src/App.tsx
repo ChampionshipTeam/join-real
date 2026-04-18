@@ -48,6 +48,12 @@ function App() {
             </PrivateRoute>
           } />
 
+          <Route path="/events/:id/edit" element={
+            <PrivateRoute>
+              <EditEventPage />
+            </PrivateRoute>
+          } />
+
           <Route path="/events/:id" element={
             <PrivateRoute>
               <EventDetailsPage />
