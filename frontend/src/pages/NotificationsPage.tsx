@@ -89,6 +89,14 @@ export const NotificationsPage = () => {
 
   const notifications = notificationsData?.notifications || [];
 
+  const visibleNotifications = notifications.filter(n => {
+    const isKnown = n.notification_type in NOTIFICATION_CONFIG;
+    if (!isKnown) {
+      console.warn(`Unknown notification type received: ${n.notification_type}`, n);
+    }
+    return isKnown;
+  });
+
   const getNotificationLink = (n: Notification) => {
     if (n.notification_type === 'SUBSCRIBED_USER' && n.data.related_user_id) {
       return `/profile/${n.data.related_user_id}`;
@@ -121,7 +129,7 @@ export const NotificationsPage = () => {
             </button>
 
             <span className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] bg-slate-100 px-3 py-2 rounded-xl">
-              Найдено: {notifications.length}
+              Найдено: {visibleNotifications.length}
             </span>
           </div>
         </div>
@@ -131,7 +139,7 @@ export const NotificationsPage = () => {
             <div className="h-24 bg-white rounded-3xl border border-slate-100 shadow-xl shadow-slate-100/50"></div>
             <div className="h-24 bg-white rounded-3xl border border-slate-100 shadow-xl shadow-slate-100/50"></div>
           </div>
-        ) : notifications.length === 0 ? (
+        ) : visibleNotifications.length === 0 ? (
           <div className="p-12 text-center bg-white rounded-[2rem] border-2 border-dashed border-slate-200">
             <div className="w-16 h-16 bg-slate-50 rounded-full flex items-center justify-center mx-auto mb-4">
               <Inbox className="w-8 h-8 text-slate-300" />
@@ -155,12 +163,8 @@ export const NotificationsPage = () => {
           </div>
         ) : (
           <div className="space-y-4">
-            {notifications.map((n) => {
-              const config = NOTIFICATION_CONFIG[n.notification_type] || {
-                message: () => 'Новое уведомление',
-                icon: Bell,
-                color: 'text-blue-600'
-              };
+            {visibleNotifications.map((n) => {
+              const config = NOTIFICATION_CONFIG[n.notification_type];
               const Icon = config.icon;
               const link = getNotificationLink(n);
 
