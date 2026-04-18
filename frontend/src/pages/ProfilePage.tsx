@@ -433,24 +433,8 @@ export const ProfilePage = () => {
                    </div>
                  )}
                </div>
-               </div>
-
-               </div>
-               </Layout>
-               );
-               };
-          <div className="flex items-center gap-1.5">
-                             <MapPin className="w-4 h-4 text-red-500" /> {event.city}
-                           </div>
-                         </div>
-                       </Link>
-                     ))}
-                   </div>
-                 )}
-               </div>
-               </div>
-
-               </div>
-               </Layout>
-               );
-               };
+          </div>
+        </div>
+    </Layout>
+  );
+};

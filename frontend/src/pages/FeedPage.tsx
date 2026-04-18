@@ -215,9 +215,3 @@ export const FeedPage = () => {
     </Layout>
   );
 };
-     )}
-        </div>
-      </div>
-    </Layout>
-  );
-};
