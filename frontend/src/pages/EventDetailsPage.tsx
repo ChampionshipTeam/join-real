@@ -34,6 +34,7 @@ export const EventDetailsPage = () => {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [submitError, setSubmitError] = useState('');
+  const [applicantComment, setApplicantComment] = useState('');
   const [isScannerOpen, setIsScannerOpen] = useState(false);
 
   const { data: currentUser } = useQuery({
@@ -243,7 +244,7 @@ export const EventDetailsPage = () => {
                 )}
               </div>
             ) : (
-              <div className="space-y-6 flex flex-col items-center py-4 text-center">
+              <div className="space-y-6 flex flex-col items-center py-4 text-center w-full">
                 <h3 className="text-3xl font-black text-slate-900 tracking-tight">Присоединиться к игре</h3>
                 {submitError && (
                   <div className="w-full p-4 bg-red-50 border-l-4 border-red-500 text-red-700 text-sm font-bold rounded-r-2xl flex items-center gap-3">
@@ -251,6 +252,17 @@ export const EventDetailsPage = () => {
                     <span>{submitError}</span>
                   </div>
                 )}
+                
+                <div className="w-full max-w-md space-y-2">
+                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1 text-left block">Ваш комментарий (необязательно)</label>
+                  <textarea 
+                    className="w-full p-4 bg-slate-50 border border-slate-100 rounded-2xl outline-none focus:ring-2 focus:ring-blue-500 font-medium min-h-[100px] resize-none text-sm"
+                    placeholder="Ваш комментарий к заявке..."
+                    value={applicantComment}
+                    onChange={(e) => setApplicantComment(e.target.value)}
+                  />
+                </div>
+
                 <p className="text-slate-500 font-medium max-w-sm">Отправьте заявку, и организатор рассмотрит вашу кандидатуру.</p>
                 <button 
                   onClick={() => joinMutation.mutate()}
@@ -297,5 +309,7 @@ export const EventDetailsPage = () => {
         />
       )}
     </Layout>
+  );
+};
   );
 };
