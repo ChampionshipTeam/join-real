@@ -87,8 +87,10 @@ public class AuthRegistrationIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.accessToken").isNotEmpty())
-                .andExpect(jsonPath("$.refreshToken").isNotEmpty());
+                .andExpect(jsonPath("$.access_token").isNotEmpty())
+                .andExpect(jsonPath("$.refresh_token").isNotEmpty())
+                .andExpect(jsonPath("$.access_token_lifetime").isNumber())
+                .andExpect(jsonPath("$.refresh_token_lifetime").isNumber());
 
         assertThat(authCredentialsRepository.findByEmail(request.getLogin())).isPresent();
         assertThat(userSessionRepository.findAll()).hasSize(1);

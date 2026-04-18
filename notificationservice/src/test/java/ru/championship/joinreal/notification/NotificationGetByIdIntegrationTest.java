@@ -70,11 +70,7 @@ public class NotificationGetByIdIntegrationTest {
         claims.put("roles", java.util.List.of("ROLE_USER"));
         testUserJwtToken = jwtService.generateToken(claims, testUserId.toString(), 3600000);
 
-        NotificationData data = NotificationData.builder()
-                                .eventId(123L)
-                                .eventName("Football Match")
-                                .comment("Team A vs Team B")
-                                .build();
+        NotificationData data = new NotificationData(123L, "Football Match", "Team A vs Team B");
         NotificationData savedData = notificationDataRepository.save(data);
 
         Notification notification = new Notification(

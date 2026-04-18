@@ -71,12 +71,7 @@ public class NotificationMarkAsReadIntegrationTest {
         claims.put("roles", java.util.List.of("ROLE_USER"));
         testUserJwtToken = jwtService.generateToken(claims, testUserId.toString(), 3600000);
 
-        NotificationData data = NotificationData.builder()
-                                .eventId(123L)
-                                .eventName("Test Event")
-                                .comment("Some comment")
-                                .build();
-
+        NotificationData data = new NotificationData(123L, "Test Event", "Some comment");
         NotificationData savedData = notificationDataRepository.save(data);
 
         Notification notification = new Notification(

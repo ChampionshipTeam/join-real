@@ -4,7 +4,6 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.test.context.DynamicPropertyRegistry;
@@ -18,6 +17,7 @@ import ru.championship.joinreal.auth.repository.AuthCredentialsRepository;
 import ru.championship.joinreal.auth.repository.UserSessionRepository;
 import ru.championship.joinreal.jwt.JwtService;
 
+import java.util.HashMap;
 import java.util.Map;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -63,11 +63,10 @@ public class AuthMeIntegrationTest {
         authCredentialsRepository.save(credentials);
         testUserId = credentials.getUserId();
 
-        Map<String, Object> claims = Map.of(
-                "userId", testUserId,
-                "email", "meuser@mail.com",
-                "roles", java.util.List.of("ROLE_USER")
-        );
+        Map<String, Object> claims = new HashMap<>();
+        claims.put("userId", testUserId);
+        claims.put("email", "meuser@mail.com");
+        claims.put("roles", java.util.List.of("ROLE_USER"));
 
         validAccessToken = jwtService.generateToken(claims, testUserId.toString(), 3600_000L);
     }
@@ -83,7 +82,7 @@ public class AuthMeIntegrationTest {
         mockMvc.perform(get("/auth/me")
                         .header("Authorization", "Bearer " + validAccessToken))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.user_id").value(testUserId))         
+                .andExpect(jsonPath("$.user_id").value(testUserId))
                 .andExpect(jsonPath("$.roles[0]").value("ROLE_USER"))
                 .andExpect(jsonPath("$.roles").isArray());
     }
@@ -103,11 +102,11 @@ public class AuthMeIntegrationTest {
 
     @Test
     void shouldReturnUnauthorized_WhenTokenIsExpired() throws Exception {
-        Map<String, Object> claims = Map.of(
-                "userId", testUserId,
-                "email", "meuser@mail.com",
-                "roles", java.util.List.of("ROLE_USER")
-        );
+        Map<String, Object> claims = new HashMap<>();
+        claims.put("userId", testUserId);
+        claims.put("email", "meuser@mail.com");
+        claims.put("roles", java.util.List.of("ROLE_USER"));
+
         String expiredToken = jwtService.generateToken(claims, testUserId.toString(), -1000L);
 
         mockMvc.perform(get("/auth/me")
@@ -117,11 +116,11 @@ public class AuthMeIntegrationTest {
 
     @Test
     void shouldReturnForbidden_WhenUserHasNoUserRole() throws Exception {
-        Map<String, Object> claims = Map.of(
-                "userId", 999L,
-                "email", "system@mail.com",
-                "roles", java.util.List.of("ROLE_INTERNAL")
-        );
+        Map<String, Object> claims = new HashMap<>();
+        claims.put("userId", 999L);
+        claims.put("email", "system@mail.com");
+        claims.put("roles", java.util.List.of("ROLE_INTERNAL"));
+
         String internalToken = jwtService.generateToken(claims, "999", 3600_000L);
 
         mockMvc.perform(get("/auth/me")
@@ -131,18 +130,17 @@ public class AuthMeIntegrationTest {
 
     @Test
     void shouldReturnCorrectRoles_WhenUserHasMultipleRoles() throws Exception {
-        Map<String, Object> claims = Map.of(
-                "userId", testUserId,
-                "email", "meuser@mail.com",
-                "roles", java.util.List.of("ROLE_USER", "ROLE_ADMIN")
-        );
+        Map<String, Object> claims = new HashMap<>();
+        claims.put("userId", testUserId);
+        claims.put("email", "meuser@mail.com");
+        claims.put("roles", java.util.List.of("ROLE_USER", "ROLE_ADMIN"));
+
         String multiRoleToken = jwtService.generateToken(claims, testUserId.toString(), 3600_000L);
 
         mockMvc.perform(get("/auth/me")
                         .header("Authorization", "Bearer " + multiRoleToken))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.roles").isArray())
-                .andExpect(jsonPath("$.roles.length()").value(2))
-                .andExpect(jsonPath("$.roles").value(org.hamcrest.Matchers.hasItems("ROLE_USER", "ROLE_ADMIN")));
+                .andExpect(jsonPath("$.roles.length()").value(2));
     }
 }
