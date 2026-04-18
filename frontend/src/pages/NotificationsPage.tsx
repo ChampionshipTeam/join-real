@@ -32,7 +32,7 @@ const NOTIFICATION_CONFIG: Record<string, { message: (data: NotificationData) =>
     color: 'text-red-600'
   },
   PENDING_APPLICATION: {
-    message: (data) => `Ваша заявка на мероприятие '${data.event_name}' ожидает рассмотрения.`,
+    message: (data) => `Новая заявка на ваше мероприятие '${data.event_name}' ожидает рассмотрения.`,
     icon: Clock,
     color: 'text-amber-600'
   },
