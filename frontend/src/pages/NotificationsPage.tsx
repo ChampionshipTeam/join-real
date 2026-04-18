@@ -1,13 +1,14 @@
 import { useState } from 'react';
 import { Layout } from '../components/Layout';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient, useInfiniteQuery } from '@tanstack/react-query';
 import api from '../api/client';
-import { Bell, Check, Inbox, Loader2, Filter, ChevronRight, UserPlus, Calendar, Clock, AlertTriangle, CheckCircle2, XCircle } from 'lucide-react';
+import { Bell, Check, Inbox, Loader2, Filter, ChevronRight, UserPlus, Calendar, Clock, AlertTriangle, CheckCircle2, XCircle, MapPin } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 interface NotificationData {
   event_id?: string;
   event_name?: string;
+  city?: string;
   comment?: string;
   related_user_id?: string;
 }
@@ -67,16 +68,30 @@ export const NotificationsPage = () => {
   const queryClient = useQueryClient();
   const [showOnlyUnread, setShowOnlyUnread] = useState(false);
   
-  const { data: notificationsData, isLoading } = useQuery<{notifications: Notification[]}>({
+  const PAGE_SIZE = 20;
+
+  const { 
+    data: notificationsData, 
+    isLoading, 
+    fetchNextPage, 
+    hasNextPage, 
+    isFetchingNextPage 
+  } = useInfiniteQuery({
     queryKey: ['notifications', showOnlyUnread],
-    queryFn: async () => {
+    initialPageParam: undefined as number | undefined,
+    queryFn: async ({ pageParam }) => {
       const response = await api.get('/notifications', {
         params: {
           unread: showOnlyUnread,
-          count: 50
+          count: PAGE_SIZE,
+          lastId: pageParam
         }
       });
-      return response.data;
+      return response.data as { notifications: Notification[], hasNext: boolean };
+    },
+    getNextPageParam: (lastPage) => {
+      if (!lastPage.hasNext || lastPage.notifications.length === 0) return undefined;
+      return lastPage.notifications[lastPage.notifications.length - 1].id;
     }
   });
 
@@ -87,7 +102,7 @@ export const NotificationsPage = () => {
     }
   });
 
-  const notifications = notificationsData?.notifications || [];
+  const notifications = notificationsData?.pages.flatMap(page => page.notifications) || [];
 
   const visibleNotifications = notifications.filter(n => {
     const isKnown = n.notification_type in NOTIFICATION_CONFIG;
@@ -191,6 +206,17 @@ export const NotificationsPage = () => {
                           <div className="w-2.5 h-2.5 bg-blue-600 rounded-full mt-1.5 shrink-0 shadow-lg shadow-blue-200"></div>
                         )}
                       </div>
+
+                      <div className="flex flex-wrap gap-x-4 gap-y-1 mt-2">
+                        {n.data?.city && (
+                          <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-1">
+                             <MapPin className="w-3 h-3 text-red-400" /> {n.data.city}
+                          </span>
+                        )}
+                        <span className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] flex items-center gap-1">
+                           <Clock className="w-3 h-3" /> {new Date(n.created_at).toLocaleString()}
+                        </span>
+                      </div>
                       
                       {n.data?.comment && (
                         <p className="text-sm text-slate-500 italic bg-slate-50/50 p-3 rounded-xl mt-3 border border-slate-100 line-clamp-2">
@@ -198,11 +224,7 @@ export const NotificationsPage = () => {
                         </p>
                       )}
 
-                      <div className="mt-4 flex flex-wrap items-center justify-between gap-4 pt-4 border-t border-slate-50">
-                        <div className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] flex items-center gap-2">
-                          {new Date(n.created_at).toLocaleString()}
-                        </div>
-
+                      <div className="mt-4 flex flex-wrap items-center justify-end gap-4 pt-4 border-t border-slate-50">
                         <div className="flex items-center gap-3">
                           {!n.is_read && (
                             <button 
@@ -225,7 +247,7 @@ export const NotificationsPage = () => {
                               onClick={() => !n.is_read && readMutation.mutate(n.id)}
                               className="flex items-center gap-1 px-3 py-1.5 bg-slate-900 text-white rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-blue-600 transition-all shadow-sm"
                             >
-                              Перейти <ChevronRight className="w-3.5 h-3.5" />
+                              Подробнее <ChevronRight className="w-3.5 h-3.5" />
                             </Link>
                           )}
                         </div>
@@ -235,6 +257,18 @@ export const NotificationsPage = () => {
                 </div>
               );
             })}
+
+            {hasNextPage && (
+              <div className="flex justify-center pt-6">
+                <button
+                  onClick={() => fetchNextPage()}
+                  disabled={isFetchingNextPage}
+                  className="px-8 py-3 bg-white border border-slate-200 text-slate-600 rounded-2xl font-black text-xs uppercase tracking-widest hover:border-blue-500 hover:text-blue-600 transition-all shadow-xl shadow-slate-100/50 disabled:opacity-50"
+                >
+                  {isFetchingNextPage ? 'Загрузка...' : 'Показать ещё'}
+                </button>
+              </div>
+            )}
           </div>
         )}
       </div>
