@@ -141,6 +141,30 @@ export const CreateEventPage = () => {
               />
             </div>
 
+            <div className="bg-slate-50 p-4 rounded-2xl border border-slate-100 space-y-3">
+               <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1 block">Режим приёма заявок</label>
+               <div className="flex gap-2">
+                  <button 
+                     type="button"
+                     onClick={() => setFormData({...formData, visibility: 'PUBLIC'})}
+                     className={`flex-1 py-3 rounded-xl text-xs font-black uppercase tracking-wider transition-all border ${
+                        formData.visibility === 'PUBLIC' ? 'bg-blue-600 text-white border-blue-600 shadow-lg shadow-blue-200' : 'bg-white text-slate-500 border-slate-200 hover:border-blue-300 hover:bg-blue-50'
+                     }`}
+                  >
+                     Открытое
+                  </button>
+                  <button 
+                     type="button"
+                     onClick={() => setFormData({...formData, visibility: 'LINK_ONLY'})}
+                     className={`flex-1 py-3 rounded-xl text-xs font-black uppercase tracking-wider transition-all border ${
+                        formData.visibility === 'LINK_ONLY' ? 'bg-indigo-600 text-white border-indigo-600 shadow-lg shadow-indigo-200' : 'bg-white text-slate-500 border-slate-200 hover:border-indigo-300 hover:bg-indigo-50'
+                     }`}
+                  >
+                     По ссылке
+                  </button>
+               </div>
+            </div>
+
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="relative">
                 <Users className="absolute left-4 top-3.5 w-5 h-5 text-slate-400" />
