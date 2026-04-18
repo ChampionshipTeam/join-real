@@ -64,6 +64,12 @@ export const FeedPage = () => {
 
   const events = data?.events || [];
 
+  const isEventPast = (dateStr: string, timeStr: string) => {
+    if (!dateStr || !timeStr) return false;
+    const eventDateTime = new Date(`${dateStr}T${timeStr}`);
+    return eventDateTime < new Date();
+  };
+
   return (
     <Layout>
       <div className="flex flex-col md:flex-row gap-6">
@@ -199,6 +205,12 @@ export const FeedPage = () => {
               })}
             </div>
           )}
+        </div>
+      </div>
+    </Layout>
+  );
+};
+     )}
         </div>
       </div>
     </Layout>
