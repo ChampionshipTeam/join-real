@@ -13,7 +13,6 @@ import ru.championship.joinreal.notification.model.NotificationType;
 import ru.championship.joinreal.notification.repository.NotificationDataRepository;
 import ru.championship.joinreal.notification.repository.NotificationRepository;
 
-import java.util.LinkedList;
 import java.util.List;
 import java.util.Optional;
 
@@ -25,6 +24,7 @@ public class NotificationService {
     private final NotificationRepository notificationRepository;
     private final NotificationDataRepository notificationDataRepository;
     private final NotificationMapper mapper;
+    private final int MAX_NOTIFICATION_PER_PAGE = 20;
 
     public NotificationResponse getUserNotificationResponse(long userId, long notificationId) {
         return mapper.toResponse(getUserNotification(userId, notificationId));
@@ -62,55 +62,42 @@ public class NotificationService {
     }
 
     public NotificationsListResponse getUserNotifications(Long userId, boolean unread, int count, Long lastId) {
+        count = Math.min(count, MAX_NOTIFICATION_PER_PAGE);
+
+        return getNotificationsPage(userId, count, lastId, unread);
+    }
+
+    private NotificationsListResponse getNotificationsPage(long userId, int count, Long lastId, boolean unread) {
+        int limit = count + 1;
+        List<Notification> notifications;
+
         if (unread) {
-            return getAllUserUnreadNotifications(userId, count, lastId);
-        }
-
-        return getAllUserNotifications(userId, count, lastId);
-    }
-
-    private NotificationsListResponse getAllUserUnreadNotifications(long userId, int count, Long lastId) {
-        List<Notification> notifications;
-        int limit = count + 1;
-
-        if (lastId == null) {
-            notifications = notificationRepository
-                    .findAllByUserIdAndReadOrderByIdDesc(userId, false, Limit.of(limit))
-                    .orElse(new LinkedList<>());
+            if (lastId == null) {
+                notifications = notificationRepository
+                        .findAllByUserIdAndReadOrderByIdDesc(userId, false, Limit.of(limit));
+            } else {
+                notifications = notificationRepository
+                        .findAllByUserIdAndReadAndIdLessThanOrderByIdDesc(userId, false, lastId, Limit.of(limit));
+            }
         } else {
-            notifications = notificationRepository
-                    .findAllByUserIdAndReadAndIdLessThanOrderByIdDesc(userId, false, lastId, Limit.of(limit))
-                    .orElse(new LinkedList<>());
+            if (lastId == null) {
+                notifications = notificationRepository
+                        .findAllByUserIdOrderByIdDesc(userId, Limit.of(limit));
+            } else {
+                notifications = notificationRepository
+                        .findAllByUserIdAndIdLessThanOrderByIdDesc(userId, lastId, Limit.of(limit));
+            }
         }
 
         if (notifications.isEmpty()) {
-            log.info("User with id: {} hasn't unread notifications", userId);
+            String type = (unread) ? "unread notifications" : "notifications";
+            log.info("User with id: {} hasn't {} yet", userId, type);
         }
 
-        return new NotificationsListResponse(notifications.stream().map(mapper::toResponse).limit(count).toList(),
-                                     notifications.size() == limit) ;
-    }
-
-    private NotificationsListResponse getAllUserNotifications(long userId, int count, Long lastId) {
-        List<Notification> notifications;
-        int limit = count + 1;
-
-        if (lastId == null) {
-            notifications = notificationRepository
-                    .findAllByUserIdOrderByIdDesc(userId, Limit.of(limit))
-                    .orElse(new LinkedList<>());
-        } else {
-            notifications = notificationRepository
-                    .findAllByUserIdAndIdLessThanOrderByIdDesc(userId, lastId, Limit.of(limit))
-                    .orElse(new LinkedList<>());
-        }
-
-        if (notifications.isEmpty()) {
-            log.info("User with id: {} hasn't notifications yet", userId);
-        }
-
-        return new NotificationsListResponse(notifications.stream().map(mapper::toResponse).limit(count).toList(),
-                                             notifications.size() == limit);
+        return new NotificationsListResponse(
+                notifications.stream().map(mapper::toResponse).limit(count).toList(),
+                notifications.size() == limit
+        );
     }
 
     public void handleApplicationType(String key, ApplicationMessageDTO applicationMessage) {
