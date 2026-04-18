@@ -4,14 +4,17 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Layout } from '../components/Layout';
 import { Avatar } from '../components/Avatar';
 import api from '../api/client';
-import { Calendar, MapPin, Users, ChevronLeft, CheckCircle, Clock, XCircle, AlertCircle, User as UserIcon, QrCode } from 'lucide-react';
+import { Calendar, MapPin, Users, ChevronLeft, CheckCircle, Clock, XCircle, AlertCircle, User as UserIcon, QrCode, MessageSquare } from 'lucide-react';
 import { ScannerModal } from '../components/ScannerModal';
+import { TicketModal } from '../components/TicketModal';
 
 interface Application {
   id: string;
   event_id: string;
   user_id: string;
   status: 'PENDING' | 'APPROVED' | 'REJECTED';
+  applicant_comment?: string;
+  organizer_comment?: string;
 }
 
 // Вспомогательный компонент для загрузки никнейма пользователя по ID
@@ -35,7 +38,9 @@ export const EventDetailsPage = () => {
   const queryClient = useQueryClient();
   const [submitError, setSubmitError] = useState('');
   const [applicantComment, setApplicantComment] = useState('');
+  const [organizerComment, setOrganizerComment] = useState('');
   const [isScannerOpen, setIsScannerOpen] = useState(false);
+  const [isTicketOpen, setIsTicketOpen] = useState(false);
 
   const { data: currentUser } = useQuery({
     queryKey: ['me'],
@@ -76,9 +81,10 @@ export const EventDetailsPage = () => {
   const myApplication = applications.find(a => String(a.user_id) === String(currentUser?.id));
 
   const joinMutation = useMutation({
-    mutationFn: () => api.post(`/application/submit/${id}`),
+    mutationFn: () => api.post(`/application/submit/${id}`, { applicant_comment: applicantComment }),
     onSuccess: () => {
       setSubmitError('');
+      setApplicantComment('');
       queryClient.invalidateQueries({ queryKey: ['event-applications', id] });
     },
     onError: (err: any) => {
@@ -87,13 +93,19 @@ export const EventDetailsPage = () => {
   });
 
   const handleApprove = useMutation({
-    mutationFn: (appId: string) => api.post(`/application/${appId}/approve`),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['event-applications', id] })
+    mutationFn: (appId: string) => api.post(`/application/${appId}/approve`, { comment: organizerComment }),
+    onSuccess: () => {
+      setOrganizerComment('');
+      queryClient.invalidateQueries({ queryKey: ['event-applications', id] });
+    }
   });
 
   const handleReject = useMutation({
-    mutationFn: (appId: string) => api.post(`/application/${appId}/reject`),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['event-applications', id] })
+    mutationFn: (appId: string) => api.post(`/application/${appId}/reject`, { comment: organizerComment }),
+    onSuccess: () => {
+      setOrganizerComment('');
+      queryClient.invalidateQueries({ queryKey: ['event-applications', id] });
+    }
   });
 
   if (eventLoading || appsLoading) return <Layout><div className="animate-pulse h-96 bg-white rounded-[2.5rem]"></div></Layout>;
@@ -111,6 +123,10 @@ export const EventDetailsPage = () => {
           <div className="bg-white p-8 md:p-10 rounded-[2.5rem] shadow-xl shadow-slate-100 border border-slate-100">
             <h1 className="text-4xl font-black text-slate-900 mb-6 tracking-tight">{event.title}</h1>
             
+            <p className="text-slate-600 mb-8 font-medium whitespace-pre-wrap leading-relaxed">
+              {event.description || 'Описание не предоставлено организатором.'}
+            </p>
+
             <div className="flex flex-wrap gap-3 mb-6">
               <div className="flex items-center gap-2 bg-blue-50/50 px-5 py-2.5 rounded-2xl border border-blue-100/50">
                 <Calendar className="w-5 h-5 text-blue-500" />
@@ -156,6 +172,16 @@ export const EventDetailsPage = () => {
                   </div>
                 </div>
 
+                <div className="bg-slate-50 p-4 rounded-2xl border border-slate-100 mb-4">
+                   <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1 mb-1 block">Ваш комментарий игроку (при одобрении/отказе)</label>
+                   <textarea 
+                    className="w-full p-3 bg-white border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-blue-500 font-medium min-h-[60px] resize-none text-sm"
+                    placeholder="Напишите что-нибудь важное..."
+                    value={organizerComment}
+                    onChange={(e) => setOrganizerComment(e.target.value)}
+                  />
+                </div>
+
                 {applications.length === 0 ? (
                   <div className="text-center py-12 bg-slate-50 rounded-[2rem] border-2 border-dashed border-slate-100">
                     <Users className="w-12 h-12 text-slate-200 mx-auto mb-4" />
@@ -164,42 +190,57 @@ export const EventDetailsPage = () => {
                 ) : (
                   <div className="space-y-3">
                     {applications.map((req) => (
-                      <div key={req.id} className="bg-slate-50 rounded-3xl border border-slate-100 flex items-stretch overflow-hidden group hover:bg-white hover:shadow-xl hover:shadow-slate-100 transition-all">
-                        {/* Левая часть: Игрок */}
-                        <div className="flex-1 p-6 flex items-center gap-4 min-w-0">
-                           <Link to={`/profile/${req.user_id}`} className="hover:scale-105 transition-transform shrink-0">
-                              <Avatar userId={req.user_id} size="md" />
-                           </Link>
-                           <Link to={`/profile/${req.user_id}`} className="font-black text-slate-900 tracking-tight text-lg truncate hover:text-blue-600 transition-colors">
-                              <UserNickname userId={req.user_id} />
-                           </Link>
-                        </div>
+                      <div key={req.id} className="bg-slate-50 rounded-3xl border border-slate-100 flex flex-col overflow-hidden group hover:bg-white hover:shadow-xl hover:shadow-slate-100 transition-all">
+                        <div className="flex items-stretch">
+                           {/* Левая часть: Игрок */}
+                           <div className="flex-1 p-6 flex items-center gap-4 min-w-0">
+                              <Link to={`/profile/${req.user_id}`} className="hover:scale-105 transition-transform shrink-0">
+                                 <Avatar userId={req.user_id} size="md" />
+                              </Link>
+                              <div className="min-w-0 flex flex-col">
+                                 <Link to={`/profile/${req.user_id}`} className="font-black text-slate-900 tracking-tight text-lg truncate hover:text-blue-600 transition-colors">
+                                    <UserNickname userId={req.user_id} />
+                                 </Link>
+                                 {req.applicant_comment && (
+                                    <p className="text-xs text-slate-500 font-medium italic truncate max-w-xs flex items-center gap-1">
+                                       <MessageSquare className="w-3 h-3 shrink-0" /> {req.applicant_comment}
+                                    </p>
+                                 )}
+                              </div>
+                           </div>
 
-                        {/* Правая часть: Статус или Кнопки */}
-                        <div className="shrink-0 flex">
-                          {req.status === 'PENDING' ? (
-                            <div className="px-6 flex items-center gap-2 border-l border-slate-200 bg-slate-50/50">
-                              <button onClick={() => handleApprove.mutate(req.id)} className="px-6 py-2.5 bg-green-600 text-white rounded-xl text-xs font-black uppercase hover:bg-green-700 transition-all shadow-lg shadow-green-100">Принять</button>
-                              <button onClick={() => handleReject.mutate(req.id)} className="px-6 py-2.5 bg-white text-red-500 border border-red-100 rounded-xl text-xs font-black uppercase hover:bg-red-50 transition-all">Отказ</button>
-                            </div>
-                          ) : (
-                            <div className={`w-32 sm:w-40 flex flex-col items-center justify-center border-l border-white/20 transition-all ${
-                              req.status === 'APPROVED' ? 'bg-green-600 text-white' : 'bg-red-500 text-white opacity-80'
-                            }`}>
-                              {req.status === 'APPROVED' ? (
-                                <>
-                                  <CheckCircle className="w-6 h-6 mb-1" />
-                                  <span className="text-[10px] font-black uppercase tracking-widest text-center">Принято</span>
-                                </>
-                              ) : (
-                                <>
-                                  <XCircle className="w-6 h-6 mb-1" />
-                                  <span className="text-[10px] font-black uppercase tracking-widest text-center">Отклонено</span>
-                                </>
-                              )}
-                            </div>
-                          )}
+                           {/* Правая часть: Статус или Кнопки */}
+                           <div className="shrink-0 flex">
+                           {req.status === 'PENDING' ? (
+                              <div className="px-6 flex items-center gap-2 border-l border-slate-200 bg-slate-50/50">
+                                 <button onClick={() => handleApprove.mutate(req.id)} disabled={handleApprove.isPending} className="px-6 py-2.5 bg-green-600 text-white rounded-xl text-xs font-black uppercase hover:bg-green-700 transition-all shadow-lg shadow-green-100 disabled:opacity-50">Принять</button>
+                                 <button onClick={() => handleReject.mutate(req.id)} disabled={handleReject.isPending} className="px-6 py-2.5 bg-white text-red-500 border border-red-100 rounded-xl text-xs font-black uppercase hover:bg-red-50 transition-all disabled:opacity-50">Отказ</button>
+                              </div>
+                           ) : (
+                              <div className={`w-32 sm:w-40 flex flex-col items-center justify-center border-l border-white/20 transition-all ${
+                                 req.status === 'APPROVED' ? 'bg-green-600 text-white' : 'bg-red-500 text-white opacity-80'
+                              }`}>
+                                 {req.status === 'APPROVED' ? (
+                                 <>
+                                    <CheckCircle className="w-6 h-6 mb-1" />
+                                    <span className="text-[10px] font-black uppercase tracking-widest text-center">Принято</span>
+                                 </>
+                                 ) : (
+                                 <>
+                                    <XCircle className="w-6 h-6 mb-1" />
+                                    <span className="text-[10px] font-black uppercase tracking-widest text-center">Отклонено</span>
+                                 </>
+                                 )}
+                              </div>
+                           )}
+                           </div>
                         </div>
+                        {req.organizer_comment && (
+                           <div className="px-6 pb-4 pt-2 bg-slate-100/50 border-t border-slate-100">
+                              <p className="text-[10px] text-slate-400 font-black uppercase tracking-widest mb-1">Ваш ответ:</p>
+                              <p className="text-xs text-slate-600 font-medium italic">{req.organizer_comment}</p>
+                           </div>
+                        )}
                       </div>
                     ))}
                   </div>
@@ -218,7 +259,19 @@ export const EventDetailsPage = () => {
                     </div>
                     <div>
                       <h3 className="text-3xl font-black text-green-900 tracking-tight mb-2">Вас приняли!</h3>
-                      <p className="text-green-700 font-medium">Готовьтесь к игре, организатор ждет вас.</p>
+                      <p className="text-green-700 font-medium mb-4">Готовьтесь к игре, организатор ждет вас.</p>
+                      {myApplication.organizer_comment && (
+                         <div className="bg-white/50 p-4 rounded-2xl border border-green-100 mb-6 text-left">
+                            <p className="text-[10px] font-black text-green-600 uppercase tracking-widest mb-1">Комментарий организатора:</p>
+                            <p className="text-sm text-green-800 font-medium italic">"{myApplication.organizer_comment}"</p>
+                         </div>
+                      )}
+                      <button 
+                        onClick={() => setIsTicketOpen(true)}
+                        className="flex items-center justify-center gap-2 w-full max-w-xs mx-auto py-4 bg-white text-green-600 rounded-2xl font-black text-sm uppercase tracking-widest shadow-lg shadow-green-100 hover:shadow-green-200 transition-all active:scale-[0.98] border border-green-200"
+                      >
+                        <QrCode className="w-5 h-5" /> Показать билет
+                      </button>
                     </div>
                   </>
                 ) : myApplication.status === 'REJECTED' ? (
@@ -229,6 +282,12 @@ export const EventDetailsPage = () => {
                     <div>
                       <h3 className="text-3xl font-black text-red-900 tracking-tight mb-2">Заявка отклонена</h3>
                       <p className="text-red-700 font-medium">К сожалению, на этот раз не получилось.</p>
+                      {myApplication.organizer_comment && (
+                         <div className="mt-4 bg-white/50 p-4 rounded-2xl border border-red-100 text-left">
+                            <p className="text-[10px] font-black text-red-600 uppercase tracking-widest mb-1">Комментарий организатора:</p>
+                            <p className="text-sm text-red-800 font-medium italic">"{myApplication.organizer_comment}"</p>
+                         </div>
+                      )}
                     </div>
                   </>
                 ) : (
@@ -239,6 +298,12 @@ export const EventDetailsPage = () => {
                     <div>
                       <h3 className="text-3xl font-black text-slate-700 tracking-tight mb-2">Заявка на рассмотрении</h3>
                       <p className="text-slate-500 font-medium">Организатор скоро примет решение.</p>
+                      {myApplication.applicant_comment && (
+                         <div className="mt-4 bg-white/50 p-4 rounded-2xl border border-slate-100 text-left">
+                            <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">Ваш комментарий:</p>
+                            <p className="text-sm text-slate-600 font-medium italic">"{myApplication.applicant_comment}"</p>
+                         </div>
+                      )}
                     </div>
                   </>
                 )}
@@ -308,8 +373,13 @@ export const EventDetailsPage = () => {
           onClose={() => setIsScannerOpen(false)} 
         />
       )}
+
+      {isTicketOpen && myApplication && (
+        <TicketModal 
+          applicationId={Number(myApplication.id)} 
+          onClose={() => setIsTicketOpen(false)} 
+        />
+      )}
     </Layout>
-  );
-};
   );
 };
