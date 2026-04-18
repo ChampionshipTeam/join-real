@@ -10,10 +10,15 @@ import java.util.Optional;
 
 @Repository
 public interface NotificationRepository extends JpaRepository<Notification, Long> {
-    Optional<List<Notification>> findAllByUserIdOrderByIdDesc(Long userId, Limit of);
+    List<Notification> findAllByUserIdOrderByIdDesc(Long userId, Limit of);
 
-    Optional<List<Notification>> findAllByUserIdAndReadOrderByIdDesc
+    List<Notification> findAllByUserIdAndReadOrderByIdDesc
             (Long userId, boolean b, Limit of);
 
     Optional<Notification> findByIdAndUserId(long id, long userId);
+
+    List<Notification> findAllByUserIdAndIdLessThanOrderByIdDesc(long userId, long lastId,
+                                                                 Limit limit);
+    List<Notification> findAllByUserIdAndReadAndIdLessThanOrderByIdDesc(long userId, boolean read,
+                                                                        long lastId, Limit limit);
 }

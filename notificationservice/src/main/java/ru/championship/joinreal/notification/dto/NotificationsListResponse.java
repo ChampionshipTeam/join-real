@@ -17,4 +17,8 @@ public class NotificationsListResponse {
     @JsonProperty("notifications")
     @Schema(description = "Список уведомлений")
     private List<NotificationResponse> notifications;
+
+    @JsonProperty("has_next")
+    @Schema(description = "Признак наличия следующих уведомлений для подгрузки")
+    private boolean hasNext;
 }
