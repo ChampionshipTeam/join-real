@@ -10,12 +10,12 @@ export const CreateEventPage = () => {
   const [error, setError] = useState('');
   const [formData, setFormData] = useState({
     title: '',
+    description: '',
     event_date: '',
     start_time: '',
     end_time_approx: '',
     city: '',
     required_participants: 5,
-    visibility: 'PUBLIC',
     tags: ''
   });
 
@@ -27,12 +27,13 @@ export const CreateEventPage = () => {
     try {
       const payload = {
         title: formData.title,
+        description: formData.description,
         city: formData.city,
         event_date: formData.event_date,
         start_time: formData.start_time,
         end_time_approx: formData.end_time_approx,
         required_participants: Number(formData.required_participants),
-        visibility: formData.visibility,
+        visibility: 'PUBLIC',
         tags: formData.tags.split(',').map(t => t.trim()).filter(t => t !== '')
       };
       
@@ -130,6 +131,16 @@ export const CreateEventPage = () => {
               </div>
             </div>
 
+            <div className="relative">
+              <AlignLeft className="absolute left-4 top-3.5 w-5 h-5 text-slate-400" />
+              <textarea
+                name="description"
+                placeholder="Описание мероприятия"
+                className="w-full pl-12 pr-4 py-3 bg-slate-50 border border-slate-100 rounded-2xl outline-none focus:ring-2 focus:ring-blue-500 font-medium min-h-[120px] resize-none"
+                onChange={handleChange}
+              />
+            </div>
+
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="relative">
                 <Users className="absolute left-4 top-3.5 w-5 h-5 text-slate-400" />
@@ -147,32 +158,18 @@ export const CreateEventPage = () => {
                 </div>
               </div>
               <div className="relative">
-                <Eye className="absolute left-4 top-3.5 w-5 h-5 text-slate-400" />
+                <Tag className="absolute left-4 top-3.5 w-5 h-5 text-slate-400" />
                 <div className="flex items-center">
-                   <span className="absolute left-12 text-[10px] uppercase font-black text-slate-400 mt-[-18px]">Видимость</span>
-                   <select
-                    name="visibility"
-                    className="w-full pl-12 pr-4 pt-6 pb-2 bg-slate-50 border border-slate-100 rounded-2xl outline-none focus:ring-2 focus:ring-blue-500 font-bold appearance-none"
-                    value={formData.visibility}
+                   <span className="absolute left-12 text-[10px] uppercase font-black text-slate-400 mt-[-18px]">Теги (через запятую)</span>
+                   <input
+                    type="text"
+                    name="tags"
+                    placeholder="футбол, весело"
+                    className="w-full pl-12 pr-4 pt-6 pb-2 bg-slate-50 border border-slate-100 rounded-2xl outline-none focus:ring-2 focus:ring-blue-500 font-bold"
                     onChange={handleChange}
-                  >
-                    <option value="PUBLIC">Публичное</option>
-                    <option value="PRIVATE">Приватное</option>
-                    <option value="FRIENDS_ONLY">Для друзей</option>
-                  </select>
+                  />
                 </div>
               </div>
-            </div>
-
-            <div className="relative">
-              <Tag className="absolute left-4 top-3.5 w-5 h-5 text-slate-400" />
-              <input
-                type="text"
-                name="tags"
-                placeholder="Теги (через запятую)"
-                className="w-full pl-12 pr-4 py-3 bg-slate-50 border border-slate-100 rounded-2xl outline-none focus:ring-2 focus:ring-blue-500 font-bold"
-                onChange={handleChange}
-              />
             </div>
           </div>
 
