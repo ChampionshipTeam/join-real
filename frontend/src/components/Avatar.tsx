@@ -10,6 +10,7 @@ interface AvatarProps {
   className?: string;
   editable?: boolean;
   onUpload?: (file: File) => void;
+  onDelete?: () => void;
   isUploading?: boolean;
 }
 
@@ -20,6 +21,7 @@ export const Avatar: React.FC<AvatarProps> = ({
   className = '', 
   editable = false,
   onUpload,
+  onDelete,
   isUploading = false
 }) => {
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
