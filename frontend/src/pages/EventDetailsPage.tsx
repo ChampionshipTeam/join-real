@@ -127,7 +127,15 @@ export const EventDetailsPage = () => {
           {/* Основная карточка события */}
           <div className="bg-white p-8 md:p-10 rounded-[2.5rem] shadow-xl shadow-slate-100 border border-slate-100">
             <div className="flex justify-between items-start mb-6">
-              <h1 className="text-4xl font-black text-slate-900 tracking-tight">{event.title}</h1>
+              <div className="flex flex-col gap-3">
+                <h1 className="text-4xl font-black text-slate-900 tracking-tight">{event.title}</h1>
+                <div className="flex items-center">
+                  {event.status === 'OPEN' && <span className="px-3 py-1 bg-green-100 text-green-700 text-[10px] font-black uppercase tracking-widest rounded-xl">Открыто</span>}
+                  {event.status === 'CLOSED' && <span className="px-3 py-1 bg-slate-200 text-slate-700 text-[10px] font-black uppercase tracking-widest rounded-xl">Закрыто</span>}
+                  {event.status === 'CANCELLED' && <span className="px-3 py-1 bg-red-100 text-red-700 text-[10px] font-black uppercase tracking-widest rounded-xl">Отменено</span>}
+                  {event.status === 'SUSPENDED' && <span className="px-3 py-1 bg-amber-100 text-amber-700 text-[10px] font-black uppercase tracking-widest rounded-xl">Приостановлено</span>}
+                </div>
+              </div>
               {isCreator && (
                 <Link to={`/events/${id}/edit`} className="flex items-center gap-2 px-4 py-2 bg-slate-100 text-slate-600 rounded-2xl text-xs font-black uppercase tracking-widest hover:bg-slate-200 transition-all shrink-0">
                   Редактировать

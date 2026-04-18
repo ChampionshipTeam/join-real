@@ -163,7 +163,12 @@ export const FeedPage = () => {
                           <h3 className="text-lg font-black text-slate-900 group-hover:text-blue-600 transition-colors tracking-tight leading-none mb-2">
                             {event.title}
                           </h3>
-                          <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.1em]">
+                          <div className="flex flex-wrap items-center gap-2 text-[10px] font-black uppercase tracking-[0.1em]">
+                            {event.status === 'OPEN' && <span className="px-2 py-0.5 bg-green-100 text-green-700 rounded-md">Открыто</span>}
+                            {event.status === 'CLOSED' && <span className="px-2 py-0.5 bg-slate-200 text-slate-700 rounded-md">Закрыто</span>}
+                            {event.status === 'CANCELLED' && <span className="px-2 py-0.5 bg-red-100 text-red-700 rounded-md">Отменено</span>}
+                            {event.status === 'SUSPENDED' && <span className="px-2 py-0.5 bg-amber-100 text-amber-700 rounded-md">Приостановлено</span>}
+                            
                             <span className="text-slate-400">
                               <UserNickname userId={event.owner_id} />
                             </span>
