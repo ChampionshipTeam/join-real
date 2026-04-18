@@ -105,7 +105,18 @@ export const ProfilePage = () => {
       });
     },
     onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['avatar-blob', 'me'] });
       queryClient.invalidateQueries({ queryKey: ['user', 'me'] });
+      if (user?.id) queryClient.invalidateQueries({ queryKey: ['avatar-blob', user.id] });
+    }
+  });
+
+  const deleteAvatarMutation = useMutation({
+    mutationFn: () => api.delete('/profile/avatar'),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['avatar-blob', 'me'] });
+      queryClient.invalidateQueries({ queryKey: ['user', 'me'] });
+      if (user?.id) queryClient.invalidateQueries({ queryKey: ['avatar-blob', user.id] });
     }
   });
 

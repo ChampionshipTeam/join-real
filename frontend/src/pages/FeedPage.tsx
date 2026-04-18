@@ -15,6 +15,7 @@ interface Event {
   required_participants: number;
   owner_id: string;
   is_subscribed_to_owner: boolean;
+  status: string;
 }
 
 // Вспомогательный компонент для загрузки никнейма пользователя

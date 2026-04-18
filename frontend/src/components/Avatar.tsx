@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import api from '../api/client';
-import { User, Camera, Loader2 } from 'lucide-react';
+import { User, Camera, Loader2, Trash2 } from 'lucide-react';
 
 interface AvatarProps {
   userId: number | string | undefined;
@@ -122,6 +122,11 @@ export const Avatar: React.FC<AvatarProps> = ({
             </button>
           )}
         </div>
+      )}
+    </div>
+  );
+};
+
       )}
     </div>
   );

@@ -18,7 +18,8 @@ export const EditEventPage = () => {
     end_time_approx: '',
     city: '',
     required_participants: 5,
-    tags: ''
+    tags: '',
+    visibility: 'PUBLIC'
   });
 
   const { data: event, isLoading: eventLoading } = useQuery({
@@ -178,30 +179,6 @@ export const EditEventPage = () => {
                 className="w-full pl-12 pr-4 py-3 bg-slate-50 border border-slate-100 rounded-2xl outline-none focus:ring-2 focus:ring-blue-500 font-medium min-h-[120px] resize-none"
                 onChange={handleChange}
               />
-            </div>
-
-            <div className="bg-slate-50 p-4 rounded-2xl border border-slate-100 space-y-3">
-               <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1 block">Режим приёма заявок</label>
-               <div className="flex gap-2">
-                  <button 
-                     type="button"
-                     onClick={() => setFormData({...formData, visibility: 'PUBLIC'})}
-                     className={`flex-1 py-3 rounded-xl text-xs font-black uppercase tracking-wider transition-all border ${
-                        formData.visibility === 'PUBLIC' ? 'bg-blue-600 text-white border-blue-600 shadow-lg shadow-blue-200' : 'bg-white text-slate-500 border-slate-200 hover:border-blue-300 hover:bg-blue-50'
-                     }`}
-                  >
-                     Открытое
-                  </button>
-                  <button 
-                     type="button"
-                     onClick={() => setFormData({...formData, visibility: 'LINK_ONLY'})}
-                     className={`flex-1 py-3 rounded-xl text-xs font-black uppercase tracking-wider transition-all border ${
-                        formData.visibility === 'LINK_ONLY' ? 'bg-indigo-600 text-white border-indigo-600 shadow-lg shadow-indigo-200' : 'bg-white text-slate-500 border-slate-200 hover:border-indigo-300 hover:bg-indigo-50'
-                     }`}
-                  >
-                     По ссылке
-                  </button>
-               </div>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

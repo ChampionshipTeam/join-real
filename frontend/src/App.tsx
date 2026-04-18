@@ -5,6 +5,7 @@ import { RegisterPage } from './pages/RegisterPage';
 import { LoginCallbackPage } from './pages/LoginCallbackPage';
 import { FeedPage } from './pages/FeedPage';
 import { CreateEventPage } from './pages/CreateEventPage';
+import { EditEventPage } from './pages/EditEventPage';
 import { EventDetailsPage } from './pages/EventDetailsPage';
 import { ProfilePage } from './pages/ProfilePage';
 import { SettingsPage } from './pages/SettingsPage';
