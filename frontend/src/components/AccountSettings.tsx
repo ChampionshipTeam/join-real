@@ -92,6 +92,7 @@ export const AccountSettings = () => {
             type="email"
             placeholder="Новый Email"
             value={email}
+            maxLength={255}
             onChange={(e) => setEmail(e.target.value)}
             className="w-full bg-slate-50 border border-slate-200 px-4 py-2.5 rounded-xl text-sm outline-none focus:ring-2 focus:ring-blue-500"
           />
@@ -113,6 +114,7 @@ export const AccountSettings = () => {
             type="password"
             placeholder="Старый пароль (оставьте пустым, если не было)"
             value={oldPassword}
+            maxLength={100}
             onChange={(e) => setOldPassword(e.target.value)}
             className="w-full bg-slate-50 border border-slate-200 px-4 py-2.5 rounded-xl text-sm outline-none focus:ring-2 focus:ring-blue-500"
           />
@@ -120,6 +122,7 @@ export const AccountSettings = () => {
             type="password"
             placeholder="Новый пароль"
             value={newPassword}
+            maxLength={100}
             onChange={(e) => setNewPassword(e.target.value)}
             className="w-full bg-slate-50 border border-slate-200 px-4 py-2.5 rounded-xl text-sm outline-none focus:ring-2 focus:ring-blue-500"
           />

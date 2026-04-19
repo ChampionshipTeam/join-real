@@ -43,7 +43,19 @@ export const RegisterPage = () => {
   };
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setFormData({ ...formData, [e.target.name]: e.target.value });
+    let value = e.target.value;
+    const name = e.target.name;
+
+    // Специфическая фильтрация для никнейма
+    if (name === 'nickname') {
+      value = value.replace(/[^a-zA-Z0-9_.-]/g, '');
+    } 
+    // Общая фильтрация для остальных текстовых полей (кроме пароля)
+    else if (name !== 'password' && name !== 'login') {
+      value = value.replace(/[<>{}\\ |]/g, '');
+    }
+
+    setFormData({ ...formData, [name]: value });
   };
 
   return (
@@ -71,8 +83,10 @@ export const RegisterPage = () => {
                 type="email"
                 name="login"
                 required
+                maxLength={255}
                 className="w-full pl-10 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-blue-500 transition-all shadow-sm"
                 placeholder="example@mail.com"
+                value={formData.login}
                 onChange={handleChange}
               />
             </div>
@@ -86,8 +100,12 @@ export const RegisterPage = () => {
                 type="text"
                 name="nickname"
                 required
+                maxLength={100}
+                pattern="^[a-zA-Z0-9_.-]+$"
+                title="Только латинские буквы, цифры, точки, дефисы и подчеркивания"
                 className="w-full pl-10 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-blue-500 transition-all shadow-sm"
                 placeholder="Ваш никнейм"
+                value={formData.nickname}
                 onChange={handleChange}
               />
             </div>
@@ -98,8 +116,10 @@ export const RegisterPage = () => {
             <input
               type="text"
               name="city"
+              maxLength={150}
               className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-blue-500 transition-all shadow-sm"
               placeholder="Москва"
+              value={formData.city}
               onChange={handleChange}
             />
           </div>
@@ -113,8 +133,10 @@ export const RegisterPage = () => {
                 name="password"
                 required
                 minLength={8}
+                maxLength={100}
                 className="w-full pl-10 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-blue-500 transition-all shadow-sm"
                 placeholder="Минимум 8 символов (буквы + цифры)"
+                value={formData.password}
                 onChange={handleChange}
               />
             </div>
