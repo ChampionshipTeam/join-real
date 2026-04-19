@@ -136,7 +136,7 @@ export const NotificationsPage = () => {
               className={`flex items-center gap-2 px-4 py-2 rounded-2xl text-xs font-bold uppercase tracking-widest transition-all ${
                 showOnlyUnread 
                   ? 'bg-yellow-400 text-slate-900 shadow-lg shadow-yellow-100' 
-                  : 'bg-white text-slate-500 border border-slate-200 hover:border-blue-200'
+                  : 'bg-white text-slate-500 border border-slate-200 hover:border-yellow-200'
               }`}
             >
               <Filter className="w-3.5 h-3.5" />
@@ -189,7 +189,7 @@ export const NotificationsPage = () => {
                   className={`bg-white rounded-3xl shadow-xl shadow-slate-100/50 border transition-all flex flex-col relative overflow-hidden ${
                     n.is_read 
                       ? 'border-slate-100 opacity-75' 
-                      : 'border-yellow-100 bg-gradient-to-r from-white to-blue-50/30'
+                      : 'border-yellow-100 bg-gradient-to-r from-white to-yellow-50/30'
                   }`}
                 >
                   <div className="p-6 flex items-start gap-4">
@@ -230,7 +230,7 @@ export const NotificationsPage = () => {
                             <button 
                               onClick={() => readMutation.mutate(n.id)}
                               disabled={readMutation.isPending}
-                              className="flex items-center gap-1.5 text-[10px] font-black text-amber-600 hover:text-blue-700 transition-colors uppercase tracking-widest disabled:opacity-50"
+                              className="flex items-center gap-1.5 text-[10px] font-black text-amber-600 hover:text-amber-700 transition-colors uppercase tracking-widest disabled:opacity-50"
                             >
                               {readMutation.isPending && readMutation.variables === n.id ? (
                                 <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -263,7 +263,7 @@ export const NotificationsPage = () => {
                 <button
                   onClick={() => fetchNextPage()}
                   disabled={isFetchingNextPage}
-                  className="px-8 py-3 bg-white border border-slate-200 text-slate-600 rounded-2xl font-black text-xs uppercase tracking-widest hover:border-blue-500 hover:text-amber-600 transition-all shadow-xl shadow-slate-100/50 disabled:opacity-50"
+                  className="px-8 py-3 bg-white border border-slate-200 text-slate-600 rounded-2xl font-black text-xs uppercase tracking-widest hover:border-yellow-400 hover:text-amber-600 transition-all shadow-xl shadow-slate-100/50 disabled:opacity-50"
                 >
                   {isFetchingNextPage ? 'Загрузка...' : 'Показать ещё'}
                 </button>

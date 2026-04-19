@@ -148,7 +148,7 @@ export const ScannerModal: React.FC<ScannerModalProps> = ({ eventId, eventTitle,
             )}
 
             <div className="absolute inset-0 border-[3px] border-white/20 rounded-[2rem] pointer-events-none"></div>
-            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-48 h-48 border-2 border-blue-500/50 rounded-3xl pointer-events-none animate-pulse"></div>
+            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-48 h-48 border-2 border-yellow-400/50 rounded-3xl pointer-events-none animate-pulse"></div>
           </div>
           
           <div className="mt-6 text-center">

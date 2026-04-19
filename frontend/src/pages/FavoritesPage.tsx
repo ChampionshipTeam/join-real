@@ -153,7 +153,7 @@ export const FavoritesPage = () => {
                         <Avatar 
                           userId={event.owner_id} 
                           size="md" 
-                          className="shadow-md shadow-blue-50 group-hover:scale-110 transition-transform" 
+                          className="shadow-md shadow-yellow-50 group-hover:scale-110 transition-transform" 
                         />
                         
                         <div className="flex flex-col">
@@ -227,7 +227,7 @@ export const FavoritesPage = () => {
                 <button
                   onClick={() => fetchNextPage()}
                   disabled={isFetchingNextPage}
-                  className="px-8 py-4 bg-white border border-slate-200 text-slate-600 rounded-2xl font-black text-xs uppercase tracking-widest hover:border-blue-500 hover:text-amber-600 transition-all shadow-xl shadow-slate-100/50 disabled:opacity-50"
+                  className="px-8 py-4 bg-white border border-slate-200 text-slate-600 rounded-2xl font-black text-xs uppercase tracking-widest hover:border-yellow-400 hover:text-amber-600 transition-all shadow-xl shadow-slate-100/50 disabled:opacity-50"
                 >
                   {isFetchingNextPage ? 'Загрузка...' : 'Загрузить ещё'}
                 </button>

@@ -88,7 +88,7 @@ export const Avatar: React.FC<AvatarProps> = ({
   const content = avatarUrl ? (
     <img src={avatarUrl} alt={nickname} className="w-full h-full object-cover rounded-[inherit]" />
   ) : (
-    <div className="w-full h-full bg-gradient-to-br from-blue-500 to-blue-700 flex items-center justify-center text-white font-black uppercase">
+    <div className="w-full h-full bg-gradient-to-br from-yellow-400 to-yellow-500 flex items-center justify-center text-white font-black uppercase">
       {nickname ? nickname[0] : 'U'}
     </div>
   );

@@ -194,9 +194,9 @@ export const EventDetailsPage = () => {
             </p>
 
             <div className="flex flex-wrap gap-3 mb-6">
-              <div className="flex items-center gap-2 bg-yellow-50/50 px-5 py-2.5 rounded-2xl border border-yellow-100/50">
-                <Calendar className="w-5 h-5 text-amber-600" />
-                <span className="text-sm font-bold text-blue-700">{event.event_date} в {event.start_time}</span>
+              <div className="flex items-center gap-2 bg-orange-50 px-5 py-2.5 rounded-2xl border border-orange-100">
+                <Calendar className="w-5 h-5 text-orange-500" />
+                <span className="text-sm font-bold text-amber-600">{event.event_date} в {event.start_time}</span>
               </div>
               <div className="flex items-center gap-2 bg-red-50/50 px-5 py-2.5 rounded-2xl border border-red-100/50">
                 <MapPin className="w-5 h-5 text-red-500" />
@@ -363,7 +363,7 @@ export const EventDetailsPage = () => {
                         <button
                           onClick={() => fetchNextApps()}
                           disabled={isFetchingNextApps}
-                          className="px-8 py-3 bg-white border border-slate-200 text-slate-600 rounded-2xl font-black text-xs uppercase tracking-widest hover:border-blue-500 hover:text-amber-600 transition-all shadow-xl shadow-slate-100/50 disabled:opacity-50"
+                          className="px-8 py-3 bg-white border border-slate-200 text-slate-600 rounded-2xl font-black text-xs uppercase tracking-widest hover:border-yellow-400 hover:text-amber-600 transition-all shadow-xl shadow-slate-100/50 disabled:opacity-50"
                         >
                           {isFetchingNextApps ? 'Загрузка...' : 'Загрузить ещё заявки'}
                         </button>

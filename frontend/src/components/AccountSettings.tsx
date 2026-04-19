@@ -99,7 +99,7 @@ export const AccountSettings = () => {
           <button
             onClick={() => emailMutation.mutate(email)}
             disabled={!email || emailMutation.isPending}
-            className="px-4 py-2 bg-yellow-100 text-blue-700 hover:bg-blue-200 font-bold rounded-xl text-sm transition-all disabled:opacity-50"
+            className="px-4 py-2 bg-yellow-100 text-slate-900 hover:bg-yellow-200 font-bold rounded-xl text-sm transition-all disabled:opacity-50"
           >
             Сохранить Email
           </button>
@@ -129,7 +129,7 @@ export const AccountSettings = () => {
           <button
             onClick={() => passwordMutation.mutate()}
             disabled={!newPassword || passwordMutation.isPending}
-            className="px-4 py-2 bg-yellow-100 text-blue-700 hover:bg-blue-200 font-bold rounded-xl text-sm transition-all disabled:opacity-50"
+            className="px-4 py-2 bg-yellow-100 text-slate-900 hover:bg-yellow-200 font-bold rounded-xl text-sm transition-all disabled:opacity-50"
           >
             Сохранить Пароль
           </button>
