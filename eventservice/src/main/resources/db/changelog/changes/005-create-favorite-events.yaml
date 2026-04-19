@@ -28,6 +28,14 @@ databaseChangeLog:
             columnNames: user_id, event_id
             constraintName: pk_favorite_events
 
+        - addForeignKeyConstraint:
+            baseTableName: favorite_events
+            baseColumnNames: event_id
+            referencedTableName: events
+            referencedColumnNames: id
+            constraintName: fk_favorite_events_event_id
+            onDelete: CASCADE
+
         - createIndex:
             indexName: idx_favorite_events_user
             tableName: favorite_events
