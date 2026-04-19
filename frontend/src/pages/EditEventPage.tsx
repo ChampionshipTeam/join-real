@@ -102,7 +102,7 @@ export const EditEventPage = () => {
     
     // Фильтрация опасных символов для всех текстовых полей
     if (e.target.type === 'text' || e.target.tagName === 'TEXTAREA') {
-      value = value.replace(/[<>{}\\ |]/g, '');
+      value = value.replace(/[<>{}\\\\|]/g, '');
     }
     
     setFormData({ ...formData, [e.target.name]: value });

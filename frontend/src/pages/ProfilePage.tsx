@@ -230,7 +230,7 @@ export const ProfilePage = () => {
     } else if (name === 'phone_number') {
       filteredValue = value.replace(/[^0-9+() -]/g, '');
     } else if (['city', 'contact_details', 'about_me'].includes(name)) {
-      filteredValue = value.replace(/[<>{}\\ |]/g, '');
+      filteredValue = value.replace(/[<>{}\\\\|]/g, '');
     }
 
     setEditData({ ...editData, [name]: filteredValue });

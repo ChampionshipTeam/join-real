@@ -52,7 +52,7 @@ export const RegisterPage = () => {
     } 
     // Общая фильтрация для остальных текстовых полей (кроме пароля)
     else if (name !== 'password' && name !== 'login') {
-      value = value.replace(/[<>{}\\ |]/g, '');
+      value = value.replace(/[<>{}\\\\|]/g, '');
     }
 
     setFormData({ ...formData, [name]: value });
