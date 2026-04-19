@@ -4,7 +4,7 @@ import { useQuery, useMutation, useQueryClient, useInfiniteQuery } from '@tansta
 import { Layout } from '../components/Layout';
 import { Avatar } from '../components/Avatar';
 import api from '../api/client';
-import { MapPin, Calendar, Info, Edit, Phone, X, Save, ChevronLeft, AlertCircle, Mail, Settings, Users, Search, UserPlus, UserMinus, Loader2 } from 'lucide-react';
+import { MapPin, Calendar, Info, Edit, Phone, X, Save, ChevronLeft, AlertCircle, Mail, Settings, Users, Search, UserPlus, UserMinus, Loader2, Star } from 'lucide-react';
 
 interface UserProfile {
   id: number;
@@ -25,6 +25,7 @@ interface Event {
   start_time: string;
   required_participants: number;
   owner_id: string;
+  is_favourite: boolean;
 }
 
 export const ProfilePage = () => {
@@ -165,6 +166,21 @@ export const ProfilePage = () => {
     }
   });
 
+  const favoriteMutation = useMutation({
+    mutationFn: async ({ eventId, isFavourite }: { eventId: string, isFavourite: boolean }) => {
+      if (isFavourite) {
+        return api.delete(`/favorites/${eventId}`);
+      } else {
+        return api.post(`/favorites/${eventId}`);
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['userEvents'] });
+      queryClient.invalidateQueries({ queryKey: ['events'] });
+      queryClient.invalidateQueries({ queryKey: ['favorite-events'] });
+    }
+  });
+
   // Запрос подписчиков (только для своего профиля)
   const { data: subscribersData } = useQuery({
     queryKey: ['subscribers', 'me'],
@@ -254,6 +270,7 @@ export const ProfilePage = () => {
         )}
 
         <div className="bg-white p-8 rounded-3xl shadow-xl shadow-slate-100 border border-slate-100 relative overflow-hidden">
+          {/* Status Badge (Only show if blocked) */}
           {user.access_status !== 'UNBLOCKED' && (
             <div className="absolute top-0 right-0">
                <div className="px-6 py-2 rounded-bl-3xl text-[10px] font-black uppercase tracking-widest bg-red-500 text-white shadow-sm">
@@ -465,27 +482,46 @@ export const ProfilePage = () => {
                      <Link 
                        key={event.id} 
                        to={`/events/${event.id}`}
-                       className="flex-1 min-w-[280px] max-w-md bg-slate-50 p-6 rounded-3xl border border-slate-100 hover:border-blue-300 hover:shadow-xl hover:shadow-slate-100 transition-all group"
+                       className="flex-1 min-w-[280px] max-w-md bg-slate-50 p-6 rounded-3xl border border-slate-100 hover:border-blue-300 hover:shadow-xl hover:shadow-slate-100 transition-all group flex flex-col justify-between"
                      >
-                       <div className="flex justify-between items-start mb-3">
-                         <h3 className="text-lg font-black text-slate-900 group-hover:text-blue-600 transition-colors tracking-tight truncate pr-4">
-                           {event.title}
-                         </h3>
-                         <div className="flex items-center shrink-0 gap-1.5 px-3 py-1 bg-blue-100 text-blue-700 rounded-full text-xs font-black uppercase tracking-wider">
-                           <Users className="w-3 h-3" /> {event.required_participants}
-                         </div>
-                       </div>
-                       
-                       <div className="flex flex-wrap gap-4 text-xs font-bold text-slate-400 uppercase tracking-widest">
-                         <div className="flex items-center gap-1.5">
-                           <Calendar className="w-4 h-4 text-blue-500" /> {event.event_date} в {event.start_time}
-                         </div>
-                         <div className="flex items-center gap-1.5">
-                           <MapPin className="w-4 h-4 text-red-500" /> {event.city}
-                         </div>
-                       </div>
-                     </Link>
-                   ))}
+                        <div className="flex justify-between items-start mb-3">
+                          <h3 className="text-lg font-black text-slate-900 group-hover:text-blue-600 transition-colors tracking-tight truncate pr-4">
+                            {event.title}
+                          </h3>
+                          <div className="flex items-center shrink-0 gap-1.5 px-3 py-1 bg-blue-100 text-blue-700 rounded-full text-xs font-black uppercase tracking-wider">
+                            <Users className="w-3 h-3" /> {event.required_participants}
+                          </div>
+                        </div>
+                        
+                        <div className="flex justify-between items-end">
+                          <div className="flex flex-wrap gap-x-4 gap-y-1 text-[10px] font-bold text-slate-400 uppercase tracking-widest">
+                            <div className="flex items-center gap-1">
+                              <Calendar className="w-3.5 h-3.5 text-blue-500" /> {event.event_date}
+                            </div>
+                            <div className="flex items-center gap-1">
+                              <MapPin className="w-3.5 h-3.5 text-red-500" /> {event.city}
+                            </div>
+                            </div>
+
+                            {event.owner_id !== me?.id && (
+                            <button
+                              onClick={(e) => {
+                                e.preventDefault();
+                                e.stopPropagation();
+                                favoriteMutation.mutate({ eventId: event.id, isFavourite: event.is_favourite });
+                              }}
+                              disabled={favoriteMutation.isPending}
+                              className={`w-8 h-8 flex items-center justify-center rounded-xl transition-all shadow-md ${
+                                event.is_favourite 
+                                  ? 'bg-amber-50 text-amber-500 shadow-amber-100' 
+                                  : 'bg-white text-slate-300 hover:text-amber-400 hover:bg-amber-50 shadow-slate-100'
+                              }`}
+                            >
+                              <Star className={`w-4 h-4 ${event.is_favourite ? 'fill-current' : ''}`} />
+                            </button>
+                            )}
+                            </div>
+                            </Link>                   ))}
                 </div>
 
                 {hasNextEvents && (

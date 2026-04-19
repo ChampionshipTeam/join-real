@@ -4,7 +4,7 @@ import { useQuery, useMutation, useQueryClient, useInfiniteQuery } from '@tansta
 import { Layout } from '../components/Layout';
 import { Avatar } from '../components/Avatar';
 import api from '../api/client';
-import { Calendar, MapPin, Users, ChevronLeft, CheckCircle, Clock, XCircle, AlertCircle, User as UserIcon, QrCode, MessageSquare, Send, X } from 'lucide-react';
+import { Calendar, MapPin, Users, ChevronLeft, CheckCircle, Clock, XCircle, AlertCircle, User as UserIcon, QrCode, MessageSquare, Send, X, Star } from 'lucide-react';
 import { ScannerModal } from '../components/ScannerModal';
 import { TicketModal } from '../components/TicketModal';
 
@@ -112,6 +112,19 @@ export const EventDetailsPage = () => {
     }
   });
 
+  const favoriteMutation = useMutation({
+    mutationFn: async () => {
+      if (event?.is_favourite) {
+        return api.delete(`/favorites/${id}`);
+      } else {
+        return api.post(`/favorites/${id}`);
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['event', id] });
+    }
+  });
+
   const handleApprove = useMutation({
     mutationFn: (appId: string) => api.post(`/application/${appId}/approve`, { comment: organizerComment }),
     onSuccess: () => {
@@ -145,7 +158,23 @@ export const EventDetailsPage = () => {
           <div className="bg-white p-8 md:p-10 rounded-[2.5rem] shadow-xl shadow-slate-100 border border-slate-100">
             <div className="flex justify-between items-start mb-6">
               <div className="flex flex-col gap-3">
-                <h1 className="text-4xl font-black text-slate-900 tracking-tight">{event.title}</h1>
+                <div className="flex items-center gap-4">
+                  <h1 className="text-4xl font-black text-slate-900 tracking-tight">{event.title}</h1>
+                  {!isCreator && (
+                    <button
+                      onClick={() => favoriteMutation.mutate()}
+                      disabled={favoriteMutation.isPending}
+                      className={`w-12 h-12 flex items-center justify-center rounded-2xl transition-all shadow-lg ${
+                        event.is_favourite 
+                          ? 'bg-amber-50 text-amber-500 shadow-amber-100' 
+                          : 'bg-slate-50 text-slate-300 hover:text-amber-400 hover:bg-amber-50 shadow-slate-100'
+                      }`}
+                      title={event.is_favourite ? "Удалить из избранного" : "Добавить в избранное"}
+                    >
+                      <Star className={`w-6 h-6 ${event.is_favourite ? 'fill-current' : ''}`} />
+                    </button>
+                  )}
+                </div>
                 <div className="flex items-center">
                   {event.status === 'OPEN' && <span className="px-3 py-1 bg-green-100 text-green-700 text-[10px] font-black uppercase tracking-widest rounded-xl">Открыто</span>}
                   {event.status === 'CLOSED' && <span className="px-3 py-1 bg-slate-200 text-slate-700 text-[10px] font-black uppercase tracking-widest rounded-xl">Закрыто</span>}

@@ -11,6 +11,7 @@ import { ProfilePage } from './pages/ProfilePage';
 import { SettingsPage } from './pages/SettingsPage';
 import { NotificationsPage } from './pages/NotificationsPage';
 import { ApplicationsPage } from './pages/ApplicationsPage';
+import { FavoritesPage } from './pages/FavoritesPage';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -88,6 +89,12 @@ function App() {
           <Route path="/applications" element={
             <PrivateRoute>
               <ApplicationsPage />
+            </PrivateRoute>
+          } />
+
+          <Route path="/favorites" element={
+            <PrivateRoute>
+              <FavoritesPage />
             </PrivateRoute>
           } />
         </Routes>

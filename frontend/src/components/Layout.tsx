@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import api from '../api/client';
 import { Avatar } from './Avatar';
-import { Home, PlusSquare, User, LogOut, Bell, ClipboardList } from 'lucide-react';
+import { Home, PlusSquare, User, LogOut, Bell, ClipboardList, Star } from 'lucide-react';
 
 interface LayoutProps {
   children: React.ReactNode;
@@ -47,6 +47,9 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
             <Link to="/applications" className="p-2 text-slate-600 hover:bg-slate-100 rounded-lg transition-colors" title="Мои заявки">
               <ClipboardList className="w-6 h-6" />
             </Link>
+            <Link to="/favorites" className="p-2 text-slate-600 hover:bg-slate-100 rounded-lg transition-colors" title="Избранное">
+              <Star className="w-6 h-6" />
+            </Link>
             <Link to="/notifications" className="p-2 text-slate-600 hover:bg-slate-100 rounded-lg transition-colors relative" title="Уведомления">
               <Bell className="w-6 h-6" />
             </Link>
@@ -82,6 +85,10 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
          <Link to="/applications" className="flex flex-col items-center text-slate-500">
             <ClipboardList className="w-6 h-6" />
             <span className="text-[10px]">Заявки</span>
+         </Link>
+         <Link to="/favorites" className="flex flex-col items-center text-slate-500">
+            <Star className="w-6 h-6" />
+            <span className="text-[10px]">Избранное</span>
          </Link>
          <Link to="/profile" className="flex flex-col items-center gap-0.5">
             <Avatar userId={me?.id} nickname={me?.nickname} size="sm" />
