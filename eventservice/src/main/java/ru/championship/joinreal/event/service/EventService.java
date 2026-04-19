@@ -541,6 +541,7 @@ public class EventService {
         return Arrays.stream(tagsStr.split(","))
                 .map(String::trim)
                 .filter(s -> !s.isEmpty())
+                .map(String::toLowerCase)
                 .collect(Collectors.toList());
     }
 

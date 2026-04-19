@@ -19,7 +19,7 @@ public interface EventRepository extends JpaRepository<Event, Long> {
             "AND (:eventDateFrom IS NULL OR e.eventDate >= :eventDateFrom) " +
             "AND (:eventDateTo IS NULL OR e.eventDate <= :eventDateTo) " +
             "AND (:ownerId IS NULL OR e.ownerId = :ownerId) " +
-            "AND (:tags IS NULL OR EXISTS (SELECT t FROM e.tags t WHERE t IN :tags)) " +
+            "AND (:tags IS NULL OR EXISTS (SELECT t FROM e.tags t WHERE LOWER(t) IN (:tags))) " +
             "ORDER BY e.id DESC")
     List<Event> findFilteredEvents(
             @Param("startId") Long startId,
@@ -32,11 +32,11 @@ public interface EventRepository extends JpaRepository<Event, Long> {
     );
 
     @Query("""
-    SELECT cs.id.creatorId 
-    FROM CreatorSubscription cs 
-    WHERE cs.id.subscriberId = :subscriberId 
+    SELECT cs.id.creatorId\s
+    FROM CreatorSubscription cs\s
+    WHERE cs.id.subscriberId = :subscriberId\s
       AND cs.id.creatorId IN :creatorIds
-    """)
+   \s""")
     Set<Long> findSubscribedCreatorIds(
             @Param("subscriberId") Long subscriberId,
             @Param("creatorIds") Collection<Long> creatorIds

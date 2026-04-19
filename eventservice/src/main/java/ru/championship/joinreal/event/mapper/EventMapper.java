@@ -5,9 +5,8 @@ import ru.championship.joinreal.event.dto.event.EventDTO;
 import ru.championship.joinreal.event.dto.event.EventRequest;
 import ru.championship.joinreal.event.entity.Event;
 
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
+import java.util.*;
+import java.util.stream.Collectors;
 
 @Mapper(
         componentModel = "spring",
@@ -25,16 +24,28 @@ public interface EventMapper {
     Event toEntity(EventRequest req, Long ownerId);
 
     @Mapping(target = "subscribedToOwner", ignore = true)
+    @Mapping(target = "favourite", ignore = true)
     EventDTO toDTO(Event event);
 
     @BeanMapping(nullValuePropertyMappingStrategy = NullValuePropertyMappingStrategy.IGNORE)
     void patchEntity(@MappingTarget Event event, EventRequest req);
 
     default Set<String> map(List<String> tags) {
-        return tags == null ? new HashSet<>() : new HashSet<>(tags);
+        if (tags == null) {
+            return new HashSet<>();
+        }
+        return tags.stream()
+                .filter(Objects::nonNull)
+                .map(String::trim)
+                .filter(s -> !s.isEmpty())
+                .map(String::toLowerCase)
+                .collect(Collectors.toSet());
     }
 
     default List<String> map(Set<String> tags) {
-        return tags == null ? null : List.copyOf(tags);
+        if (tags == null) {
+            return null;
+        }
+        return new ArrayList<>(tags);
     }
 }
