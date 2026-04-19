@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import api from '../api/client';
-import { User, Camera, Loader2 } from 'lucide-react';
+import { User, Camera, Loader2, Trash2 } from 'lucide-react';
 
 interface AvatarProps {
   userId: number | string | undefined;
@@ -10,6 +10,7 @@ interface AvatarProps {
   className?: string;
   editable?: boolean;
   onUpload?: (file: File) => void;
+  onDelete?: () => void;
   isUploading?: boolean;
 }
 
@@ -20,6 +21,7 @@ export const Avatar: React.FC<AvatarProps> = ({
   className = '', 
   editable = false,
   onUpload,
+  onDelete,
   isUploading = false
 }) => {
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
@@ -100,17 +102,28 @@ export const Avatar: React.FC<AvatarProps> = ({
       ) : content}
 
       {editable && (
-        <label className="absolute inset-0 bg-black/40 opacity-0 hover:opacity-100 transition-opacity flex items-center justify-center cursor-pointer group">
-          <input type="file" className="hidden" accept="image/*" onChange={handleFileChange} disabled={isUploading} />
-          {isUploading ? (
-            <Loader2 className="w-6 h-6 text-white animate-spin" />
-          ) : (
-            <div className="flex flex-col items-center gap-1 text-white scale-75 group-hover:scale-100 transition-transform">
-              <Camera className="w-6 h-6" />
-              <span className="text-[8px] font-black uppercase tracking-widest">Изменить</span>
-            </div>
+        <div className="absolute inset-0 bg-black/40 opacity-0 hover:opacity-100 transition-opacity flex items-center justify-center group">
+          <label className="flex flex-col items-center gap-1 text-white scale-75 group-hover:scale-100 transition-transform cursor-pointer w-full h-full justify-center">
+            <input type="file" className="hidden" accept="image/*" onChange={handleFileChange} disabled={isUploading} />
+            {isUploading ? (
+              <Loader2 className="w-6 h-6 text-white animate-spin" />
+            ) : (
+              <>
+                <Camera className="w-6 h-6" />
+                <span className="text-[8px] font-black uppercase tracking-widest">Изменить</span>
+              </>
+            )}
+          </label>
+          {onDelete && avatarUrl && !isUploading && size !== 'sm' && size !== 'md' && (
+            <button 
+               onClick={(e) => { e.preventDefault(); e.stopPropagation(); onDelete(); }}
+               className="absolute top-2 right-2 text-white/70 hover:text-red-400 transition-colors p-1"
+               title="Удалить аватар"
+            >
+               <Trash2 className="w-5 h-5" />
+            </button>
           )}
-        </label>
+        </div>
       )}
     </div>
   );

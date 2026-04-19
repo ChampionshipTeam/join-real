@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
-import { useParams, Link, useNavigate } from 'react-router-dom';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useParams, Link } from 'react-router-dom';
+import { useQuery, useMutation, useQueryClient, useInfiniteQuery } from '@tanstack/react-query';
 import { Layout } from '../components/Layout';
 import { Avatar } from '../components/Avatar';
 import api from '../api/client';
-import { MapPin, Calendar, Info, Edit, Phone, X, Save, ChevronLeft, AlertCircle, Mail, Settings, Plus, Users, Search, UserPlus, UserMinus, Loader2 } from 'lucide-react';
+import { MapPin, Calendar, Info, Edit, Phone, X, Save, ChevronLeft, AlertCircle, Mail, Settings, Users, Search, UserPlus, UserMinus, Loader2 } from 'lucide-react';
 
 interface UserProfile {
   id: number;
@@ -67,16 +67,35 @@ export const ProfilePage = () => {
     enabled: isOwnProfile
   });
 
-  // 5. Загружаем созданные пользователем мероприятия
-  const { data: eventsData, isLoading: eventsLoading } = useQuery<{events: Event[]}>({
+  // 5. Загружаем созданные пользователем мероприятия (с пагинацией)
+  const EVENTS_PAGE_SIZE = 6;
+  const { 
+    data: eventsPages, 
+    isLoading: eventsLoading,
+    fetchNextPage: fetchNextEvents,
+    hasNextPage: hasNextEvents,
+    isFetchingNextPage: isFetchingNextEvents
+  } = useInfiniteQuery({
     queryKey: ['userEvents', user?.id],
-    queryFn: async () => {
-      const response = await api.get(`/event`, { params: { ownerId: user?.id } });
-      return response.data;
+    initialPageParam: undefined as string | undefined,
+    queryFn: async ({ pageParam }) => {
+      const response = await api.get(`/event`, { 
+        params: { 
+          ownerId: user?.id,
+          start: pageParam,
+          count: EVENTS_PAGE_SIZE
+        } 
+      });
+      return response.data as { events: Event[] };
+    },
+    getNextPageParam: (lastPage) => {
+      if (lastPage.events.length < EVENTS_PAGE_SIZE) return undefined;
+      return lastPage.events[lastPage.events.length - 1].id;
     },
     enabled: !!user?.id
   });
-  const createdEvents = eventsData?.events || [];
+
+  const createdEvents = eventsPages?.pages.flatMap(page => page.events) || [];
 
   const updateMutation = useMutation({
     mutationFn: (data: any) => api.patch('/user/me', data),
@@ -105,7 +124,18 @@ export const ProfilePage = () => {
       });
     },
     onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['avatar-blob', 'me'] });
       queryClient.invalidateQueries({ queryKey: ['user', 'me'] });
+      if (user?.id) queryClient.invalidateQueries({ queryKey: ['avatar-blob', user.id] });
+    }
+  });
+
+  const deleteAvatarMutation = useMutation({
+    mutationFn: () => api.delete('/profile/avatar'),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['avatar-blob', 'me'] });
+      queryClient.invalidateQueries({ queryKey: ['user', 'me'] });
+      if (user?.id) queryClient.invalidateQueries({ queryKey: ['avatar-blob', user.id] });
     }
   });
 
@@ -159,7 +189,7 @@ export const ProfilePage = () => {
     enabled: isOwnProfile
   });
 
-  const subscribersCount = subscribersData?.subscriptions?.length || 0;
+  const subscribersCount = subscribersData?.subscribers?.length || 0;
   const subscriptionsCount = mySubscriptionsData?.subscriptions?.length || 0;
 
   const startEdit = () => {
@@ -217,7 +247,8 @@ export const ProfilePage = () => {
               size="xl" 
               editable={isOwnProfile}
               onUpload={(file) => uploadAvatarMutation.mutate(file)}
-              isUploading={uploadAvatarMutation.isPending}
+              onDelete={() => deleteAvatarMutation.mutate()}
+              isUploading={uploadAvatarMutation.isPending || deleteAvatarMutation.isPending}
               className="shadow-2xl shadow-blue-200/50 border-4 border-white"
             />
             
@@ -403,38 +434,51 @@ export const ProfilePage = () => {
                      <p className="text-slate-400 font-bold uppercase text-[10px] tracking-widest">Нет созданных мероприятий</p>
                    </div>
                  ) : (
-                   <div className="flex flex-wrap justify-center gap-4">
-                     {createdEvents.map((event: Event) => (
-                       <Link 
-                         key={event.id} 
-                         to={`/events/${event.id}`}
-                         className="flex-1 min-w-[280px] max-w-md bg-slate-50 p-6 rounded-3xl border border-slate-100 hover:border-blue-300 hover:shadow-xl hover:shadow-slate-100 transition-all group"
-                       >
-                         <div className="flex justify-between items-start mb-3">
-                           <h3 className="text-lg font-black text-slate-900 group-hover:text-blue-600 transition-colors tracking-tight truncate pr-4">
-                             {event.title}
-                           </h3>
-                           <div className="flex items-center shrink-0 gap-1.5 px-3 py-1 bg-blue-100 text-blue-700 rounded-full text-xs font-black uppercase tracking-wider">
-                             <Users className="w-3 h-3" /> {event.required_participants}
-                           </div>
-                         </div>
-                         
-                         <div className="flex flex-wrap gap-4 text-xs font-bold text-slate-400 uppercase tracking-widest">
-                           <div className="flex items-center gap-1.5">
-                             <Calendar className="w-4 h-4 text-blue-500" /> {event.event_date} в {event.start_time}
-                           </div>
-                           <div className="flex items-center gap-1.5">
-                             <MapPin className="w-4 h-4 text-red-500" /> {event.city}
-                           </div>
-                         </div>
-                       </Link>
-                     ))}
+                   <div className="space-y-6">
+                     <div className="flex flex-wrap justify-center gap-4">
+                        {createdEvents.map((event: Event) => (
+                          <Link 
+                            key={event.id} 
+                            to={`/events/${event.id}`}
+                            className="flex-1 min-w-[280px] max-w-md bg-slate-50 p-6 rounded-3xl border border-slate-100 hover:border-blue-300 hover:shadow-xl hover:shadow-slate-100 transition-all group"
+                          >
+                            <div className="flex justify-between items-start mb-3">
+                              <h3 className="text-lg font-black text-slate-900 group-hover:text-blue-600 transition-colors tracking-tight truncate pr-4">
+                                {event.title}
+                              </h3>
+                              <div className="flex items-center shrink-0 gap-1.5 px-3 py-1 bg-blue-100 text-blue-700 rounded-full text-xs font-black uppercase tracking-wider">
+                                <Users className="w-3 h-3" /> {event.required_participants}
+                              </div>
+                            </div>
+                            
+                            <div className="flex flex-wrap gap-4 text-xs font-bold text-slate-400 uppercase tracking-widest">
+                              <div className="flex items-center gap-1.5">
+                                <Calendar className="w-4 h-4 text-blue-500" /> {event.event_date} в {event.start_time}
+                              </div>
+                              <div className="flex items-center gap-1.5">
+                                <MapPin className="w-4 h-4 text-red-500" /> {event.city}
+                              </div>
+                            </div>
+                          </Link>
+                        ))}
+                     </div>
+
+                     {hasNextEvents && (
+                       <div className="flex justify-center pt-4">
+                         <button
+                           onClick={() => fetchNextEvents()}
+                           disabled={isFetchingNextEvents}
+                           className="px-8 py-3 bg-white border border-slate-200 text-slate-600 rounded-2xl font-black text-xs uppercase tracking-widest hover:border-blue-500 hover:text-blue-600 transition-all shadow-xl shadow-slate-100/50 disabled:opacity-50"
+                         >
+                           {isFetchingNextEvents ? 'Загрузка...' : 'Загрузить ещё'}
+                         </button>
+                       </div>
+                     )}
                    </div>
                  )}
                </div>
-               </div>
-
-               </div>
-               </Layout>
-               );
-               };
+          </div>
+        </div>
+    </Layout>
+  );
+};

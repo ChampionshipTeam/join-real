@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useQuery, useQueries } from '@tanstack/react-query';
+import { useQuery, useQueries, useInfiniteQuery } from '@tanstack/react-query';
 import api from '../api/client';
 import { Layout } from '../components/Layout';
 import { Avatar } from '../components/Avatar';
@@ -36,16 +36,36 @@ interface Event {
 
 export const ApplicationsPage = () => {
   const [selectedAppId, setSelectedAppId] = useState<number | null>(null);
-  // 1. Получаем список моих заявок
-  const { data: appsData, isLoading: appsLoading, error: appsError } = useQuery<{applications: Application[]}>({
+  const PAGE_SIZE = 10;
+
+  // 1. Получаем список моих заявок с пагинацией
+  const { 
+    data: appsPages, 
+    isLoading: appsLoading, 
+    error: appsError,
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage
+  } = useInfiniteQuery({
     queryKey: ['my-applications'],
-    queryFn: async () => {
-      const response = await api.get('/application/my');
-      return response.data;
+    initialPageParam: 0 as number,
+    queryFn: async ({ pageParam }) => {
+      const response = await api.get('/application/my', {
+        params: {
+          start: pageParam,
+          count: PAGE_SIZE
+        }
+      });
+      return response.data as { applications: Application[] };
+    },
+    getNextPageParam: (lastPage, allPages) => {
+      if (lastPage.applications.length < PAGE_SIZE) return undefined;
+      // Используем количество уже загруженных элементов как смещение (start)
+      return allPages.reduce((acc, page) => acc + page.applications.length, 0);
     }
   });
 
-  const applications = appsData?.applications || [];
+  const applications = appsPages?.pages.flatMap(page => page.applications) || [];
 
   // 2. Получаем данные о каждом событии параллельно
   const eventQueries = useQueries({
@@ -56,10 +76,11 @@ export const ApplicationsPage = () => {
         return response.data as Event;
       },
       enabled: !!app.event_id,
+      staleTime: 5 * 60 * 1000
     }))
   });
 
-  const isLoading = appsLoading || eventQueries.some(q => q.isLoading);
+  const isLoadingInitial = appsLoading || (applications.length > 0 && eventQueries.some(q => q.isLoading && !q.data));
 
   // Функция для маппинга статуса события
   const getEventStatusInfo = (status: Event['status']) => {
@@ -112,11 +133,11 @@ export const ApplicationsPage = () => {
         <div className="flex items-center justify-between">
           <h1 className="text-3xl font-black text-slate-900 tracking-tight">Мои заявки</h1>
           <span className="bg-white px-4 py-1.5 rounded-2xl border border-slate-100 text-xs font-black uppercase text-slate-400 shadow-sm">
-            Всего: {applications.length}
+            Всего загружено: {applications.length}
           </span>
         </div>
 
-        {isLoading ? (
+        {isLoadingInitial ? (
           <div className="flex flex-col items-center justify-center py-20 text-slate-400">
             <Loader2 className="w-10 h-10 animate-spin mb-4" />
             <p className="font-bold">Загружаем ваши заявки...</p>
@@ -139,85 +160,99 @@ export const ApplicationsPage = () => {
             </Link>
           </div>
         ) : (
-          <div className="grid gap-4">
-            {applications.map((app, index) => {
-              const eventQuery = eventQueries[index];
-              const event = eventQuery?.data;
-              const appInfo = getAppStatusInfo(app.status);
-              const eventInfo = event ? getEventStatusInfo(event.status) : null;
+          <div className="space-y-4">
+            <div className="grid gap-4">
+              {applications.map((app, index) => {
+                const eventQuery = eventQueries[index];
+                const event = eventQuery?.data;
+                const appInfo = getAppStatusInfo(app.status);
+                const eventInfo = event ? getEventStatusInfo(event.status) : null;
 
-              return (
-                <div 
-                  key={app.id}
-                  className="bg-white rounded-[2rem] border border-slate-100 shadow-xl shadow-slate-200/50 overflow-hidden flex items-stretch group hover:border-blue-200 transition-all"
-                >
-                  {/* Основная часть (слева) */}
-                  <Link 
-                    to={event ? `/events/${event.id}` : '#'} 
-                    className="flex-1 p-6 flex items-center gap-6 min-w-0"
+                return (
+                  <div 
+                    key={app.id}
+                    className="bg-white rounded-[2rem] border border-slate-100 shadow-xl shadow-slate-200/50 overflow-hidden flex items-stretch group hover:border-blue-200 transition-all"
                   >
-                    <Avatar 
-                      userId={event?.owner_id} 
-                      size="md" 
-                      className="shadow-lg shadow-blue-50 group-hover:scale-105 transition-transform"
-                    />
-                    
-                    <div className="flex-1 min-w-0">
-                      {eventQuery.isLoading ? (
-                        <div className="animate-pulse space-y-2">
-                          <div className="h-6 bg-slate-100 rounded w-3/4"></div>
-                          <div className="h-4 bg-slate-50 rounded w-1/2"></div>
-                        </div>
-                      ) : event ? (
-                        <>
-                          <h3 className="text-xl font-black text-slate-900 mb-2 truncate group-hover:text-blue-600 transition-colors">
-                            {event.title}
-                          </h3>
-                          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm font-bold uppercase tracking-wider">
-                            <span className="text-slate-400 flex items-center gap-1.5">
-                              <Calendar className="w-4 h-4 text-blue-500" /> {event.event_date}
-                            </span>
-                            <span className="text-slate-400 flex items-center gap-1.5">
-                              <Clock className="w-4 h-4 text-blue-500" /> {event.start_time}
-                            </span>
-                            <span className={`${eventInfo?.color} ml-1`}>
-                              {eventInfo?.text}
-                            </span>
+                    {/* Основная часть (слева) */}
+                    <Link 
+                      to={event ? `/events/${event.id}` : '#'} 
+                      className="flex-1 p-6 flex items-center gap-6 min-w-0"
+                    >
+                      <Avatar 
+                        userId={event?.owner_id} 
+                        size="md" 
+                        className="shadow-lg shadow-blue-50 group-hover:scale-105 transition-transform"
+                      />
+                      
+                      <div className="flex-1 min-w-0">
+                        {eventQuery.isLoading ? (
+                          <div className="animate-pulse space-y-2">
+                            <div className="h-6 bg-slate-100 rounded w-3/4"></div>
+                            <div className="h-4 bg-slate-50 rounded w-1/2"></div>
                           </div>
-                        </>
-                      ) : (
-                        <span className="text-slate-400 font-bold italic">Информация о событии недоступна</span>
+                        ) : event ? (
+                          <>
+                            <h3 className="text-xl font-black text-slate-900 mb-2 truncate group-hover:text-blue-600 transition-colors">
+                              {event.title}
+                            </h3>
+                            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm font-bold uppercase tracking-wider">
+                              <span className="text-slate-400 flex items-center gap-1.5">
+                                <Calendar className="w-4 h-4 text-blue-500" /> {event.event_date}
+                              </span>
+                              <span className="text-slate-400 flex items-center gap-1.5">
+                                <Clock className="w-4 h-4 text-blue-500" /> {event.start_time}
+                              </span>
+                              <span className={`${eventInfo?.color} ml-1`}>
+                                {eventInfo?.text}
+                              </span>
+                            </div>
+                          </>
+                        ) : (
+                          <span className="text-slate-400 font-bold italic">Информация о событии недоступна</span>
+                        )}
+                      </div>
+                    </Link>
+
+                    {/* Краткое поле (справа) */}
+                    <div className={`w-32 sm:w-48 ${appInfo.bg} flex flex-col items-center justify-center p-4 border-l border-white/50 relative`}>
+                      <appInfo.icon className={`w-8 h-8 ${appInfo.iconColor} mb-2`} />
+                      <span className={`text-[10px] font-black uppercase tracking-tighter text-center ${appInfo.textColor} mb-2`}>
+                        {appInfo.text}
+                      </span>
+                      
+                      {app.status === 'APPROVED' && (
+                        <button 
+                          onClick={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            setSelectedAppId(app.id);
+                          }}
+                          className="flex items-center gap-1.5 px-3 py-1.5 bg-white/80 hover:bg-white rounded-xl text-[10px] font-black uppercase text-green-700 shadow-sm transition-all border border-green-200"
+                        >
+                          <QrCode className="w-3.5 h-3.5" /> Билет
+                        </button>
                       )}
-                    </div>
-                  </Link>
 
-                  {/* Краткое поле (справа) */}
-                  <div className={`w-32 sm:w-48 ${appInfo.bg} flex flex-col items-center justify-center p-4 border-l border-white/50 relative`}>
-                    <appInfo.icon className={`w-8 h-8 ${appInfo.iconColor} mb-2`} />
-                    <span className={`text-[10px] font-black uppercase tracking-tighter text-center ${appInfo.textColor} mb-2`}>
-                      {appInfo.text}
-                    </span>
-                    
-                    {app.status === 'APPROVED' && (
-                      <button 
-                        onClick={(e) => {
-                          e.preventDefault();
-                          e.stopPropagation();
-                          setSelectedAppId(app.id);
-                        }}
-                        className="flex items-center gap-1.5 px-3 py-1.5 bg-white/80 hover:bg-white rounded-xl text-[10px] font-black uppercase text-green-700 shadow-sm transition-all border border-green-200"
-                      >
-                        <QrCode className="w-3.5 h-3.5" /> Билет
-                      </button>
-                    )}
-
-                    <div className="absolute top-2 right-2 opacity-20">
-                       <ChevronRight className={`w-4 h-4 ${appInfo.textColor}`} />
+                      <div className="absolute top-2 right-2 opacity-20">
+                         <ChevronRight className={`w-4 h-4 ${appInfo.textColor}`} />
+                      </div>
                     </div>
                   </div>
-                </div>
-              );
-            })}
+                );
+              })}
+            </div>
+
+            {hasNextPage && (
+              <div className="flex justify-center pt-8 pb-12">
+                <button
+                  onClick={() => fetchNextPage()}
+                  disabled={isFetchingNextPage}
+                  className="px-8 py-4 bg-white border border-slate-200 text-slate-600 rounded-2xl font-black text-xs uppercase tracking-widest hover:border-blue-500 hover:text-blue-600 transition-all shadow-xl shadow-slate-100/50 disabled:opacity-50"
+                >
+                  {isFetchingNextPage ? 'Загрузка...' : 'Загрузить ещё'}
+                </button>
+              </div>
+            )}
           </div>
         )}
         

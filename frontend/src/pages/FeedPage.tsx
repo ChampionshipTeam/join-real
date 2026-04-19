@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useInfiniteQuery } from '@tanstack/react-query';
 import api from '../api/client';
 import { Layout } from '../components/Layout';
 import { Avatar } from '../components/Avatar';
-import { Filter, Calendar, MapPin, Search, Users, Clock, CheckCircle2 } from 'lucide-react';
+import { Filter, Calendar, MapPin, Search, Users, Clock } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 interface Event {
@@ -15,6 +15,7 @@ interface Event {
   required_participants: number;
   owner_id: string;
   is_subscribed_to_owner: boolean;
+  status: string;
 }
 
 // Вспомогательный компонент для загрузки никнейма пользователя
@@ -48,21 +49,43 @@ export const FeedPage = () => {
     }
   });
 
-  const { data, isLoading, error } = useQuery<{events: Event[]}>({
+  const PAGE_SIZE = 10;
+
+  const { 
+    data, 
+    isLoading, 
+    error, 
+    fetchNextPage, 
+    hasNextPage, 
+    isFetchingNextPage 
+  } = useInfiniteQuery({
     queryKey: ['events', filters],
-    queryFn: async () => {
+    initialPageParam: undefined as string | undefined,
+    queryFn: async ({ pageParam }) => {
       const params = new URLSearchParams();
       if (filters.city) params.append('city', filters.city);
       if (filters.tags) params.append('tags', filters.tags);
       if (filters.eventDateFrom) params.append('eventDateFrom', filters.eventDateFrom);
       if (filters.eventDateTo) params.append('eventDateTo', filters.eventDateTo);
+      if (pageParam) params.append('start', pageParam);
+      params.append('count', PAGE_SIZE.toString());
       
       const response = await api.get(`/event`, { params });
-      return response.data;
+      return response.data as { events: Event[] };
+    },
+    getNextPageParam: (lastPage) => {
+      if (lastPage.events.length < PAGE_SIZE) return undefined;
+      return lastPage.events[lastPage.events.length - 1].id;
     }
   });
 
-  const events = data?.events || [];
+  const events = data?.pages.flatMap(page => page.events) || [];
+
+  const isEventPast = (dateStr: string, timeStr: string) => {
+    if (!dateStr || !timeStr) return false;
+    const eventDateTime = new Date(`${dateStr}T${timeStr}`);
+    return eventDateTime < new Date();
+  };
 
   return (
     <Layout>
@@ -134,70 +157,94 @@ export const FeedPage = () => {
                <p className="text-slate-500 text-sm mt-1 font-medium">Попробуйте изменить фильтры или заходите позже</p>
             </div>
           ) : (
-            <div className="grid gap-4">
-              {events.map((event) => {
-                const isOwnEvent = me && String(event.owner_id) === String(me.id);
-                const isSubscribed = event.is_subscribed_to_owner;
+            <>
+              <div className="grid gap-4">
+                {events.map((event) => {
+                  const isOwnEvent = me && String(event.owner_id) === String(me.id);
+                  const isSubscribed = event.is_subscribed_to_owner;
+                  const isPast = isEventPast(event.event_date, event.start_time);
 
-                return (
-                  <Link 
-                    key={event.id} 
-                    to={`/events/${event.id}`}
-                    className="bg-white p-6 rounded-3xl shadow-xl shadow-slate-100/50 border border-slate-100 hover:border-blue-300 hover:shadow-blue-100 transition-all group flex flex-col gap-4"
-                  >
-                    <div className="flex justify-between items-start">
-                      <div className="flex items-center gap-4">
-                        <Avatar 
-                          userId={event.owner_id} 
-                          size="md" 
-                          className="shadow-md shadow-blue-50 group-hover:scale-110 transition-transform" 
-                        />
-                        
-                        <div className="flex flex-col">
-                          <h3 className="text-lg font-black text-slate-900 group-hover:text-blue-600 transition-colors tracking-tight leading-none mb-2">
-                            {event.title}
-                          </h3>
-                          <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.1em]">
-                            <span className="text-slate-400">
-                              <UserNickname userId={event.owner_id} />
-                            </span>
-                            {isOwnEvent ? (
-                              <span className="text-blue-600">
-                                (Ваше мероприятие)
+                  return (
+                    <Link 
+                      key={event.id} 
+                      to={`/events/${event.id}`}
+                      className={`p-6 rounded-3xl shadow-xl transition-all group flex flex-col gap-4 border ${
+                        isPast 
+                          ? 'bg-slate-50 border-slate-200 opacity-60 grayscale-[0.5] shadow-slate-100/30' 
+                          : 'bg-white border-slate-100 hover:border-blue-300 hover:shadow-blue-100 shadow-slate-100/50'
+                      }`}
+                    >
+                      <div className="flex justify-between items-start">
+                        <div className="flex items-center gap-4">
+                          <Avatar 
+                            userId={event.owner_id} 
+                            size="md" 
+                            className="shadow-md shadow-blue-50 group-hover:scale-110 transition-transform" 
+                          />
+                          
+                          <div className="flex flex-col">
+                            <h3 className="text-lg font-black text-slate-900 group-hover:text-blue-600 transition-colors tracking-tight leading-none mb-2">
+                              {event.title}
+                            </h3>
+                            <div className="flex flex-wrap items-center gap-2 text-[10px] font-black uppercase tracking-[0.1em]">
+                              {event.status === 'OPEN' && <span className="px-2 py-0.5 bg-green-100 text-green-700 rounded-md">Открыто</span>}
+                              {event.status === 'CLOSED' && <span className="px-2 py-0.5 bg-slate-200 text-slate-700 rounded-md">Закрыто</span>}
+                              {event.status === 'CANCELLED' && <span className="px-2 py-0.5 bg-red-100 text-red-700 rounded-md">Отменено</span>}
+                              {event.status === 'SUSPENDED' && <span className="px-2 py-0.5 bg-amber-100 text-amber-700 rounded-md">Приостановлено</span>}
+                              
+                              <span className="text-slate-400">
+                                <UserNickname userId={event.owner_id} />
                               </span>
-                            ) : isSubscribed && (
-                              <span className="text-blue-600">
-                                (Вы подписаны)
-                              </span>
-                            )}
+                              {isOwnEvent ? (
+                                <span className="text-blue-600">
+                                  (Ваше мероприятие)
+                                </span>
+                              ) : isSubscribed && (
+                                <span className="text-blue-600">
+                                  (Вы подписаны)
+                                </span>
+                              )}
+                            </div>
                           </div>
                         </div>
-                      </div>
-                      <div className="flex items-center gap-1.5 px-3 py-1 bg-blue-50 text-blue-600 rounded-full text-[10px] font-black uppercase tracking-wider shrink-0">
-                        <Users className="w-3 h-3" /> {event.required_participants}
-                      </div>
-                    </div>
-                    
-                    <div className="flex justify-between items-end pt-3 border-t border-slate-50">
-                      <div className="flex flex-wrap gap-x-6 gap-y-2 text-xs font-bold text-slate-400 uppercase tracking-widest">
-                        <div className="flex items-center gap-1.5">
-                          <Calendar className="w-4 h-4 text-blue-500" /> {event.event_date}
-                        </div>
-                        <div className="flex items-center gap-1.5">
-                          <Clock className="w-4 h-4 text-blue-500" /> {event.start_time}
-                        </div>
-                        <div className="flex items-center gap-1.5">
-                          <MapPin className="w-4 h-4 text-red-500" /> {event.city}
+                        <div className="flex items-center gap-1.5 px-3 py-1 bg-blue-50 text-blue-600 rounded-full text-[10px] font-black uppercase tracking-wider shrink-0">
+                          <Users className="w-3 h-3" /> {event.required_participants}
                         </div>
                       </div>
+                      
+                      <div className="flex justify-between items-end pt-3 border-t border-slate-50">
+                        <div className="flex flex-wrap gap-x-6 gap-y-2 text-xs font-bold text-slate-400 uppercase tracking-widest">
+                          <div className="flex items-center gap-1.5">
+                            <Calendar className="w-4 h-4 text-blue-500" /> {event.event_date}
+                          </div>
+                          <div className="flex items-center gap-1.5">
+                            <Clock className="w-4 h-4 text-blue-500" /> {event.start_time}
+                          </div>
+                          <div className="flex items-center gap-1.5">
+                            <MapPin className="w-4 h-4 text-red-500" /> {event.city}
+                          </div>
+                        </div>
 
-                      {/* Место под кнопку Избранное (в будущем) */}
-                      <div className="w-10 h-10 flex-shrink-0"></div>
-                    </div>
-                  </Link>
-                );
-              })}
-            </div>
+                        {/* Место под кнопку Избранное (в будущем) */}
+                        <div className="w-10 h-10 flex-shrink-0"></div>
+                      </div>
+                    </Link>
+                  );
+                })}
+              </div>
+
+              {hasNextPage && (
+                <div className="flex justify-center pt-8 pb-12">
+                  <button
+                    onClick={() => fetchNextPage()}
+                    disabled={isFetchingNextPage}
+                    className="px-8 py-4 bg-white border border-slate-200 text-slate-600 rounded-2xl font-black text-xs uppercase tracking-widest hover:border-blue-500 hover:text-blue-600 transition-all shadow-xl shadow-slate-100/50 disabled:opacity-50"
+                  >
+                    {isFetchingNextPage ? 'Загрузка...' : 'Загрузить ещё'}
+                  </button>
+                </div>
+              )}
+            </>
           )}
         </div>
       </div>

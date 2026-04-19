@@ -1,13 +1,16 @@
 import { useState } from 'react';
 import { Layout } from '../components/Layout';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient, useInfiniteQuery } from '@tanstack/react-query';
 import api from '../api/client';
-import { Bell, Check, Inbox, Loader2, Filter } from 'lucide-react';
+import { Bell, Check, Inbox, Loader2, Filter, ChevronRight, UserPlus, Calendar, Clock, AlertTriangle, CheckCircle2, XCircle, MapPin } from 'lucide-react';
+import { Link } from 'react-router-dom';
 
 interface NotificationData {
   event_id?: string;
   event_name?: string;
+  city?: string;
   comment?: string;
+  related_user_id?: string;
 }
 
 interface Notification {
@@ -18,30 +21,77 @@ interface Notification {
   data: NotificationData;
 }
 
-const NOTIFICATION_MESSAGES: Record<string, (eventName: string) => string> = {
-  APPROVED_APPLICATION: (name) => `Ваша заявка на мероприятие '${name}' одобрена!`,
-  REJECTED_APPLICATION: (name) => `Ваша заявка на мероприятие '${name}' отклонена.`,
-  PENDING_APPLICATION: (name) => `Ваша заявка на мероприятие '${name}' ожидает рассмотрения.`,
-  OPEN_EVENT: (name) => `Мероприятие '${name}' теперь открыто для регистрации!`,
-  CLOSED_EVENT: (name) => `Регистрация на мероприятие '${name}' закрыта.`,
-  CANCELLED_EVENT: (name) => `Мероприятие '${name}' было отменено.`,
-  SUSPENDED_EVENT: (name) => `Мероприятие '${name}' временно приостановлено.`,
+const NOTIFICATION_CONFIG: Record<string, { message: (data: NotificationData) => string; icon: any; color: string }> = {
+  APPROVED_APPLICATION: {
+    message: (data) => `Ваша заявка на мероприятие '${data.event_name}' одобрена!`,
+    icon: CheckCircle2,
+    color: 'text-green-600'
+  },
+  REJECTED_APPLICATION: {
+    message: (data) => `Ваша заявка на мероприятие '${data.event_name}' отклонена.`,
+    icon: XCircle,
+    color: 'text-red-600'
+  },
+  PENDING_APPLICATION: {
+    message: (data) => `Новая заявка на ваше мероприятие '${data.event_name}' ожидает рассмотрения.`,
+    icon: Clock,
+    color: 'text-amber-600'
+  },
+  OPEN_EVENT: {
+    message: (data) => `Мероприятие '${data.event_name}' теперь открыто для регистрации!`,
+    icon: Calendar,
+    color: 'text-blue-600'
+  },
+  CLOSED_EVENT: {
+    message: (data) => `Регистрация на мероприятие '${data.event_name}' закрыта.`,
+    icon: Clock,
+    color: 'text-slate-600'
+  },
+  CANCELLED_EVENT: {
+    message: (data) => `Мероприятие '${data.event_name}' было отменено.`,
+    icon: AlertTriangle,
+    color: 'text-red-600'
+  },
+  SUSPENDED_EVENT: {
+    message: (data) => `Мероприятие '${data.event_name}' временно приостановлено.`,
+    icon: AlertTriangle,
+    color: 'text-amber-600'
+  },
+  SUBSCRIBED_USER: {
+    message: () => `У вас новый подписчик!`,
+    icon: UserPlus,
+    color: 'text-indigo-600'
+  }
 };
 
 export const NotificationsPage = () => {
   const queryClient = useQueryClient();
   const [showOnlyUnread, setShowOnlyUnread] = useState(false);
   
-  const { data: notificationsData, isLoading } = useQuery<{notifications: Notification[]}>({
+  const PAGE_SIZE = 20;
+
+  const { 
+    data: notificationsData, 
+    isLoading, 
+    fetchNextPage, 
+    hasNextPage, 
+    isFetchingNextPage 
+  } = useInfiniteQuery({
     queryKey: ['notifications', showOnlyUnread],
-    queryFn: async () => {
+    initialPageParam: undefined as number | undefined,
+    queryFn: async ({ pageParam }) => {
       const response = await api.get('/notifications', {
         params: {
           unread: showOnlyUnread,
-          count: 50 // Увеличим лимит до 50 для удобства
+          count: PAGE_SIZE,
+          lastId: pageParam
         }
       });
-      return response.data;
+      return response.data as { notifications: Notification[], hasNext: boolean };
+    },
+    getNextPageParam: (lastPage) => {
+      if (!lastPage.hasNext || lastPage.notifications.length === 0) return undefined;
+      return lastPage.notifications[lastPage.notifications.length - 1].id;
     }
   });
 
@@ -52,14 +102,24 @@ export const NotificationsPage = () => {
     }
   });
 
-  const notifications = notificationsData?.notifications || [];
-  // Фильтрация на фронте больше не нужна, так как бэк присылает уже отфильтрованные данные
-  const filteredNotifications = notifications;
+  const notifications = notificationsData?.pages.flatMap(page => page.notifications) || [];
 
-  const getNotificationMessage = (n: Notification) => {
-    const eventName = n.data?.event_name || 'неизвестное мероприятие';
-    const messageFn = NOTIFICATION_MESSAGES[n.notification_type];
-    return messageFn ? messageFn(eventName) : 'Новое уведомление';
+  const visibleNotifications = notifications.filter(n => {
+    const isKnown = n.notification_type in NOTIFICATION_CONFIG;
+    if (!isKnown) {
+      console.warn(`Unknown notification type received: ${n.notification_type}`, n);
+    }
+    return isKnown;
+  });
+
+  const getNotificationLink = (n: Notification) => {
+    if (n.notification_type === 'SUBSCRIBED_USER' && n.data.related_user_id) {
+      return `/profile/${n.data.related_user_id}`;
+    }
+    if (n.data.event_id) {
+      return `/events/${n.data.event_id}`;
+    }
+    return null;
   };
 
   return (
@@ -84,7 +144,7 @@ export const NotificationsPage = () => {
             </button>
 
             <span className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] bg-slate-100 px-3 py-2 rounded-xl">
-              Найдено: {filteredNotifications.length}
+              Найдено: {visibleNotifications.length}
             </span>
           </div>
         </div>
@@ -94,7 +154,7 @@ export const NotificationsPage = () => {
             <div className="h-24 bg-white rounded-3xl border border-slate-100 shadow-xl shadow-slate-100/50"></div>
             <div className="h-24 bg-white rounded-3xl border border-slate-100 shadow-xl shadow-slate-100/50"></div>
           </div>
-        ) : filteredNotifications.length === 0 ? (
+        ) : visibleNotifications.length === 0 ? (
           <div className="p-12 text-center bg-white rounded-[2rem] border-2 border-dashed border-slate-200">
             <div className="w-16 h-16 bg-slate-50 rounded-full flex items-center justify-center mx-auto mb-4">
               <Inbox className="w-8 h-8 text-slate-300" />
@@ -118,53 +178,97 @@ export const NotificationsPage = () => {
           </div>
         ) : (
           <div className="space-y-4">
-            {filteredNotifications.map((n) => (
-              <div 
-                key={n.id} 
-                className={`bg-white p-6 rounded-3xl shadow-xl shadow-slate-100/50 border transition-all ${
-                  n.is_read 
-                    ? 'border-slate-100 opacity-75' 
-                    : 'border-blue-100 bg-gradient-to-r from-white to-blue-50/30'
-                }`}
-              >
-                <div className="flex justify-between items-start gap-4">
-                  <div className="space-y-1">
-                    <p className={`text-base leading-tight ${n.is_read ? 'text-slate-600 font-medium' : 'text-slate-900 font-bold'}`}>
-                      {getNotificationMessage(n)}
-                    </p>
-                    {n.data?.comment && (
-                      <p className="text-sm text-slate-500 italic bg-slate-50 p-2 rounded-xl mt-2 border border-slate-100">
-                        "{n.data.comment}"
-                      </p>
-                    )}
-                  </div>
-                  {!n.is_read && (
-                    <div className="w-2.5 h-2.5 bg-blue-600 rounded-full mt-1.5 shrink-0 shadow-lg shadow-blue-200"></div>
-                  )}
-                </div>
-                
-                <div className="mt-4 flex justify-between items-center border-t border-slate-50 pt-4">
-                  <div className="text-xs font-bold text-slate-400 uppercase tracking-widest flex items-center gap-2">
-                    <span className="w-1 h-1 bg-slate-300 rounded-full"></span>
-                    {new Date(n.created_at).toLocaleString()}
-                  </div>
-                  {!n.is_read && (
-                    <button 
-                      onClick={() => readMutation.mutate(n.id)}
-                      disabled={readMutation.isPending}
-                      className="flex items-center gap-1.5 text-xs font-black text-blue-600 hover:text-blue-700 transition-colors uppercase tracking-wider disabled:opacity-50"
-                    >
-                      {readMutation.isPending && readMutation.variables === n.id ? (
-                        <Loader2 className="w-4 h-4 animate-spin" />
-                      ) : (
-                        <Check className="w-4 h-4" />
+            {visibleNotifications.map((n) => {
+              const config = NOTIFICATION_CONFIG[n.notification_type];
+              const Icon = config.icon;
+              const link = getNotificationLink(n);
+
+              return (
+                <div 
+                  key={n.id} 
+                  className={`bg-white rounded-3xl shadow-xl shadow-slate-100/50 border transition-all flex flex-col relative overflow-hidden ${
+                    n.is_read 
+                      ? 'border-slate-100 opacity-75' 
+                      : 'border-blue-100 bg-gradient-to-r from-white to-blue-50/30'
+                  }`}
+                >
+                  <div className="p-6 flex items-start gap-4">
+                    <div className={`p-3 rounded-2xl bg-white border border-slate-100 shadow-sm ${config.color} shrink-0`}>
+                      <Icon className="w-6 h-6" />
+                    </div>
+                    
+                    <div className="flex-1 space-y-1 min-w-0">
+                      <div className="flex justify-between items-start">
+                        <p className={`text-base leading-tight pr-4 ${n.is_read ? 'text-slate-600 font-medium' : 'text-slate-900 font-bold'}`}>
+                          {config.message(n.data)}
+                        </p>
+                        {!n.is_read && (
+                          <div className="w-2.5 h-2.5 bg-blue-600 rounded-full mt-1.5 shrink-0 shadow-lg shadow-blue-200"></div>
+                        )}
+                      </div>
+
+                      <div className="flex flex-wrap gap-x-4 gap-y-1 mt-2">
+                        {n.data?.city && (
+                          <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-1">
+                             <MapPin className="w-3 h-3 text-red-400" /> {n.data.city}
+                          </span>
+                        )}
+                        <span className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] flex items-center gap-1">
+                           <Clock className="w-3 h-3" /> {new Date(n.created_at).toLocaleString()}
+                        </span>
+                      </div>
+                      
+                      {n.data?.comment && (
+                        <p className="text-sm text-slate-500 italic bg-slate-50/50 p-3 rounded-xl mt-3 border border-slate-100 line-clamp-2">
+                          "{n.data.comment}"
+                        </p>
                       )}
-                      Прочитать
-                    </button>
-                  )}
+
+                      <div className="mt-4 flex flex-wrap items-center justify-end gap-4 pt-4 border-t border-slate-50">
+                        <div className="flex items-center gap-3">
+                          {!n.is_read && (
+                            <button 
+                              onClick={() => readMutation.mutate(n.id)}
+                              disabled={readMutation.isPending}
+                              className="flex items-center gap-1.5 text-[10px] font-black text-blue-600 hover:text-blue-700 transition-colors uppercase tracking-widest disabled:opacity-50"
+                            >
+                              {readMutation.isPending && readMutation.variables === n.id ? (
+                                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                              ) : (
+                                <Check className="w-3.5 h-3.5" />
+                              )}
+                              Прочитать
+                            </button>
+                          )}
+                          
+                          {link && (
+                            <Link 
+                              to={link}
+                              onClick={() => !n.is_read && readMutation.mutate(n.id)}
+                              className="flex items-center gap-1 px-3 py-1.5 bg-slate-900 text-white rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-blue-600 transition-all shadow-sm"
+                            >
+                              Подробнее <ChevronRight className="w-3.5 h-3.5" />
+                            </Link>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
                 </div>
+              );
+            })}
+
+            {hasNextPage && (
+              <div className="flex justify-center pt-6">
+                <button
+                  onClick={() => fetchNextPage()}
+                  disabled={isFetchingNextPage}
+                  className="px-8 py-3 bg-white border border-slate-200 text-slate-600 rounded-2xl font-black text-xs uppercase tracking-widest hover:border-blue-500 hover:text-blue-600 transition-all shadow-xl shadow-slate-100/50 disabled:opacity-50"
+                >
+                  {isFetchingNextPage ? 'Загрузка...' : 'Показать ещё'}
+                </button>
               </div>
-            ))}
+            )}
           </div>
         )}
       </div>
