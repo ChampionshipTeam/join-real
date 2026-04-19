@@ -1,9 +1,9 @@
 import React, { useState, useEffect } from 'react';
-import { useQuery, useInfiniteQuery } from '@tanstack/react-query';
+import { useQuery, useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import api from '../api/client';
 import { Layout } from '../components/Layout';
 import { Avatar } from '../components/Avatar';
-import { Filter, Calendar, MapPin, Search, Users, Clock } from 'lucide-react';
+import { Filter, Calendar, MapPin, Search, Users, Clock, Star } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 interface Event {
@@ -15,6 +15,7 @@ interface Event {
   required_participants: number;
   owner_id: string;
   is_subscribed_to_owner: boolean;
+  is_favourite: boolean;
   status: string;
 }
 
@@ -34,6 +35,7 @@ const UserNickname = ({ userId, className }: { userId: string | number, classNam
 };
 
 export const FeedPage = () => {
+  const queryClient = useQueryClient();
   const [filters, setFilters] = useState({
     city: '',
     tags: '',
@@ -111,6 +113,19 @@ export const FeedPage = () => {
     setIsSearchingMore(true);
     fetchNextPage();
   };
+
+  const favoriteMutation = useMutation({
+    mutationFn: async ({ eventId, isFavourite }: { eventId: string, isFavourite: boolean }) => {
+      if (isFavourite) {
+        return api.delete(`/favorites/${eventId}`);
+      } else {
+        return api.post(`/favorites/${eventId}`);
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['events'] });
+    }
+  });
 
   const isEventPast = (dateStr: string, timeStr: string) => {
     if (!dateStr || !timeStr) return false;
@@ -280,8 +295,21 @@ export const FeedPage = () => {
                           </div>
                         </div>
 
-                        {/* Место под кнопку Избранное (в будущем) */}
-                        <div className="w-10 h-10 flex-shrink-0"></div>
+                        <button
+                          onClick={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            favoriteMutation.mutate({ eventId: event.id, isFavourite: event.is_favourite });
+                          }}
+                          disabled={favoriteMutation.isPending}
+                          className={`w-10 h-10 flex items-center justify-center rounded-2xl transition-all shadow-lg ${
+                            event.is_favourite 
+                              ? 'bg-amber-50 text-amber-500 shadow-amber-100' 
+                              : 'bg-slate-50 text-slate-300 hover:text-amber-400 hover:bg-amber-50 shadow-slate-100'
+                          }`}
+                        >
+                          <Star className={`w-5 h-5 ${event.is_favourite ? 'fill-current' : ''}`} />
+                        </button>
                       </div>
                     </Link>
                   );
