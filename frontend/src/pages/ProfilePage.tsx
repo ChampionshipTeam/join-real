@@ -501,9 +501,9 @@ export const ProfilePage = () => {
                             <div className="flex items-center gap-1">
                               <MapPin className="w-3.5 h-3.5 text-red-500" /> {event.city}
                             </div>
-                            </div>
+                          </div>
 
-                            {event.owner_id !== me?.id && (
+                          {String(event.owner_id) !== String(me?.id) && (
                             <button
                               onClick={(e) => {
                                 e.preventDefault();
@@ -519,9 +519,10 @@ export const ProfilePage = () => {
                             >
                               <Star className={`w-4 h-4 ${event.is_favourite ? 'fill-current' : ''}`} />
                             </button>
-                            )}
-                            </div>
-                            </Link>                   ))}
+                          )}
+                        </div>
+                     </Link>
+                   ))}
                 </div>
 
                 {hasNextEvents && (

@@ -96,7 +96,7 @@ export const EventDetailsPage = () => {
     enabled: !!event
   });
 
-  const isCreator = currentUser?.id === event?.owner_id;
+  const isCreator = currentUser && event && String(currentUser.id) === String(event.owner_id);
   const applications = appsPages?.pages.flatMap(page => page.applications) || [];
   const myApplication = applications.find(a => String(a.user_id) === String(currentUser?.id));
 
