@@ -149,7 +149,7 @@ export const NotificationsPage = () => {
           </div>
         </div>
 
-        {isLoading ? (
+        {(isLoading && visibleNotifications.length === 0) ? (
           <div className="animate-pulse space-y-4">
             <div className="h-24 bg-white rounded-3xl border border-slate-100 shadow-xl shadow-slate-100/50"></div>
             <div className="h-24 bg-white rounded-3xl border border-slate-100 shadow-xl shadow-slate-100/50"></div>

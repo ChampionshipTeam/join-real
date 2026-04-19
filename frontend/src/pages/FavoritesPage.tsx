@@ -109,7 +109,7 @@ export const FavoritesPage = () => {
           </span>
         </div>
 
-        {isLoading ? (
+        {(isLoading && events.length === 0) ? (
           <div className="animate-pulse space-y-4">
             <div className="h-32 bg-white rounded-3xl border border-slate-100"></div>
             <div className="h-32 bg-white rounded-3xl border border-slate-100"></div>

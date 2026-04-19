@@ -466,7 +466,7 @@ export const ProfilePage = () => {
               <Calendar className="w-5 h-5 text-amber-600" /> Мероприятия пользователя
             </h3>
 
-            {eventsLoading ? (
+            {(eventsLoading && createdEvents.length === 0) ? (
               <div className="animate-pulse space-y-4">
                 <div className="h-32 bg-white rounded-3xl border border-slate-100"></div>
               </div>

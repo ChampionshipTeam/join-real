@@ -79,7 +79,8 @@ export const ApplicationsPage = () => {
     }))
   });
 
-  const isLoadingInitial = appsLoading || (applications.length > 0 && eventQueries.some(q => q.isLoading && !q.data));
+  const isLoadingInitial = appsLoading && applications.length === 0;
+  const isAnyEventLoading = applications.length > 0 && eventQueries.some(q => q.isLoading && !q.data);
 
   // Функция для маппинга статуса события
   const getEventStatusInfo = (status: Event['status']) => {
