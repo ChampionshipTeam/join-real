@@ -65,7 +65,7 @@ export const RegisterPage = () => {
           <div className="w-14 h-14 bg-yellow-400 rounded-2xl flex items-center justify-center mb-4 shadow-lg shadow-yellow-100">
             <UserPlus className="text-white w-7 h-7" />
           </div>
-          <h1 className="text-3xl font-black text-slate-900 tracking-tight mb-1">На<span className="text-yellow-400">Столье</span></h1>
+          <h1 className="text-3xl font-black text-yellow-400 tracking-tight mb-1">На<span className="text-slate-900">Столье</span></h1>
           <p className="text-slate-500 font-bold uppercase text-[10px] tracking-widest mb-4">Регистрация нового игрока</p>
         </div>
 

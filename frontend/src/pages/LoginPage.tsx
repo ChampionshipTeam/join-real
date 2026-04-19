@@ -51,7 +51,7 @@ export const LoginPage = () => {
           <div className="w-14 h-14 bg-yellow-400 rounded-2xl flex items-center justify-center mb-4 shadow-lg shadow-yellow-100">
             <LogIn className="text-white w-7 h-7" />
           </div>
-          <h1 className="text-3xl font-black text-slate-900 tracking-tight">На<span className="text-yellow-400">Столье</span></h1>
+          <h1 className="text-3xl font-black text-yellow-400 tracking-tight">На<span className="text-slate-900">Столье</span></h1>
           <p className="text-slate-500 mt-2 text-center">Рады видеть вас снова!</p>
         </div>
 

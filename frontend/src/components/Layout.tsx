@@ -34,7 +34,7 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
         <div className="max-w-5xl mx-auto px-4 h-16 flex items-center justify-between">
           <Link to="/" className="text-xl font-bold flex items-center gap-2">
             <span className="bg-yellow-400 text-slate-900 p-1 rounded-lg">НС</span>
-            <span className="hidden sm:inline text-slate-900">На<span className="text-yellow-400">Столье</span></span>
+            <span className="hidden sm:inline text-yellow-400">На<span className="text-slate-900">Столье</span></span>
           </Link>
 
           <nav className="flex items-center gap-1 sm:gap-4">

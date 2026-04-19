@@ -469,9 +469,9 @@ export const EventDetailsPage = () => {
 
         {/* Правая колонка с информацией об организаторе */}
         <div className="space-y-6">
-           <div className="bg-slate-900 p-8 rounded-[2.5rem] text-white shadow-xl shadow-slate-200">
-              <h3 className="text-xs font-black uppercase tracking-[0.2em] opacity-50 mb-6 flex items-center gap-2">
-                <UserIcon className="w-3 h-3" /> Организатор
+           <div className="bg-white p-8 rounded-[2.5rem] text-slate-900 shadow-xl shadow-slate-100 border border-slate-100">
+              <h3 className="text-xs font-black uppercase tracking-[0.2em] text-slate-400 mb-6 flex items-center gap-2">
+                <UserIcon className="w-3 h-3 text-orange-500" /> Организатор
               </h3>
               <div className="flex items-center gap-4">
                  <Link to={isCreator ? "/profile" : `/profile/${event.owner_id}`} className="hover:scale-105 transition-transform shrink-0">
@@ -479,11 +479,11 @@ export const EventDetailsPage = () => {
                       userId={event.owner_id} 
                       nickname={isCreator ? currentUser?.nickname : owner?.nickname} 
                       size="lg" 
-                      className="shadow-lg shadow-blue-500/20"
+                      className="shadow-lg shadow-orange-100 border-2 border-white"
                     />
                  </Link>
                  <div className="min-w-0 flex-1">
-                    <Link to={isCreator ? "/profile" : `/profile/${event.owner_id}`} className="font-black text-lg leading-tight tracking-tight hover:text-blue-400 transition-colors">
+                    <Link to={isCreator ? "/profile" : `/profile/${event.owner_id}`} className="font-black text-lg leading-tight tracking-tight hover:text-orange-500 transition-colors">
                       {isCreator ? 'Это ваше мероприятие' : <UserNickname userId={event.owner_id} />}
                     </Link>
                  </div>
