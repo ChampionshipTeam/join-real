@@ -96,7 +96,7 @@ export const FavoritesPage = () => {
   return (
     <Layout>
       <div className="space-y-6">
-        <button onClick={() => navigate(-1)} className="flex items-center gap-1.5 text-slate-400 hover:text-blue-600 mb-2 font-bold transition-all group">
+        <button onClick={() => navigate(-1)} className="flex items-center gap-1.5 text-slate-400 hover:text-amber-600 mb-2 font-bold transition-all group">
           <ChevronLeft className="w-5 h-5 transition-transform group-hover:-translate-x-1" /> Назад
         </button>
 
@@ -109,7 +109,7 @@ export const FavoritesPage = () => {
           </span>
         </div>
 
-        {isLoading ? (
+        {(isLoading && events.length === 0) ? (
           <div className="animate-pulse space-y-4">
             <div className="h-32 bg-white rounded-3xl border border-slate-100"></div>
             <div className="h-32 bg-white rounded-3xl border border-slate-100"></div>
@@ -126,7 +126,7 @@ export const FavoritesPage = () => {
              </div>
              <h3 className="text-xl font-bold text-slate-900">В избранном пока пусто</h3>
              <p className="text-slate-500 text-sm mt-1 font-medium">Добавляйте интересные мероприятия, чтобы не потерять их</p>
-             <Link to="/" className="inline-block mt-6 px-6 py-3 bg-blue-600 text-white rounded-2xl font-bold hover:bg-blue-700 transition-all">
+             <Link to="/" className="inline-block mt-6 px-6 py-3 bg-yellow-400 text-slate-900 rounded-2xl font-bold hover:bg-yellow-500 transition-all">
                 Перейти в ленту
              </Link>
           </div>
@@ -145,7 +145,7 @@ export const FavoritesPage = () => {
                     className={`p-6 rounded-3xl shadow-xl transition-all group flex flex-col gap-4 border ${
                       isPast 
                         ? 'bg-slate-50 border-slate-200 opacity-60 grayscale-[0.5] shadow-slate-100/30' 
-                        : 'bg-white border-slate-100 hover:border-blue-300 hover:shadow-blue-100 shadow-slate-100/50'
+                        : 'bg-white border-slate-100 hover:border-yellow-300 hover:shadow-yellow-100 shadow-slate-100/50'
                     }`}
                   >
                     <div className="flex justify-between items-start">
@@ -153,11 +153,11 @@ export const FavoritesPage = () => {
                         <Avatar 
                           userId={event.owner_id} 
                           size="md" 
-                          className="shadow-md shadow-blue-50 group-hover:scale-110 transition-transform" 
+                          className="shadow-md shadow-yellow-50 group-hover:scale-110 transition-transform" 
                         />
                         
                         <div className="flex flex-col">
-                          <h3 className="text-lg font-black text-slate-900 group-hover:text-blue-600 transition-colors tracking-tight leading-none mb-2">
+                          <h3 className="text-lg font-black text-slate-900 group-hover:text-amber-600 transition-colors tracking-tight leading-none mb-2">
                             {event.title}
                           </h3>
                           <div className="flex flex-wrap items-center gap-2 text-[10px] font-black uppercase tracking-[0.1em]">
@@ -170,18 +170,18 @@ export const FavoritesPage = () => {
                               <UserNickname userId={event.owner_id} />
                             </span>
                             {isOwnEvent ? (
-                              <span className="text-blue-600">
+                              <span className="text-amber-600">
                                 (Ваше мероприятие)
                               </span>
                             ) : isSubscribed && (
-                              <span className="text-blue-600">
+                              <span className="text-amber-600">
                                 (Вы подписаны)
                               </span>
                             )}
                           </div>
                         </div>
                       </div>
-                      <div className="flex items-center gap-1.5 px-3 py-1 bg-blue-50 text-blue-600 rounded-full text-[10px] font-black uppercase tracking-wider shrink-0">
+                      <div className="flex items-center gap-1.5 px-3 py-1 bg-yellow-50 text-amber-600 rounded-full text-[10px] font-black uppercase tracking-wider shrink-0">
                         <Users className="w-3 h-3" /> {event.required_participants}
                       </div>
                     </div>
@@ -189,10 +189,10 @@ export const FavoritesPage = () => {
                     <div className="flex justify-between items-end pt-3 border-t border-slate-50">
                       <div className="flex flex-wrap gap-x-6 gap-y-2 text-xs font-bold text-slate-400 uppercase tracking-widest">
                         <div className="flex items-center gap-1.5">
-                          <Calendar className="w-4 h-4 text-blue-500" /> {event.event_date}
+                          <Calendar className="w-4 h-4 text-amber-600" /> {event.event_date}
                         </div>
                         <div className="flex items-center gap-1.5">
-                          <Clock className="w-4 h-4 text-blue-500" /> {event.start_time}
+                          <Clock className="w-4 h-4 text-amber-600" /> {event.start_time}
                         </div>
                         <div className="flex items-center gap-1.5">
                           <MapPin className="w-4 h-4 text-red-500" /> {event.city}
@@ -207,10 +207,10 @@ export const FavoritesPage = () => {
                             favoriteMutation.mutate({ eventId: event.id, isFavourite: event.is_favourite });
                           }}
                           disabled={favoriteMutation.isPending}
-                          className={`w-10 h-10 flex items-center justify-center rounded-2xl transition-all shadow-lg ${
+                          className={`w-10 h-10 flex items-center justify-center transition-all ${
                             event.is_favourite 
-                              ? 'bg-amber-50 text-amber-500 shadow-amber-100' 
-                              : 'bg-slate-50 text-slate-300 hover:text-amber-400 hover:bg-amber-50 shadow-slate-100'
+                              ? 'text-red-600' 
+                              : 'text-slate-300 hover:text-red-500'
                           }`}
                         >
                           <Star className={`w-5 h-5 ${event.is_favourite ? 'fill-current' : ''}`} />
@@ -227,7 +227,7 @@ export const FavoritesPage = () => {
                 <button
                   onClick={() => fetchNextPage()}
                   disabled={isFetchingNextPage}
-                  className="px-8 py-4 bg-white border border-slate-200 text-slate-600 rounded-2xl font-black text-xs uppercase tracking-widest hover:border-blue-500 hover:text-blue-600 transition-all shadow-xl shadow-slate-100/50 disabled:opacity-50"
+                  className="px-8 py-4 bg-white border border-slate-200 text-slate-600 rounded-2xl font-black text-xs uppercase tracking-widest hover:border-yellow-400 hover:text-amber-600 transition-all shadow-xl shadow-slate-100/50 disabled:opacity-50"
                 >
                   {isFetchingNextPage ? 'Загрузка...' : 'Загрузить ещё'}
                 </button>

@@ -40,7 +40,7 @@ const NOTIFICATION_CONFIG: Record<string, { message: (data: NotificationData) =>
   OPEN_EVENT: {
     message: (data) => `Мероприятие '${data.event_name}' теперь открыто для регистрации!`,
     icon: Calendar,
-    color: 'text-blue-600'
+    color: 'text-amber-600'
   },
   CLOSED_EVENT: {
     message: (data) => `Регистрация на мероприятие '${data.event_name}' закрыта.`,
@@ -127,7 +127,7 @@ export const NotificationsPage = () => {
       <div className="max-w-2xl mx-auto">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-8 gap-4">
           <h1 className="text-2xl font-black text-slate-900 tracking-tight flex items-center gap-3">
-            <Bell className="w-6 h-6 text-blue-600" /> Уведомления
+            <Bell className="w-6 h-6 text-amber-600" /> Уведомления
           </h1>
           
           <div className="flex items-center gap-2">
@@ -135,8 +135,8 @@ export const NotificationsPage = () => {
               onClick={() => setShowOnlyUnread(!showOnlyUnread)}
               className={`flex items-center gap-2 px-4 py-2 rounded-2xl text-xs font-bold uppercase tracking-widest transition-all ${
                 showOnlyUnread 
-                  ? 'bg-blue-600 text-white shadow-lg shadow-blue-200' 
-                  : 'bg-white text-slate-500 border border-slate-200 hover:border-blue-200'
+                  ? 'bg-yellow-400 text-slate-900 shadow-lg shadow-yellow-100' 
+                  : 'bg-white text-slate-500 border border-slate-200 hover:border-yellow-200'
               }`}
             >
               <Filter className="w-3.5 h-3.5" />
@@ -149,7 +149,7 @@ export const NotificationsPage = () => {
           </div>
         </div>
 
-        {isLoading ? (
+        {(isLoading && visibleNotifications.length === 0) ? (
           <div className="animate-pulse space-y-4">
             <div className="h-24 bg-white rounded-3xl border border-slate-100 shadow-xl shadow-slate-100/50"></div>
             <div className="h-24 bg-white rounded-3xl border border-slate-100 shadow-xl shadow-slate-100/50"></div>
@@ -170,7 +170,7 @@ export const NotificationsPage = () => {
             {showOnlyUnread && (
               <button 
                 onClick={() => setShowOnlyUnread(false)}
-                className="mt-6 text-blue-600 font-bold text-sm hover:underline"
+                className="mt-6 text-amber-600 font-bold text-sm hover:underline"
               >
                 Показать все уведомления
               </button>
@@ -189,7 +189,7 @@ export const NotificationsPage = () => {
                   className={`bg-white rounded-3xl shadow-xl shadow-slate-100/50 border transition-all flex flex-col relative overflow-hidden ${
                     n.is_read 
                       ? 'border-slate-100 opacity-75' 
-                      : 'border-blue-100 bg-gradient-to-r from-white to-blue-50/30'
+                      : 'border-yellow-100 bg-gradient-to-r from-white to-yellow-50/30'
                   }`}
                 >
                   <div className="p-6 flex items-start gap-4">
@@ -203,7 +203,7 @@ export const NotificationsPage = () => {
                           {config.message(n.data)}
                         </p>
                         {!n.is_read && (
-                          <div className="w-2.5 h-2.5 bg-blue-600 rounded-full mt-1.5 shrink-0 shadow-lg shadow-blue-200"></div>
+                          <div className="w-2.5 h-2.5 bg-yellow-400 rounded-full mt-1.5 shrink-0 shadow-lg shadow-yellow-100"></div>
                         )}
                       </div>
 
@@ -230,7 +230,7 @@ export const NotificationsPage = () => {
                             <button 
                               onClick={() => readMutation.mutate(n.id)}
                               disabled={readMutation.isPending}
-                              className="flex items-center gap-1.5 text-[10px] font-black text-blue-600 hover:text-blue-700 transition-colors uppercase tracking-widest disabled:opacity-50"
+                              className="flex items-center gap-1.5 text-[10px] font-black text-amber-600 hover:text-amber-700 transition-colors uppercase tracking-widest disabled:opacity-50"
                             >
                               {readMutation.isPending && readMutation.variables === n.id ? (
                                 <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -245,7 +245,7 @@ export const NotificationsPage = () => {
                             <Link 
                               to={link}
                               onClick={() => !n.is_read && readMutation.mutate(n.id)}
-                              className="flex items-center gap-1 px-3 py-1.5 bg-slate-900 text-white rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-blue-600 transition-all shadow-sm"
+                              className="flex items-center gap-1 px-3 py-1.5 bg-slate-900 text-white rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-yellow-400 transition-all shadow-sm"
                             >
                               Подробнее <ChevronRight className="w-3.5 h-3.5" />
                             </Link>
@@ -263,7 +263,7 @@ export const NotificationsPage = () => {
                 <button
                   onClick={() => fetchNextPage()}
                   disabled={isFetchingNextPage}
-                  className="px-8 py-3 bg-white border border-slate-200 text-slate-600 rounded-2xl font-black text-xs uppercase tracking-widest hover:border-blue-500 hover:text-blue-600 transition-all shadow-xl shadow-slate-100/50 disabled:opacity-50"
+                  className="px-8 py-3 bg-white border border-slate-200 text-slate-600 rounded-2xl font-black text-xs uppercase tracking-widest hover:border-yellow-400 hover:text-amber-600 transition-all shadow-xl shadow-slate-100/50 disabled:opacity-50"
                 >
                   {isFetchingNextPage ? 'Загрузка...' : 'Показать ещё'}
                 </button>

@@ -139,19 +139,19 @@ export const FeedPage = () => {
         <aside className="w-full md:w-64 space-y-6">
           <div className="bg-white p-6 rounded-3xl shadow-xl shadow-slate-100 border border-slate-100">
             <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2 mb-4">
-              <Filter className="w-5 h-5 text-blue-600" /> Фильтры
+              <Filter className="w-5 h-5 text-amber-600" /> Фильтры
             </h2>
             <div className="space-y-4">
               <input
                 type="text"
-                className="w-full px-4 py-2 bg-slate-50 border border-slate-100 rounded-xl text-sm outline-none focus:ring-2 focus:ring-blue-500"
+                className="w-full px-4 py-2 bg-slate-50 border border-slate-100 rounded-xl text-sm outline-none focus:ring-2 focus:ring-yellow-400"
                 placeholder="Город"
                 value={filters.city}
                 onChange={(e) => setFilters({...filters, city: e.target.value})}
               />
               <input
                 type="text"
-                className="w-full px-4 py-2 bg-slate-50 border border-slate-100 rounded-xl text-sm outline-none focus:ring-2 focus:ring-blue-500"
+                className="w-full px-4 py-2 bg-slate-50 border border-slate-100 rounded-xl text-sm outline-none focus:ring-2 focus:ring-yellow-400"
                 placeholder="Теги (через запятую)"
                 value={filters.tags}
                 onChange={(e) => setFilters({...filters, tags: e.target.value})}
@@ -160,14 +160,14 @@ export const FeedPage = () => {
                 <label className="text-[10px] font-black text-slate-400 uppercase ml-1">Дата (от)</label>
                 <input
                   type="date"
-                  className="w-full px-4 py-2 bg-slate-50 border border-slate-100 rounded-xl text-sm outline-none focus:ring-2 focus:ring-blue-500 mb-3"
+                  className="w-full px-4 py-2 bg-slate-50 border border-slate-100 rounded-xl text-sm outline-none focus:ring-2 focus:ring-yellow-400 mb-3"
                   value={filters.eventDateFrom}
                   onChange={(e) => setFilters({...filters, eventDateFrom: e.target.value})}
                 />
                 <label className="text-[10px] font-black text-slate-400 uppercase ml-1">Дата (до)</label>
                 <input
                   type="date"
-                  className="w-full px-4 py-2 bg-slate-50 border border-slate-100 rounded-xl text-sm outline-none focus:ring-2 focus:ring-blue-500"
+                  className="w-full px-4 py-2 bg-slate-50 border border-slate-100 rounded-xl text-sm outline-none focus:ring-2 focus:ring-yellow-400"
                   value={filters.eventDateTo}
                   onChange={(e) => setFilters({...filters, eventDateTo: e.target.value})}
                 />
@@ -178,19 +178,19 @@ export const FeedPage = () => {
                 <div className="space-y-1">
                   <button
                     onClick={() => setViewMode('all')}
-                    className={`w-full text-left px-3 py-2 rounded-xl text-xs font-bold transition-all ${viewMode === 'all' ? 'bg-blue-600 text-white shadow-lg shadow-blue-200' : 'text-slate-600 hover:bg-slate-50'}`}
+                    className={`w-full text-left px-3 py-2 rounded-xl text-xs font-bold transition-all ${viewMode === 'all' ? 'bg-yellow-400 text-slate-900 shadow-lg shadow-yellow-100' : 'text-slate-600 hover:bg-slate-50'}`}
                   >
                     Все мероприятия
                   </button>
                   <button
                     onClick={() => setViewMode('exclude-mine')}
-                    className={`w-full text-left px-3 py-2 rounded-xl text-xs font-bold transition-all ${viewMode === 'exclude-mine' ? 'bg-blue-600 text-white shadow-lg shadow-blue-200' : 'text-slate-600 hover:bg-slate-50'}`}
+                    className={`w-full text-left px-3 py-2 rounded-xl text-xs font-bold transition-all ${viewMode === 'exclude-mine' ? 'bg-yellow-400 text-slate-900 shadow-lg shadow-yellow-100' : 'text-slate-600 hover:bg-slate-50'}`}
                   >
                     Без моих
                   </button>
                   <button
                     onClick={() => setViewMode('subscriptions')}
-                    className={`w-full text-left px-3 py-2 rounded-xl text-xs font-bold transition-all ${viewMode === 'subscriptions' ? 'bg-blue-600 text-white shadow-lg shadow-blue-200' : 'text-slate-600 hover:bg-slate-50'}`}
+                    className={`w-full text-left px-3 py-2 rounded-xl text-xs font-bold transition-all ${viewMode === 'subscriptions' ? 'bg-yellow-400 text-slate-900 shadow-lg shadow-yellow-100' : 'text-slate-600 hover:bg-slate-50'}`}
                   >
                     Только подписки
                   </button>
@@ -241,7 +241,7 @@ export const FeedPage = () => {
                       className={`p-6 rounded-3xl shadow-xl transition-all group flex flex-col gap-4 border ${
                         isPast 
                           ? 'bg-slate-50 border-slate-200 opacity-60 grayscale-[0.5] shadow-slate-100/30' 
-                          : 'bg-white border-slate-100 hover:border-blue-300 hover:shadow-blue-100 shadow-slate-100/50'
+                          : 'bg-white border-slate-100 hover:border-yellow-300 hover:shadow-yellow-100 shadow-slate-100/50'
                       }`}
                     >
                       <div className="flex justify-between items-start">
@@ -249,11 +249,11 @@ export const FeedPage = () => {
                           <Avatar 
                             userId={event.owner_id} 
                             size="md" 
-                            className="shadow-md shadow-blue-50 group-hover:scale-110 transition-transform" 
+                            className="shadow-md shadow-yellow-50 group-hover:scale-110 transition-transform" 
                           />
                           
                           <div className="flex flex-col">
-                            <h3 className="text-lg font-black text-slate-900 group-hover:text-blue-600 transition-colors tracking-tight leading-none mb-2">
+                            <h3 className="text-lg font-black text-slate-900 group-hover:text-amber-600 transition-colors tracking-tight leading-none mb-2">
                               {event.title}
                             </h3>
                             <div className="flex flex-wrap items-center gap-2 text-[10px] font-black uppercase tracking-[0.1em]">
@@ -266,18 +266,18 @@ export const FeedPage = () => {
                                 <UserNickname userId={event.owner_id} />
                               </span>
                               {isOwnEvent ? (
-                                <span className="text-blue-600">
+                                <span className="text-amber-600">
                                   (Ваше мероприятие)
                                 </span>
                               ) : isSubscribed && (
-                                <span className="text-blue-600">
+                                <span className="text-amber-600">
                                   (Вы подписаны)
                                 </span>
                               )}
                             </div>
                           </div>
                         </div>
-                        <div className="flex items-center gap-1.5 px-3 py-1 bg-blue-50 text-blue-600 rounded-full text-[10px] font-black uppercase tracking-wider shrink-0">
+                        <div className="flex items-center gap-1.5 px-3 py-1 bg-yellow-50 text-amber-600 rounded-full text-[10px] font-black uppercase tracking-wider shrink-0">
                           <Users className="w-3 h-3" /> {event.required_participants}
                         </div>
                       </div>
@@ -285,10 +285,10 @@ export const FeedPage = () => {
                       <div className="flex justify-between items-end pt-3 border-t border-slate-50">
                         <div className="flex flex-wrap gap-x-6 gap-y-2 text-xs font-bold text-slate-400 uppercase tracking-widest">
                           <div className="flex items-center gap-1.5">
-                            <Calendar className="w-4 h-4 text-blue-500" /> {event.event_date}
+                            <Calendar className="w-4 h-4 text-amber-600" /> {event.event_date}
                           </div>
                           <div className="flex items-center gap-1.5">
-                            <Clock className="w-4 h-4 text-blue-500" /> {event.start_time}
+                            <Clock className="w-4 h-4 text-amber-600" /> {event.start_time}
                           </div>
                           <div className="flex items-center gap-1.5">
                             <MapPin className="w-4 h-4 text-red-500" /> {event.city}
@@ -303,10 +303,10 @@ export const FeedPage = () => {
                               favoriteMutation.mutate({ eventId: event.id, isFavourite: event.is_favourite });
                             }}
                             disabled={favoriteMutation.isPending}
-                            className={`w-10 h-10 flex items-center justify-center rounded-2xl transition-all shadow-lg ${
+                            className={`w-10 h-10 flex items-center justify-center transition-all ${
                               event.is_favourite 
-                                ? 'bg-amber-50 text-amber-500 shadow-amber-100' 
-                                : 'bg-slate-50 text-slate-300 hover:text-amber-400 hover:bg-amber-50 shadow-slate-100'
+                                ? 'text-red-600' 
+                                : 'text-slate-300 hover:text-red-500'
                             }`}
                           >
                             <Star className={`w-5 h-5 ${event.is_favourite ? 'fill-current' : ''}`} />
@@ -323,7 +323,7 @@ export const FeedPage = () => {
                   <button
                     onClick={handleLoadMore}
                     disabled={isFetchingNextPage}
-                    className="px-8 py-4 bg-white border border-slate-200 text-slate-600 rounded-2xl font-black text-xs uppercase tracking-widest hover:border-blue-500 hover:text-blue-600 transition-all shadow-xl shadow-slate-100/50 disabled:opacity-50"
+                    className="px-8 py-4 bg-white border border-slate-200 text-slate-600 rounded-2xl font-black text-xs uppercase tracking-widest hover:border-yellow-400 hover:text-amber-600 transition-all shadow-xl shadow-slate-100/50 disabled:opacity-50"
                   >
                     {isFetchingNextPage || isSearchingMore ? 'Загрузка...' : 'Загрузить ещё'}
                   </button>

@@ -73,7 +73,7 @@ export const AccountSettings = () => {
   return (
     <div className="bg-white p-8 rounded-3xl shadow-xl shadow-slate-100 border border-slate-100 mt-8">
       <h2 className="text-xl font-black text-slate-900 mb-6 flex items-center gap-2">
-        <Key className="w-5 h-5 text-blue-500" /> Настройки аккаунта
+        <Key className="w-5 h-5 text-amber-600" /> Настройки аккаунта
       </h2>
 
       {message.text && (
@@ -94,12 +94,12 @@ export const AccountSettings = () => {
             value={email}
             maxLength={255}
             onChange={(e) => setEmail(e.target.value)}
-            className="w-full bg-slate-50 border border-slate-200 px-4 py-2.5 rounded-xl text-sm outline-none focus:ring-2 focus:ring-blue-500"
+            className="w-full bg-slate-50 border border-slate-200 px-4 py-2.5 rounded-xl text-sm outline-none focus:ring-2 focus:ring-yellow-400"
           />
           <button
             onClick={() => emailMutation.mutate(email)}
             disabled={!email || emailMutation.isPending}
-            className="px-4 py-2 bg-blue-100 text-blue-700 hover:bg-blue-200 font-bold rounded-xl text-sm transition-all disabled:opacity-50"
+            className="px-4 py-2 bg-yellow-100 text-slate-900 hover:bg-yellow-200 font-bold rounded-xl text-sm transition-all disabled:opacity-50"
           >
             Сохранить Email
           </button>
@@ -116,7 +116,7 @@ export const AccountSettings = () => {
             value={oldPassword}
             maxLength={100}
             onChange={(e) => setOldPassword(e.target.value)}
-            className="w-full bg-slate-50 border border-slate-200 px-4 py-2.5 rounded-xl text-sm outline-none focus:ring-2 focus:ring-blue-500"
+            className="w-full bg-slate-50 border border-slate-200 px-4 py-2.5 rounded-xl text-sm outline-none focus:ring-2 focus:ring-yellow-400"
           />
           <input
             type="password"
@@ -124,12 +124,12 @@ export const AccountSettings = () => {
             value={newPassword}
             maxLength={100}
             onChange={(e) => setNewPassword(e.target.value)}
-            className="w-full bg-slate-50 border border-slate-200 px-4 py-2.5 rounded-xl text-sm outline-none focus:ring-2 focus:ring-blue-500"
+            className="w-full bg-slate-50 border border-slate-200 px-4 py-2.5 rounded-xl text-sm outline-none focus:ring-2 focus:ring-yellow-400"
           />
           <button
             onClick={() => passwordMutation.mutate()}
             disabled={!newPassword || passwordMutation.isPending}
-            className="px-4 py-2 bg-blue-100 text-blue-700 hover:bg-blue-200 font-bold rounded-xl text-sm transition-all disabled:opacity-50"
+            className="px-4 py-2 bg-yellow-100 text-slate-900 hover:bg-yellow-200 font-bold rounded-xl text-sm transition-all disabled:opacity-50"
           >
             Сохранить Пароль
           </button>
@@ -153,7 +153,7 @@ export const AccountSettings = () => {
           ) : (
             <button
               onClick={handleLinkYandex}
-              className="px-4 py-2 bg-blue-50 text-blue-600 hover:bg-blue-100 font-bold rounded-xl text-sm transition-all flex items-center gap-2"
+              className="px-4 py-2 bg-yellow-50 text-amber-600 hover:bg-yellow-100 font-bold rounded-xl text-sm transition-all flex items-center gap-2"
             >
               <span className="w-4 h-4 bg-red-600 rounded flex items-center justify-center text-white text-[8px] font-black">Я</span>
               Привязать Яндекс ID

@@ -31,7 +31,7 @@ export const LoginCallbackPage = () => {
   return (
     <div className="flex items-center justify-center min-h-screen bg-slate-50">
       <div className="text-center">
-        <div className="w-16 h-16 border-4 border-blue-600 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+        <div className="w-16 h-16 border-4 border-yellow-400 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
         <h2 className="text-xl font-bold text-slate-800">Авторизация...</h2>
         <p className="text-slate-500">Пожалуйста, подождите</p>
       </div>

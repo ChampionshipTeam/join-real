@@ -18,24 +18,24 @@ import { Link } from 'react-router-dom';
 import { TicketModal } from '../components/TicketModal';
 
 interface Application {
-  id: number;
-  event_id: number;
-  user_id: number;
+  id: string;
+  event_id: string;
+  user_id: string;
   status: 'PENDING' | 'APPROVED' | 'REJECTED' | 'CANCELLED';
   created_at: string;
 }
 
 interface Event {
-  id: number;
+  id: string;
   title: string;
   event_date: string;
   start_time: string;
-  owner_id: number;
+  owner_id: string;
   status: 'DRAFT' | 'OPEN' | 'CLOSED' | 'COMPLETED' | 'CANCELLED';
 }
 
 export const ApplicationsPage = () => {
-  const [selectedAppId, setSelectedAppId] = useState<number | null>(null);
+  const [selectedAppId, setSelectedAppId] = useState<string | null>(null);
   const PAGE_SIZE = 10;
 
   // 1. Получаем список моих заявок с пагинацией
@@ -48,7 +48,7 @@ export const ApplicationsPage = () => {
     isFetchingNextPage
   } = useInfiniteQuery({
     queryKey: ['my-applications'],
-    initialPageParam: 0 as number,
+    initialPageParam: undefined as string | undefined,
     queryFn: async ({ pageParam }) => {
       const response = await api.get('/application/my', {
         params: {
@@ -58,10 +58,9 @@ export const ApplicationsPage = () => {
       });
       return response.data as { applications: Application[] };
     },
-    getNextPageParam: (lastPage, allPages) => {
+    getNextPageParam: (lastPage) => {
       if (lastPage.applications.length < PAGE_SIZE) return undefined;
-      // Используем количество уже загруженных элементов как смещение (start)
-      return allPages.reduce((acc, page) => acc + page.applications.length, 0);
+      return lastPage.applications[lastPage.applications.length - 1].id;
     }
   });
 
@@ -80,7 +79,8 @@ export const ApplicationsPage = () => {
     }))
   });
 
-  const isLoadingInitial = appsLoading || (applications.length > 0 && eventQueries.some(q => q.isLoading && !q.data));
+  const isLoadingInitial = appsLoading && applications.length === 0;
+  const isAnyEventLoading = applications.length > 0 && eventQueries.some(q => q.isLoading && !q.data);
 
   // Функция для маппинга статуса события
   const getEventStatusInfo = (status: Event['status']) => {
@@ -155,7 +155,7 @@ export const ApplicationsPage = () => {
             </div>
             <h3 className="text-2xl font-black text-slate-900 mb-2">Заявок пока нет</h3>
             <p className="text-slate-500 font-medium mb-8">Вы еще не подавали заявки на участие в мероприятиях.</p>
-            <Link to="/" className="inline-flex items-center gap-2 px-8 py-4 bg-blue-600 text-white rounded-2xl font-black hover:bg-blue-700 transition-all shadow-xl shadow-blue-100">
+            <Link to="/" className="inline-flex items-center gap-2 px-8 py-4 bg-yellow-400 text-slate-900 rounded-2xl font-black hover:bg-yellow-500 transition-all shadow-xl shadow-yellow-100">
               Найти мероприятие <ChevronRight className="w-5 h-5" />
             </Link>
           </div>
@@ -171,7 +171,7 @@ export const ApplicationsPage = () => {
                 return (
                   <div 
                     key={app.id}
-                    className="bg-white rounded-[2rem] border border-slate-100 shadow-xl shadow-slate-200/50 overflow-hidden flex items-stretch group hover:border-blue-200 transition-all"
+                    className="bg-white rounded-[2rem] border border-slate-100 shadow-xl shadow-yellow-100/50 overflow-hidden flex items-stretch group hover:border-yellow-200 transition-all"
                   >
                     {/* Основная часть (слева) */}
                     <Link 
@@ -181,7 +181,7 @@ export const ApplicationsPage = () => {
                       <Avatar 
                         userId={event?.owner_id} 
                         size="md" 
-                        className="shadow-lg shadow-blue-50 group-hover:scale-105 transition-transform"
+                        className="shadow-lg shadow-orange-50 group-hover:scale-105 transition-transform"
                       />
                       
                       <div className="flex-1 min-w-0">
@@ -192,15 +192,15 @@ export const ApplicationsPage = () => {
                           </div>
                         ) : event ? (
                           <>
-                            <h3 className="text-xl font-black text-slate-900 mb-2 truncate group-hover:text-blue-600 transition-colors">
+                            <h3 className="text-xl font-black text-slate-900 mb-2 truncate group-hover:text-amber-600 transition-colors">
                               {event.title}
                             </h3>
                             <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm font-bold uppercase tracking-wider">
                               <span className="text-slate-400 flex items-center gap-1.5">
-                                <Calendar className="w-4 h-4 text-blue-500" /> {event.event_date}
+                                <Calendar className="w-4 h-4 text-amber-600" /> {event.event_date}
                               </span>
                               <span className="text-slate-400 flex items-center gap-1.5">
-                                <Clock className="w-4 h-4 text-blue-500" /> {event.start_time}
+                                <Clock className="w-4 h-4 text-amber-600" /> {event.start_time}
                               </span>
                               <span className={`${eventInfo?.color} ml-1`}>
                                 {eventInfo?.text}
@@ -247,7 +247,7 @@ export const ApplicationsPage = () => {
                 <button
                   onClick={() => fetchNextPage()}
                   disabled={isFetchingNextPage}
-                  className="px-8 py-4 bg-white border border-slate-200 text-slate-600 rounded-2xl font-black text-xs uppercase tracking-widest hover:border-blue-500 hover:text-blue-600 transition-all shadow-xl shadow-slate-100/50 disabled:opacity-50"
+                  className="px-8 py-4 bg-white border border-slate-200 text-slate-600 rounded-2xl font-black text-xs uppercase tracking-widest hover:border-orange-500 hover:text-amber-600 transition-all shadow-xl shadow-slate-100/50 disabled:opacity-50"
                 >
                   {isFetchingNextPage ? 'Загрузка...' : 'Загрузить ещё'}
                 </button>
@@ -258,7 +258,7 @@ export const ApplicationsPage = () => {
         
         {selectedAppId && (
           <TicketModal 
-            applicationId={selectedAppId} 
+            applicationId={Number(selectedAppId)} 
             onClose={() => setSelectedAppId(null)} 
           />
         )}
