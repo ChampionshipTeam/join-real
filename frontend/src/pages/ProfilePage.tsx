@@ -206,7 +206,30 @@ export const ProfilePage = () => {
     }
   };
 
+  const handleEditChange = (name: string, value: string) => {
+    let filteredValue = value;
+
+    if (name === 'nickname') {
+      filteredValue = value.replace(/[^a-zA-Z0-9_.-]/g, '');
+    } else if (name === 'phone_number') {
+      filteredValue = value.replace(/[^0-9+() -]/g, '');
+    } else if (['city', 'contact_details', 'about_me'].includes(name)) {
+      filteredValue = value.replace(/[<>{}\\ |]/g, '');
+    }
+
+    setEditData({ ...editData, [name]: filteredValue });
+    if (name === 'nickname' && updateError) setUpdateError('');
+  };
+
   const handleSave = () => {
+    // Валидация даты рождения
+    if (editData.birth_date) {
+      const birth = new Date(editData.birth_date);
+      if (birth > new Date()) {
+        setUpdateError('Дата рождения не может быть в будущем');
+        return;
+      }
+    }
     updateMutation.mutate(editData);
   };
 
@@ -231,7 +254,6 @@ export const ProfilePage = () => {
         )}
 
         <div className="bg-white p-8 rounded-3xl shadow-xl shadow-slate-100 border border-slate-100 relative overflow-hidden">
-          {/* Status Badge (Only show if blocked) */}
           {user.access_status !== 'UNBLOCKED' && (
             <div className="absolute top-0 right-0">
                <div className="px-6 py-2 rounded-bl-3xl text-[10px] font-black uppercase tracking-widest bg-red-500 text-white shadow-sm">
@@ -258,10 +280,8 @@ export const ProfilePage = () => {
                   <input 
                     className={`text-2xl font-black w-full border-b-2 outline-none ${updateError ? 'border-red-500 text-red-600' : 'border-blue-500 text-slate-900'}`}
                     value={editData.nickname || ''}
-                    onChange={e => {
-                      setEditData({...editData, nickname: e.target.value});
-                      if (updateError) setUpdateError('');
-                    }}
+                    maxLength={100}
+                    onChange={e => handleEditChange('nickname', e.target.value)}
                     placeholder="Никнейм"
                   />
                   {updateError && (
@@ -272,7 +292,8 @@ export const ProfilePage = () => {
                   <input 
                     className="text-slate-500 font-medium w-full border-b border-slate-200 outline-none"
                     value={editData.city || ''}
-                    onChange={e => setEditData({...editData, city: e.target.value})}
+                    maxLength={150}
+                    onChange={e => handleEditChange('city', e.target.value)}
                     placeholder="Город"
                   />
                 </div>
@@ -362,7 +383,8 @@ export const ProfilePage = () => {
                  <textarea 
                    className="w-full text-sm leading-relaxed bg-slate-50 p-4 rounded-2xl border border-slate-200 outline-none focus:ring-2 focus:ring-blue-500 min-h-[120px] resize-none font-medium"
                    value={editData.about_me || ''}
-                   onChange={e => setEditData({...editData, about_me: e.target.value})}
+                   maxLength={1000}
+                   onChange={e => handleEditChange('about_me', e.target.value)}
                    placeholder="Расскажите о себе..."
                  />
                ) : (
@@ -383,7 +405,8 @@ export const ProfilePage = () => {
                       <input 
                         className="bg-white border border-slate-200 px-3 py-1.5 rounded-lg text-sm outline-none focus:ring-2 focus:ring-blue-500 font-bold"
                         value={editData.phone_number || ''}
-                        onChange={e => setEditData({...editData, phone_number: e.target.value})}
+                        maxLength={30}
+                        onChange={e => handleEditChange('phone_number', e.target.value)}
                       />
                     ) : (
                       <span className="text-sm font-bold text-slate-700">{user.phone_number || 'Не указан'}</span>
@@ -396,7 +419,8 @@ export const ProfilePage = () => {
                         type="date"
                         className="bg-white border border-slate-200 px-3 py-1.5 rounded-lg text-sm outline-none focus:ring-2 focus:ring-blue-500 font-bold"
                         value={editData.birth_date || ''}
-                        onChange={e => setEditData({...editData, birth_date: e.target.value})}
+                        max={new Date().toISOString().split('T')[0]}
+                        onChange={e => handleEditChange('birth_date', e.target.value)}
                       />
                     ) : (
                       <span className="text-sm font-bold text-slate-700">{user.birth_date || 'Не указана'}</span>
@@ -408,77 +432,78 @@ export const ProfilePage = () => {
                       <input 
                         className="bg-white border border-slate-200 px-3 py-1.5 rounded-lg text-sm outline-none focus:ring-2 focus:ring-blue-500 font-bold"
                         value={editData.contact_details || ''}
-                        onChange={e => setEditData({...editData, contact_details: e.target.value})}
+                        maxLength={500}
+                        onChange={e => handleEditChange('contact_details', e.target.value)}
                       />
                     ) : (
                       <span className="text-sm font-bold text-slate-700">{user.contact_details || 'Нет информации'}</span>
                     )}
                   </div>
                </div>
-               </div>
-               </div>
+            </div>
+          </div>
 
-               {/* Created Events Section */}
-               <div className="mt-8 pt-8 border-t border-slate-100">
-                 <h3 className="font-bold text-slate-700 text-lg flex items-center gap-2 mb-6">
-                   <Calendar className="w-5 h-5 text-blue-500" /> Мероприятия пользователя
-                 </h3>
+          {/* Created Events Section */}
+          <div className="mt-8 pt-8 border-t border-slate-100">
+            <h3 className="font-bold text-slate-700 text-lg flex items-center gap-2 mb-6">
+              <Calendar className="w-5 h-5 text-blue-500" /> Мероприятия пользователя
+            </h3>
 
-                 {eventsLoading ? (
-                   <div className="animate-pulse space-y-4">
-                     <div className="h-32 bg-white rounded-3xl border border-slate-100"></div>
-                   </div>
-                 ) : createdEvents.length === 0 ? (
-                   <div className="text-center py-12 bg-slate-50 rounded-[2rem] border-2 border-dashed border-slate-100">
-                     <Search className="w-12 h-12 text-slate-200 mx-auto mb-4" />
-                     <p className="text-slate-400 font-bold uppercase text-[10px] tracking-widest">Нет созданных мероприятий</p>
-                   </div>
-                 ) : (
-                   <div className="space-y-6">
-                     <div className="flex flex-wrap justify-center gap-4">
-                        {createdEvents.map((event: Event) => (
-                          <Link 
-                            key={event.id} 
-                            to={`/events/${event.id}`}
-                            className="flex-1 min-w-[280px] max-w-md bg-slate-50 p-6 rounded-3xl border border-slate-100 hover:border-blue-300 hover:shadow-xl hover:shadow-slate-100 transition-all group"
-                          >
-                            <div className="flex justify-between items-start mb-3">
-                              <h3 className="text-lg font-black text-slate-900 group-hover:text-blue-600 transition-colors tracking-tight truncate pr-4">
-                                {event.title}
-                              </h3>
-                              <div className="flex items-center shrink-0 gap-1.5 px-3 py-1 bg-blue-100 text-blue-700 rounded-full text-xs font-black uppercase tracking-wider">
-                                <Users className="w-3 h-3" /> {event.required_participants}
-                              </div>
-                            </div>
-                            
-                            <div className="flex flex-wrap gap-4 text-xs font-bold text-slate-400 uppercase tracking-widest">
-                              <div className="flex items-center gap-1.5">
-                                <Calendar className="w-4 h-4 text-blue-500" /> {event.event_date} в {event.start_time}
-                              </div>
-                              <div className="flex items-center gap-1.5">
-                                <MapPin className="w-4 h-4 text-red-500" /> {event.city}
-                              </div>
-                            </div>
-                          </Link>
-                        ))}
-                     </div>
-
-                     {hasNextEvents && (
-                       <div className="flex justify-center pt-4">
-                         <button
-                           onClick={() => fetchNextEvents()}
-                           disabled={isFetchingNextEvents}
-                           className="px-8 py-3 bg-white border border-slate-200 text-slate-600 rounded-2xl font-black text-xs uppercase tracking-widest hover:border-blue-500 hover:text-blue-600 transition-all shadow-xl shadow-slate-100/50 disabled:opacity-50"
-                         >
-                           {isFetchingNextEvents ? 'Загрузка...' : 'Загрузить ещё'}
-                         </button>
+            {eventsLoading ? (
+              <div className="animate-pulse space-y-4">
+                <div className="h-32 bg-white rounded-3xl border border-slate-100"></div>
+              </div>
+            ) : createdEvents.length === 0 ? (
+              <div className="text-center py-12 bg-slate-50 rounded-[2rem] border-2 border-dashed border-slate-100">
+                <Search className="w-12 h-12 text-slate-200 mx-auto mb-4" />
+                <p className="text-slate-400 font-bold uppercase text-[10px] tracking-widest">Нет созданных мероприятий</p>
+              </div>
+            ) : (
+              <div className="space-y-6">
+                <div className="flex flex-wrap justify-center gap-4">
+                   {createdEvents.map((event: Event) => (
+                     <Link 
+                       key={event.id} 
+                       to={`/events/${event.id}`}
+                       className="flex-1 min-w-[280px] max-w-md bg-slate-50 p-6 rounded-3xl border border-slate-100 hover:border-blue-300 hover:shadow-xl hover:shadow-slate-100 transition-all group"
+                     >
+                       <div className="flex justify-between items-start mb-3">
+                         <h3 className="text-lg font-black text-slate-900 group-hover:text-blue-600 transition-colors tracking-tight truncate pr-4">
+                           {event.title}
+                         </h3>
+                         <div className="flex items-center shrink-0 gap-1.5 px-3 py-1 bg-blue-100 text-blue-700 rounded-full text-xs font-black uppercase tracking-wider">
+                           <Users className="w-3 h-3" /> {event.required_participants}
+                         </div>
                        </div>
-                     )}
-                   </div>
-                 )}
-               </div>
+                       
+                       <div className="flex flex-wrap gap-4 text-xs font-bold text-slate-400 uppercase tracking-widest">
+                         <div className="flex items-center gap-1.5">
+                           <Calendar className="w-4 h-4 text-blue-500" /> {event.event_date} в {event.start_time}
+                         </div>
+                         <div className="flex items-center gap-1.5">
+                           <MapPin className="w-4 h-4 text-red-500" /> {event.city}
+                         </div>
+                       </div>
+                     </Link>
+                   ))}
+                </div>
+
+                {hasNextEvents && (
+                  <div className="flex justify-center pt-4">
+                    <button
+                      onClick={() => fetchNextEvents()}
+                      disabled={isFetchingNextEvents}
+                      className="px-8 py-3 bg-white border border-slate-200 text-slate-600 rounded-2xl font-black text-xs uppercase tracking-widest hover:border-blue-500 hover:text-blue-600 transition-all shadow-xl shadow-slate-100/50 disabled:opacity-50"
+                    >
+                      {isFetchingNextEvents ? 'Загрузка...' : 'Загрузить ещё'}
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         </div>
+      </div>
     </Layout>
   );
 };

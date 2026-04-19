@@ -19,10 +19,24 @@ export const CreateEventPage = () => {
     tags: ''
   });
 
+  const today = new Date().toISOString().split('T')[0];
+  const twoYearsLater = new Date();
+  twoYearsLater.setFullYear(twoYearsLater.getFullYear() + 2);
+  const maxDate = twoYearsLater.toISOString().split('T')[0];
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
     setError('');
+
+    // Валидация времени
+    if (formData.end_time_approx && formData.start_time) {
+      if (formData.end_time_approx <= formData.start_time) {
+        setError('Время окончания должно быть позже времени начала');
+        setLoading(false);
+        return;
+      }
+    }
 
     try {
       const payload = {
@@ -31,11 +45,18 @@ export const CreateEventPage = () => {
         city: formData.city,
         event_date: formData.event_date,
         start_time: formData.start_time,
-        end_time_approx: formData.end_time_approx,
+        end_time_approx: formData.end_time_approx || null,
         required_participants: Number(formData.required_participants),
         visibility: 'PUBLIC',
         tags: formData.tags.split(',').map(t => t.trim()).filter(t => t !== '')
       };
+
+      // Проверка длины тегов (бэкенд лимит 80)
+      if (payload.tags.some(t => t.length > 80)) {
+        setError('Один из тегов слишком длинный (максимум 80 символов)');
+        setLoading(false);
+        return;
+      }
       
       await api.post('/event', payload);
       navigate('/');
@@ -50,7 +71,14 @@ export const CreateEventPage = () => {
   };
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
-    setFormData({ ...formData, [e.target.name]: e.target.value });
+    let value = e.target.value;
+    
+    // Фильтрация опасных символов для всех текстовых полей
+    if (e.target.type === 'text' || e.target.tagName === 'TEXTAREA') {
+      value = value.replace(/[<>{}\\ |]/g, '');
+    }
+    
+    setFormData({ ...formData, [e.target.name]: value });
   };
 
   return (
@@ -73,7 +101,9 @@ export const CreateEventPage = () => {
                 name="title"
                 placeholder="Название мероприятия"
                 required
+                maxLength={255}
                 className="w-full pl-12 pr-4 py-3 bg-slate-50 border border-slate-100 rounded-2xl outline-none focus:ring-2 focus:ring-blue-500 font-bold"
+                value={formData.title}
                 onChange={handleChange}
               />
             </div>
@@ -85,7 +115,10 @@ export const CreateEventPage = () => {
                   type="date"
                   name="event_date"
                   required
+                  min={today}
+                  max={maxDate}
                   className="w-full pl-12 pr-4 py-3 bg-slate-50 border border-slate-100 rounded-2xl outline-none focus:ring-2 focus:ring-blue-500 font-bold"
+                  value={formData.event_date}
                   onChange={handleChange}
                 />
               </div>
@@ -96,7 +129,9 @@ export const CreateEventPage = () => {
                   name="city"
                   placeholder="Город"
                   required
+                  maxLength={120}
                   className="w-full pl-12 pr-4 py-3 bg-slate-50 border border-slate-100 rounded-2xl outline-none focus:ring-2 focus:ring-blue-500 font-bold"
+                  value={formData.city}
                   onChange={handleChange}
                 />
               </div>
@@ -112,6 +147,7 @@ export const CreateEventPage = () => {
                     name="start_time"
                     required
                     className="w-full pl-12 pr-4 pt-6 pb-2 bg-slate-50 border border-slate-100 rounded-2xl outline-none focus:ring-2 focus:ring-blue-500 font-bold"
+                    value={formData.start_time}
                     onChange={handleChange}
                   />
                 </div>
@@ -123,8 +159,8 @@ export const CreateEventPage = () => {
                    <input
                     type="time"
                     name="end_time_approx"
-                    required
                     className="w-full pl-12 pr-4 pt-6 pb-2 bg-slate-50 border border-slate-100 rounded-2xl outline-none focus:ring-2 focus:ring-blue-500 font-bold"
+                    value={formData.end_time_approx}
                     onChange={handleChange}
                   />
                 </div>
@@ -136,7 +172,9 @@ export const CreateEventPage = () => {
               <textarea
                 name="description"
                 placeholder="Описание мероприятия"
+                maxLength={2000}
                 className="w-full pl-12 pr-4 py-3 bg-slate-50 border border-slate-100 rounded-2xl outline-none focus:ring-2 focus:ring-blue-500 font-medium min-h-[120px] resize-none"
+                value={formData.description}
                 onChange={handleChange}
               />
             </div>
@@ -152,6 +190,7 @@ export const CreateEventPage = () => {
                     value={formData.required_participants}
                     required
                     min="1"
+                    max="1000000"
                     className="w-full pl-12 pr-4 pt-6 pb-2 bg-slate-50 border border-slate-100 rounded-2xl outline-none focus:ring-2 focus:ring-blue-500 font-bold"
                     onChange={handleChange}
                   />
@@ -165,7 +204,9 @@ export const CreateEventPage = () => {
                     type="text"
                     name="tags"
                     placeholder="футбол, весело"
+                    maxLength={500}
                     className="w-full pl-12 pr-4 pt-6 pb-2 bg-slate-50 border border-slate-100 rounded-2xl outline-none focus:ring-2 focus:ring-blue-500 font-bold"
+                    value={formData.tags}
                     onChange={handleChange}
                   />
                 </div>
