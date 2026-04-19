@@ -454,6 +454,10 @@ public class EventService {
         Event event = eventRepository.findById(eventId)
                 .orElseThrow(() -> new ServiceException("Event not found", HttpStatus.NOT_FOUND));
 
+        if (event.getVisibility() == Visibility.DELETED) {
+            throw new ServiceException("Cannot add deleted event to favorites", HttpStatus.BAD_REQUEST);
+        }
+
         if (event.getOwnerId().equals(userId)) {
             throw new ServiceException("Cannot add your own event to favorites", HttpStatus.BAD_REQUEST);
         }
@@ -496,8 +500,13 @@ public class EventService {
             return new EventFeedResponse(List.of());
         }
 
-        List<Event> events = eventRepository.findAllById(eventIds);
-        Map<Long, Event> eventMap = events.stream().collect(Collectors.toMap(Event::getId, e -> e));
+        List<Event> events = eventRepository.findAllById(eventIds).stream()
+                .filter(event -> event.getVisibility() != Visibility.DELETED)
+                .toList();
+
+        Map<Long, Event> eventMap = events.stream()
+                .collect(Collectors.toMap(Event::getId, e -> e));
+
         List<Event> orderedEvents = eventIds.stream()
                 .map(eventMap::get)
                 .filter(Objects::nonNull)
