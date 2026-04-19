@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useQuery, useInfiniteQuery } from '@tanstack/react-query';
 import api from '../api/client';
 import { Layout } from '../components/Layout';
@@ -41,6 +41,8 @@ export const FeedPage = () => {
     eventDateTo: ''
   });
 
+  const [viewMode, setViewMode] = useState<'all' | 'exclude-mine' | 'subscriptions'>('all');
+
   const { data: me } = useQuery({
     queryKey: ['me'],
     queryFn: async () => {
@@ -80,6 +82,35 @@ export const FeedPage = () => {
   });
 
   const events = data?.pages.flatMap(page => page.events) || [];
+
+  const filteredEvents = events.filter(event => {
+    const isOwn = me && String(event.owner_id) === String(me.id);
+    const isSubscribed = event.is_subscribed_to_owner;
+    
+    if (viewMode === 'exclude-mine') return !isOwn;
+    if (viewMode === 'subscriptions') return isSubscribed;
+    return true;
+  });
+
+  const [isSearchingMore, setIsSearchingMore] = useState(false);
+  const [targetCount, setTargetCount] = useState(0);
+
+  // Автодогрузка, если список пуст после применения фильтра или при нажатии "Загрузить ещё"
+  useEffect(() => {
+    const needsMore = viewMode !== 'all' && (filteredEvents.length === 0 || (isSearchingMore && filteredEvents.length < targetCount));
+    
+    if (needsMore && hasNextPage && !isFetchingNextPage && !isLoading) {
+      fetchNextPage();
+    } else if (isSearchingMore && (filteredEvents.length >= targetCount || !hasNextPage)) {
+      setIsSearchingMore(false);
+    }
+  }, [filteredEvents.length, hasNextPage, isFetchingNextPage, viewMode, isLoading, isSearchingMore, targetCount, fetchNextPage]);
+
+  const handleLoadMore = () => {
+    setTargetCount(filteredEvents.length + 1);
+    setIsSearchingMore(true);
+    fetchNextPage();
+  };
 
   const isEventPast = (dateStr: string, timeStr: string) => {
     if (!dateStr || !timeStr) return false;
@@ -126,6 +157,30 @@ export const FeedPage = () => {
                   onChange={(e) => setFilters({...filters, eventDateTo: e.target.value})}
                 />
               </div>
+
+              <div className="pt-2 border-t border-slate-50">
+                <label className="text-[10px] font-black text-slate-400 uppercase ml-1 mb-2 block">Показывать</label>
+                <div className="space-y-1">
+                  <button
+                    onClick={() => setViewMode('all')}
+                    className={`w-full text-left px-3 py-2 rounded-xl text-xs font-bold transition-all ${viewMode === 'all' ? 'bg-blue-600 text-white shadow-lg shadow-blue-200' : 'text-slate-600 hover:bg-slate-50'}`}
+                  >
+                    Все мероприятия
+                  </button>
+                  <button
+                    onClick={() => setViewMode('exclude-mine')}
+                    className={`w-full text-left px-3 py-2 rounded-xl text-xs font-bold transition-all ${viewMode === 'exclude-mine' ? 'bg-blue-600 text-white shadow-lg shadow-blue-200' : 'text-slate-600 hover:bg-slate-50'}`}
+                  >
+                    Без моих
+                  </button>
+                  <button
+                    onClick={() => setViewMode('subscriptions')}
+                    className={`w-full text-left px-3 py-2 rounded-xl text-xs font-bold transition-all ${viewMode === 'subscriptions' ? 'bg-blue-600 text-white shadow-lg shadow-blue-200' : 'text-slate-600 hover:bg-slate-50'}`}
+                  >
+                    Только подписки
+                  </button>
+                </div>
+              </div>
             </div>
           </div>
         </aside>
@@ -134,11 +189,11 @@ export const FeedPage = () => {
           <div className="flex items-center justify-between">
             <h1 className="text-2xl font-black text-slate-900 tracking-tight">Лента мероприятий</h1>
             <span className="text-xs font-bold text-slate-400 uppercase tracking-widest bg-slate-100 px-3 py-1 rounded-full">
-              Найдено: {events.length}
+              Найдено: {filteredEvents.length}
             </span>
           </div>
 
-          {isLoading ? (
+          {(isLoading && filteredEvents.length === 0) ? (
             <div className="animate-pulse space-y-4">
               <div className="h-32 bg-white rounded-3xl border border-slate-100"></div>
               <div className="h-32 bg-white rounded-3xl border border-slate-100"></div>
@@ -148,7 +203,7 @@ export const FeedPage = () => {
                <h3 className="text-lg font-bold text-red-600">Ошибка загрузки</h3>
                <p className="text-red-500 text-sm mt-1 font-medium">Сервис событий пока недоступен</p>
             </div>
-          ) : events.length === 0 ? (
+          ) : (filteredEvents.length === 0 && !hasNextPage) ? (
             <div className="p-12 text-center bg-white rounded-[2rem] border-2 border-dashed border-slate-200">
                <div className="w-16 h-16 bg-slate-50 rounded-full flex items-center justify-center mx-auto mb-4">
                   <Search className="w-8 h-8 text-slate-300" />
@@ -159,7 +214,7 @@ export const FeedPage = () => {
           ) : (
             <>
               <div className="grid gap-4">
-                {events.map((event) => {
+                {filteredEvents.map((event) => {
                   const isOwnEvent = me && String(event.owner_id) === String(me.id);
                   const isSubscribed = event.is_subscribed_to_owner;
                   const isPast = isEventPast(event.event_date, event.start_time);
@@ -233,14 +288,14 @@ export const FeedPage = () => {
                 })}
               </div>
 
-              {hasNextPage && (
+              {(hasNextPage || isFetchingNextPage) && (
                 <div className="flex justify-center pt-8 pb-12">
                   <button
-                    onClick={() => fetchNextPage()}
+                    onClick={handleLoadMore}
                     disabled={isFetchingNextPage}
                     className="px-8 py-4 bg-white border border-slate-200 text-slate-600 rounded-2xl font-black text-xs uppercase tracking-widest hover:border-blue-500 hover:text-blue-600 transition-all shadow-xl shadow-slate-100/50 disabled:opacity-50"
                   >
-                    {isFetchingNextPage ? 'Загрузка...' : 'Загрузить ещё'}
+                    {isFetchingNextPage || isSearchingMore ? 'Загрузка...' : 'Загрузить ещё'}
                   </button>
                 </div>
               )}
