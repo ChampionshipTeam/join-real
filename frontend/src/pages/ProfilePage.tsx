@@ -501,26 +501,27 @@ export const ProfilePage = () => {
                             <div className="flex items-center gap-1">
                               <MapPin className="w-3.5 h-3.5 text-red-500" /> {event.city}
                             </div>
-                          </div>
+                            </div>
 
-                          <button
-                            onClick={(e) => {
-                              e.preventDefault();
-                              e.stopPropagation();
-                              favoriteMutation.mutate({ eventId: event.id, isFavourite: event.is_favourite });
-                            }}
-                            disabled={favoriteMutation.isPending}
-                            className={`w-8 h-8 flex items-center justify-center rounded-xl transition-all shadow-md ${
-                              event.is_favourite 
-                                ? 'bg-amber-50 text-amber-500 shadow-amber-100' 
-                                : 'bg-white text-slate-300 hover:text-amber-400 hover:bg-amber-50 shadow-slate-100'
-                            }`}
-                          >
-                            <Star className={`w-4 h-4 ${event.is_favourite ? 'fill-current' : ''}`} />
-                          </button>
-                        </div>
-                     </Link>
-                   ))}
+                            {event.owner_id !== me?.id && (
+                            <button
+                              onClick={(e) => {
+                                e.preventDefault();
+                                e.stopPropagation();
+                                favoriteMutation.mutate({ eventId: event.id, isFavourite: event.is_favourite });
+                              }}
+                              disabled={favoriteMutation.isPending}
+                              className={`w-8 h-8 flex items-center justify-center rounded-xl transition-all shadow-md ${
+                                event.is_favourite 
+                                  ? 'bg-amber-50 text-amber-500 shadow-amber-100' 
+                                  : 'bg-white text-slate-300 hover:text-amber-400 hover:bg-amber-50 shadow-slate-100'
+                              }`}
+                            >
+                              <Star className={`w-4 h-4 ${event.is_favourite ? 'fill-current' : ''}`} />
+                            </button>
+                            )}
+                            </div>
+                            </Link>                   ))}
                 </div>
 
                 {hasNextEvents && (

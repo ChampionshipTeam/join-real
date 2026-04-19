@@ -160,18 +160,20 @@ export const EventDetailsPage = () => {
               <div className="flex flex-col gap-3">
                 <div className="flex items-center gap-4">
                   <h1 className="text-4xl font-black text-slate-900 tracking-tight">{event.title}</h1>
-                  <button
-                    onClick={() => favoriteMutation.mutate()}
-                    disabled={favoriteMutation.isPending}
-                    className={`w-12 h-12 flex items-center justify-center rounded-2xl transition-all shadow-lg ${
-                      event.is_favourite 
-                        ? 'bg-amber-50 text-amber-500 shadow-amber-100' 
-                        : 'bg-slate-50 text-slate-300 hover:text-amber-400 hover:bg-amber-50 shadow-slate-100'
-                    }`}
-                    title={event.is_favourite ? "Удалить из избранного" : "Добавить в избранное"}
-                  >
-                    <Star className={`w-6 h-6 ${event.is_favourite ? 'fill-current' : ''}`} />
-                  </button>
+                  {!isCreator && (
+                    <button
+                      onClick={() => favoriteMutation.mutate()}
+                      disabled={favoriteMutation.isPending}
+                      className={`w-12 h-12 flex items-center justify-center rounded-2xl transition-all shadow-lg ${
+                        event.is_favourite 
+                          ? 'bg-amber-50 text-amber-500 shadow-amber-100' 
+                          : 'bg-slate-50 text-slate-300 hover:text-amber-400 hover:bg-amber-50 shadow-slate-100'
+                      }`}
+                      title={event.is_favourite ? "Удалить из избранного" : "Добавить в избранное"}
+                    >
+                      <Star className={`w-6 h-6 ${event.is_favourite ? 'fill-current' : ''}`} />
+                    </button>
+                  )}
                 </div>
                 <div className="flex items-center">
                   {event.status === 'OPEN' && <span className="px-3 py-1 bg-green-100 text-green-700 text-[10px] font-black uppercase tracking-widest rounded-xl">Открыто</span>}

@@ -199,21 +199,23 @@ export const FavoritesPage = () => {
                         </div>
                       </div>
 
-                      <button
-                        onClick={(e) => {
-                          e.preventDefault();
-                          e.stopPropagation();
-                          favoriteMutation.mutate({ eventId: event.id, isFavourite: event.is_favourite });
-                        }}
-                        disabled={favoriteMutation.isPending}
-                        className={`w-10 h-10 flex items-center justify-center rounded-2xl transition-all shadow-lg ${
-                          event.is_favourite 
-                            ? 'bg-amber-50 text-amber-500 shadow-amber-100' 
-                            : 'bg-slate-50 text-slate-300 hover:text-amber-400 hover:bg-amber-50 shadow-slate-100'
-                        }`}
-                      >
-                        <Star className={`w-5 h-5 ${event.is_favourite ? 'fill-current' : ''}`} />
-                      </button>
+                      {!isOwnEvent && (
+                        <button
+                          onClick={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            favoriteMutation.mutate({ eventId: event.id, isFavourite: event.is_favourite });
+                          }}
+                          disabled={favoriteMutation.isPending}
+                          className={`w-10 h-10 flex items-center justify-center rounded-2xl transition-all shadow-lg ${
+                            event.is_favourite 
+                              ? 'bg-amber-50 text-amber-500 shadow-amber-100' 
+                              : 'bg-slate-50 text-slate-300 hover:text-amber-400 hover:bg-amber-50 shadow-slate-100'
+                          }`}
+                        >
+                          <Star className={`w-5 h-5 ${event.is_favourite ? 'fill-current' : ''}`} />
+                        </button>
+                      )}
                     </div>
                   </Link>
                 );
