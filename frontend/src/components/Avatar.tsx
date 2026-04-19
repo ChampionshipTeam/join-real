@@ -75,7 +75,7 @@ export const Avatar: React.FC<AvatarProps> = ({
     sm: 'w-8 h-8 text-[10px] rounded-xl',
     md: 'w-10 h-10 text-xs rounded-xl',
     lg: 'w-20 h-20 text-2xl rounded-2xl',
-    xl: 'w-32 h-32 text-5xl rounded-3xl shadow-lg shadow-blue-200',
+    xl: 'w-32 h-32 text-5xl rounded-3xl shadow-lg shadow-yellow-100',
   };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {

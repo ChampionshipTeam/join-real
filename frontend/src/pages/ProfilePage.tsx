@@ -264,7 +264,7 @@ export const ProfilePage = () => {
     <Layout>
       <div className="space-y-6">
         {urlId && (
-          <Link to={-1 as any} className="flex items-center gap-1.5 text-slate-400 hover:text-blue-600 mb-2 font-bold transition-all group">
+          <Link to={-1 as any} className="flex items-center gap-1.5 text-slate-400 hover:text-amber-600 mb-2 font-bold transition-all group">
             <ChevronLeft className="w-5 h-5 transition-transform group-hover:-translate-x-1" /> Назад
           </Link>
         )}
@@ -288,14 +288,14 @@ export const ProfilePage = () => {
               onUpload={(file) => uploadAvatarMutation.mutate(file)}
               onDelete={() => deleteAvatarMutation.mutate()}
               isUploading={uploadAvatarMutation.isPending || deleteAvatarMutation.isPending}
-              className="shadow-2xl shadow-blue-200/50 border-4 border-white"
+              className="shadow-2xl shadow-yellow-100/50 border-4 border-white"
             />
             
             <div className="text-center md:text-left flex-1">
               {isEditing ? (
                 <div className="space-y-3 max-w-sm">
                   <input 
-                    className={`text-2xl font-black w-full border-b-2 outline-none ${updateError ? 'border-red-500 text-red-600' : 'border-blue-500 text-slate-900'}`}
+                    className={`text-2xl font-black w-full border-b-2 outline-none ${updateError ? 'border-red-500 text-red-600' : 'border-yellow-400 text-slate-900'}`}
                     value={editData.nickname || ''}
                     maxLength={100}
                     onChange={e => handleEditChange('nickname', e.target.value)}
@@ -329,7 +329,7 @@ export const ProfilePage = () => {
                         className={`flex items-center gap-2 px-6 py-2.5 rounded-2xl text-[10px] font-black uppercase tracking-[0.15em] transition-all shadow-sm ${
                           subCheck?.subscribed 
                             ? 'bg-white text-slate-400 border border-slate-200 hover:border-red-200 hover:text-red-500' 
-                            : 'bg-blue-600 text-white hover:bg-blue-700 shadow-blue-100'
+                            : 'bg-yellow-400 text-slate-900 hover:bg-yellow-500 shadow-yellow-100'
                         }`}
                       >
                         {toggleSubMutation.isPending ? (
@@ -346,18 +346,18 @@ export const ProfilePage = () => {
 
                   {isOwnProfile && authMe && (
                     <p className={`font-medium flex items-center justify-center md:justify-start gap-1.5 font-black uppercase tracking-widest text-[10px] mt-1 ${authMe.email ? 'text-slate-500' : 'text-red-500/70'}`}>
-                      <Mail className={`w-4 h-4 ${authMe.email ? 'text-blue-400' : 'text-red-400'}`} /> {authMe.email || 'Email не указан'}
+                      <Mail className={`w-4 h-4 ${authMe.email ? 'text-amber-600' : 'text-red-400'}`} /> {authMe.email || 'Email не указан'}
                     </p>
                   )}
 
                   {isOwnProfile && (
                     <div className="flex justify-center md:justify-start gap-8 mt-6 pt-6 border-t border-slate-50">
                       <div className="flex flex-col items-center md:items-start cursor-pointer group">
-                        <span className="text-2xl font-black text-slate-900 group-hover:text-blue-600 transition-colors">{subscribersCount}</span>
+                        <span className="text-2xl font-black text-slate-900 group-hover:text-amber-600 transition-colors">{subscribersCount}</span>
                         <span className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em]">Подписчики</span>
                       </div>
                       <div className="flex flex-col items-center md:items-start cursor-pointer group">
-                        <span className="text-2xl font-black text-slate-900 group-hover:text-blue-600 transition-colors">{subscriptionsCount}</span>
+                        <span className="text-2xl font-black text-slate-900 group-hover:text-amber-600 transition-colors">{subscriptionsCount}</span>
                         <span className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em]">Подписки</span>
                       </div>
                     </div>
@@ -398,7 +398,7 @@ export const ProfilePage = () => {
                </h3>
                {isEditing ? (
                  <textarea 
-                   className="w-full text-sm leading-relaxed bg-slate-50 p-4 rounded-2xl border border-slate-200 outline-none focus:ring-2 focus:ring-blue-500 min-h-[120px] resize-none font-medium"
+                   className="w-full text-sm leading-relaxed bg-slate-50 p-4 rounded-2xl border border-slate-200 outline-none focus:ring-2 focus:ring-yellow-400 min-h-[120px] resize-none font-medium"
                    value={editData.about_me || ''}
                    maxLength={1000}
                    onChange={e => handleEditChange('about_me', e.target.value)}
@@ -420,7 +420,7 @@ export const ProfilePage = () => {
                     <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Телефон</span>
                     {isEditing ? (
                       <input 
-                        className="bg-white border border-slate-200 px-3 py-1.5 rounded-lg text-sm outline-none focus:ring-2 focus:ring-blue-500 font-bold"
+                        className="bg-white border border-slate-200 px-3 py-1.5 rounded-lg text-sm outline-none focus:ring-2 focus:ring-yellow-400 font-bold"
                         value={editData.phone_number || ''}
                         maxLength={30}
                         onChange={e => handleEditChange('phone_number', e.target.value)}
@@ -434,7 +434,7 @@ export const ProfilePage = () => {
                     {isEditing ? (
                       <input 
                         type="date"
-                        className="bg-white border border-slate-200 px-3 py-1.5 rounded-lg text-sm outline-none focus:ring-2 focus:ring-blue-500 font-bold"
+                        className="bg-white border border-slate-200 px-3 py-1.5 rounded-lg text-sm outline-none focus:ring-2 focus:ring-yellow-400 font-bold"
                         value={editData.birth_date || ''}
                         max={new Date().toISOString().split('T')[0]}
                         onChange={e => handleEditChange('birth_date', e.target.value)}
@@ -447,7 +447,7 @@ export const ProfilePage = () => {
                     <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Дополнительно</span>
                     {isEditing ? (
                       <input 
-                        className="bg-white border border-slate-200 px-3 py-1.5 rounded-lg text-sm outline-none focus:ring-2 focus:ring-blue-500 font-bold"
+                        className="bg-white border border-slate-200 px-3 py-1.5 rounded-lg text-sm outline-none focus:ring-2 focus:ring-yellow-400 font-bold"
                         value={editData.contact_details || ''}
                         maxLength={500}
                         onChange={e => handleEditChange('contact_details', e.target.value)}
@@ -463,7 +463,7 @@ export const ProfilePage = () => {
           {/* Created Events Section */}
           <div className="mt-8 pt-8 border-t border-slate-100">
             <h3 className="font-bold text-slate-700 text-lg flex items-center gap-2 mb-6">
-              <Calendar className="w-5 h-5 text-blue-500" /> Мероприятия пользователя
+              <Calendar className="w-5 h-5 text-amber-600" /> Мероприятия пользователя
             </h3>
 
             {eventsLoading ? (
@@ -482,13 +482,13 @@ export const ProfilePage = () => {
                      <Link 
                        key={event.id} 
                        to={`/events/${event.id}`}
-                       className="flex-1 min-w-[280px] max-w-md bg-slate-50 p-6 rounded-3xl border border-slate-100 hover:border-blue-300 hover:shadow-xl hover:shadow-slate-100 transition-all group flex flex-col justify-between"
+                       className="flex-1 min-w-[280px] max-w-md bg-slate-50 p-6 rounded-3xl border border-slate-100 hover:border-yellow-300 hover:shadow-xl hover:shadow-slate-100 transition-all group flex flex-col justify-between"
                      >
                         <div className="flex justify-between items-start mb-3">
-                          <h3 className="text-lg font-black text-slate-900 group-hover:text-blue-600 transition-colors tracking-tight truncate pr-4">
+                          <h3 className="text-lg font-black text-slate-900 group-hover:text-amber-600 transition-colors tracking-tight truncate pr-4">
                             {event.title}
                           </h3>
-                          <div className="flex items-center shrink-0 gap-1.5 px-3 py-1 bg-blue-100 text-blue-700 rounded-full text-xs font-black uppercase tracking-wider">
+                          <div className="flex items-center shrink-0 gap-1.5 px-3 py-1 bg-yellow-100 text-amber-600 rounded-full text-xs font-black uppercase tracking-wider">
                             <Users className="w-3 h-3" /> {event.required_participants}
                           </div>
                         </div>
@@ -496,7 +496,7 @@ export const ProfilePage = () => {
                         <div className="flex justify-between items-end">
                           <div className="flex flex-wrap gap-x-4 gap-y-1 text-[10px] font-bold text-slate-400 uppercase tracking-widest">
                             <div className="flex items-center gap-1">
-                              <Calendar className="w-3.5 h-3.5 text-blue-500" /> {event.event_date}
+                              <Calendar className="w-3.5 h-3.5 text-amber-600" /> {event.event_date}
                             </div>
                             <div className="flex items-center gap-1">
                               <MapPin className="w-3.5 h-3.5 text-red-500" /> {event.city}
@@ -511,10 +511,10 @@ export const ProfilePage = () => {
                                 favoriteMutation.mutate({ eventId: event.id, isFavourite: event.is_favourite });
                               }}
                               disabled={favoriteMutation.isPending}
-                              className={`w-8 h-8 flex items-center justify-center rounded-xl transition-all shadow-md ${
+                              className={`w-8 h-8 flex items-center justify-center transition-all ${
                                 event.is_favourite 
-                                  ? 'bg-amber-50 text-amber-500 shadow-amber-100' 
-                                  : 'bg-white text-slate-300 hover:text-amber-400 hover:bg-amber-50 shadow-slate-100'
+                                  ? 'text-red-600' 
+                                  : 'text-slate-300 hover:text-red-500'
                               }`}
                             >
                               <Star className={`w-4 h-4 ${event.is_favourite ? 'fill-current' : ''}`} />
@@ -530,7 +530,7 @@ export const ProfilePage = () => {
                     <button
                       onClick={() => fetchNextEvents()}
                       disabled={isFetchingNextEvents}
-                      className="px-8 py-3 bg-white border border-slate-200 text-slate-600 rounded-2xl font-black text-xs uppercase tracking-widest hover:border-blue-500 hover:text-blue-600 transition-all shadow-xl shadow-slate-100/50 disabled:opacity-50"
+                      className="px-8 py-3 bg-white border border-slate-200 text-slate-600 rounded-2xl font-black text-xs uppercase tracking-widest hover:border-orange-500 hover:text-amber-600 transition-all shadow-xl shadow-slate-100/50 disabled:opacity-50"
                     >
                       {isFetchingNextEvents ? 'Загрузка...' : 'Загрузить ещё'}
                     </button>

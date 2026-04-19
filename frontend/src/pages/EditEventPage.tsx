@@ -114,7 +114,7 @@ export const EditEventPage = () => {
   return (
     <Layout>
       <div className="max-w-2xl mx-auto">
-        <Link to={`/events/${id}`} className="flex items-center gap-1.5 text-slate-400 hover:text-blue-600 mb-6 font-bold transition-all group">
+        <Link to={`/events/${id}`} className="flex items-center gap-1.5 text-slate-400 hover:text-amber-600 mb-6 font-bold transition-all group">
           <ChevronLeft className="w-5 h-5 transition-transform group-hover:-translate-x-1" /> Назад к событию
         </Link>
 
@@ -137,7 +137,7 @@ export const EditEventPage = () => {
                 placeholder="Название мероприятия"
                 required
                 maxLength={255}
-                className="w-full pl-12 pr-4 py-3 bg-slate-50 border border-slate-100 rounded-2xl outline-none focus:ring-2 focus:ring-blue-500 font-bold"
+                className="w-full pl-12 pr-4 py-3 bg-slate-50 border border-slate-100 rounded-2xl outline-none focus:ring-2 focus:ring-yellow-400 font-bold"
                 onChange={handleChange}
               />
             </div>
@@ -152,7 +152,7 @@ export const EditEventPage = () => {
                   required
                   min={today}
                   max={maxDate}
-                  className="w-full pl-12 pr-4 py-3 bg-slate-50 border border-slate-100 rounded-2xl outline-none focus:ring-2 focus:ring-blue-500 font-bold"
+                  className="w-full pl-12 pr-4 py-3 bg-slate-50 border border-slate-100 rounded-2xl outline-none focus:ring-2 focus:ring-yellow-400 font-bold"
                   onChange={handleChange}
                 />
               </div>
@@ -165,7 +165,7 @@ export const EditEventPage = () => {
                   placeholder="Город"
                   required
                   maxLength={120}
-                  className="w-full pl-12 pr-4 py-3 bg-slate-50 border border-slate-100 rounded-2xl outline-none focus:ring-2 focus:ring-blue-500 font-bold"
+                  className="w-full pl-12 pr-4 py-3 bg-slate-50 border border-slate-100 rounded-2xl outline-none focus:ring-2 focus:ring-yellow-400 font-bold"
                   onChange={handleChange}
                 />
               </div>
@@ -181,7 +181,7 @@ export const EditEventPage = () => {
                     name="start_time"
                     value={formData.start_time}
                     required
-                    className="w-full pl-12 pr-4 pt-6 pb-2 bg-slate-50 border border-slate-100 rounded-2xl outline-none focus:ring-2 focus:ring-blue-500 font-bold"
+                    className="w-full pl-12 pr-4 pt-6 pb-2 bg-slate-50 border border-slate-100 rounded-2xl outline-none focus:ring-2 focus:ring-yellow-400 font-bold"
                     onChange={handleChange}
                   />
                 </div>
@@ -194,7 +194,7 @@ export const EditEventPage = () => {
                     type="time"
                     name="end_time_approx"
                     value={formData.end_time_approx}
-                    className="w-full pl-12 pr-4 pt-6 pb-2 bg-slate-50 border border-slate-100 rounded-2xl outline-none focus:ring-2 focus:ring-blue-500 font-bold"
+                    className="w-full pl-12 pr-4 pt-6 pb-2 bg-slate-50 border border-slate-100 rounded-2xl outline-none focus:ring-2 focus:ring-yellow-400 font-bold"
                     onChange={handleChange}
                   />
                 </div>
@@ -208,7 +208,7 @@ export const EditEventPage = () => {
                 value={formData.description}
                 placeholder="Описание мероприятия"
                 maxLength={2000}
-                className="w-full pl-12 pr-4 py-3 bg-slate-50 border border-slate-100 rounded-2xl outline-none focus:ring-2 focus:ring-blue-500 font-medium min-h-[120px] resize-none"
+                className="w-full pl-12 pr-4 py-3 bg-slate-50 border border-slate-100 rounded-2xl outline-none focus:ring-2 focus:ring-yellow-400 font-medium min-h-[120px] resize-none"
                 onChange={handleChange}
               />
             </div>
@@ -225,7 +225,7 @@ export const EditEventPage = () => {
                     required
                     min="1"
                     max="1000000"
-                    className="w-full pl-12 pr-4 pt-6 pb-2 bg-slate-50 border border-slate-100 rounded-2xl outline-none focus:ring-2 focus:ring-blue-500 font-bold"
+                    className="w-full pl-12 pr-4 pt-6 pb-2 bg-slate-50 border border-slate-100 rounded-2xl outline-none focus:ring-2 focus:ring-yellow-400 font-bold"
                     onChange={handleChange}
                   />
                 </div>
@@ -240,7 +240,7 @@ export const EditEventPage = () => {
                     value={formData.tags}
                     placeholder="футбол, весело"
                     maxLength={500}
-                    className="w-full pl-12 pr-4 pt-6 pb-2 bg-slate-50 border border-slate-100 rounded-2xl outline-none focus:ring-2 focus:ring-blue-500 font-bold"
+                    className="w-full pl-12 pr-4 pt-6 pb-2 bg-slate-50 border border-slate-100 rounded-2xl outline-none focus:ring-2 focus:ring-yellow-400 font-bold"
                     onChange={handleChange}
                   />
                 </div>
@@ -251,7 +251,7 @@ export const EditEventPage = () => {
           <button
             type="submit"
             disabled={loading}
-            className="w-full py-4 bg-blue-600 text-white rounded-2xl font-black text-lg hover:bg-blue-700 transition-all shadow-xl shadow-blue-100 disabled:opacity-50 disabled:shadow-none"
+            className="w-full py-4 bg-yellow-400 text-slate-900 rounded-2xl font-black text-lg hover:bg-yellow-500 transition-all shadow-xl shadow-yellow-100 disabled:opacity-50 disabled:shadow-none"
           >
             {loading ? 'Сохраняем...' : 'Сохранить изменения'}
           </button>

@@ -62,10 +62,11 @@ export const RegisterPage = () => {
     <div className="flex items-center justify-center min-h-screen bg-slate-50 p-4">
       <div className="w-full max-w-md bg-white rounded-3xl shadow-xl p-8 border border-slate-100">
         <div className="flex flex-col items-center mb-8">
-          <div className="w-14 h-14 bg-blue-600 rounded-2xl flex items-center justify-center mb-4 shadow-lg shadow-blue-200">
+          <div className="w-14 h-14 bg-yellow-400 rounded-2xl flex items-center justify-center mb-4 shadow-lg shadow-yellow-100">
             <UserPlus className="text-white w-7 h-7" />
           </div>
-          <h1 className="text-3xl font-black text-slate-900 tracking-tight">Регистрация</h1>
+          <h1 className="text-3xl font-black text-slate-900 tracking-tight mb-1">На<span className="text-yellow-400">Столье</span></h1>
+          <p className="text-slate-500 font-bold uppercase text-[10px] tracking-widest mb-4">Регистрация нового игрока</p>
         </div>
 
         {error && (
@@ -84,7 +85,7 @@ export const RegisterPage = () => {
                 name="login"
                 required
                 maxLength={255}
-                className="w-full pl-10 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-blue-500 transition-all shadow-sm"
+                className="w-full pl-10 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-yellow-400 transition-all shadow-sm"
                 placeholder="example@mail.com"
                 value={formData.login}
                 onChange={handleChange}
@@ -103,7 +104,7 @@ export const RegisterPage = () => {
                 maxLength={100}
                 pattern="^[a-zA-Z0-9_.-]+$"
                 title="Только латинские буквы, цифры, точки, дефисы и подчеркивания"
-                className="w-full pl-10 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-blue-500 transition-all shadow-sm"
+                className="w-full pl-10 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-yellow-400 transition-all shadow-sm"
                 placeholder="Ваш никнейм"
                 value={formData.nickname}
                 onChange={handleChange}
@@ -117,7 +118,7 @@ export const RegisterPage = () => {
               type="text"
               name="city"
               maxLength={150}
-              className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-blue-500 transition-all shadow-sm"
+              className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-yellow-400 transition-all shadow-sm"
               placeholder="Москва"
               value={formData.city}
               onChange={handleChange}
@@ -134,7 +135,7 @@ export const RegisterPage = () => {
                 required
                 minLength={8}
                 maxLength={100}
-                className="w-full pl-10 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-blue-500 transition-all shadow-sm"
+                className="w-full pl-10 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-yellow-400 transition-all shadow-sm"
                 placeholder="Минимум 8 символов (буквы + цифры)"
                 value={formData.password}
                 onChange={handleChange}
@@ -146,7 +147,7 @@ export const RegisterPage = () => {
           <button
             type="submit"
             disabled={loading}
-            className="w-full bg-blue-600 hover:bg-blue-700 text-white py-4 rounded-xl font-bold text-lg shadow-lg shadow-blue-200 transition-all active:scale-95 disabled:opacity-50 mt-4"
+            className="w-full bg-yellow-400 hover:bg-yellow-500 text-white py-4 rounded-xl font-bold text-lg shadow-lg shadow-yellow-100 transition-all active:scale-95 disabled:opacity-50 mt-4"
           >
             {loading ? 'Регистрация...' : 'Зарегистрироваться'}
           </button>
@@ -154,7 +155,7 @@ export const RegisterPage = () => {
 
         <p className="mt-8 text-center text-slate-600 font-medium">
           Есть аккаунт?{' '}
-          <Link to="/login" className="text-blue-600 font-bold hover:underline transition-all">
+          <Link to="/login" className="text-amber-600 font-bold hover:underline transition-all">
             Войти
           </Link>
         </p>

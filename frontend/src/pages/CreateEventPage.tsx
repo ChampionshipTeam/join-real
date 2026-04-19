@@ -102,7 +102,7 @@ export const CreateEventPage = () => {
                 placeholder="Название мероприятия"
                 required
                 maxLength={255}
-                className="w-full pl-12 pr-4 py-3 bg-slate-50 border border-slate-100 rounded-2xl outline-none focus:ring-2 focus:ring-blue-500 font-bold"
+                className="w-full pl-12 pr-4 py-3 bg-slate-50 border border-slate-100 rounded-2xl outline-none focus:ring-2 focus:ring-yellow-400 font-bold"
                 value={formData.title}
                 onChange={handleChange}
               />
@@ -117,7 +117,7 @@ export const CreateEventPage = () => {
                   required
                   min={today}
                   max={maxDate}
-                  className="w-full pl-12 pr-4 py-3 bg-slate-50 border border-slate-100 rounded-2xl outline-none focus:ring-2 focus:ring-blue-500 font-bold"
+                  className="w-full pl-12 pr-4 py-3 bg-slate-50 border border-slate-100 rounded-2xl outline-none focus:ring-2 focus:ring-yellow-400 font-bold"
                   value={formData.event_date}
                   onChange={handleChange}
                 />
@@ -130,7 +130,7 @@ export const CreateEventPage = () => {
                   placeholder="Город"
                   required
                   maxLength={120}
-                  className="w-full pl-12 pr-4 py-3 bg-slate-50 border border-slate-100 rounded-2xl outline-none focus:ring-2 focus:ring-blue-500 font-bold"
+                  className="w-full pl-12 pr-4 py-3 bg-slate-50 border border-slate-100 rounded-2xl outline-none focus:ring-2 focus:ring-yellow-400 font-bold"
                   value={formData.city}
                   onChange={handleChange}
                 />
@@ -146,7 +146,7 @@ export const CreateEventPage = () => {
                     type="time"
                     name="start_time"
                     required
-                    className="w-full pl-12 pr-4 pt-6 pb-2 bg-slate-50 border border-slate-100 rounded-2xl outline-none focus:ring-2 focus:ring-blue-500 font-bold"
+                    className="w-full pl-12 pr-4 pt-6 pb-2 bg-slate-50 border border-slate-100 rounded-2xl outline-none focus:ring-2 focus:ring-yellow-400 font-bold"
                     value={formData.start_time}
                     onChange={handleChange}
                   />
@@ -159,7 +159,7 @@ export const CreateEventPage = () => {
                    <input
                     type="time"
                     name="end_time_approx"
-                    className="w-full pl-12 pr-4 pt-6 pb-2 bg-slate-50 border border-slate-100 rounded-2xl outline-none focus:ring-2 focus:ring-blue-500 font-bold"
+                    className="w-full pl-12 pr-4 pt-6 pb-2 bg-slate-50 border border-slate-100 rounded-2xl outline-none focus:ring-2 focus:ring-yellow-400 font-bold"
                     value={formData.end_time_approx}
                     onChange={handleChange}
                   />
@@ -173,7 +173,7 @@ export const CreateEventPage = () => {
                 name="description"
                 placeholder="Описание мероприятия"
                 maxLength={2000}
-                className="w-full pl-12 pr-4 py-3 bg-slate-50 border border-slate-100 rounded-2xl outline-none focus:ring-2 focus:ring-blue-500 font-medium min-h-[120px] resize-none"
+                className="w-full pl-12 pr-4 py-3 bg-slate-50 border border-slate-100 rounded-2xl outline-none focus:ring-2 focus:ring-yellow-400 font-medium min-h-[120px] resize-none"
                 value={formData.description}
                 onChange={handleChange}
               />
@@ -191,7 +191,7 @@ export const CreateEventPage = () => {
                     required
                     min="1"
                     max="1000000"
-                    className="w-full pl-12 pr-4 pt-6 pb-2 bg-slate-50 border border-slate-100 rounded-2xl outline-none focus:ring-2 focus:ring-blue-500 font-bold"
+                    className="w-full pl-12 pr-4 pt-6 pb-2 bg-slate-50 border border-slate-100 rounded-2xl outline-none focus:ring-2 focus:ring-yellow-400 font-bold"
                     onChange={handleChange}
                   />
                 </div>
@@ -205,7 +205,7 @@ export const CreateEventPage = () => {
                     name="tags"
                     placeholder="футбол, весело"
                     maxLength={500}
-                    className="w-full pl-12 pr-4 pt-6 pb-2 bg-slate-50 border border-slate-100 rounded-2xl outline-none focus:ring-2 focus:ring-blue-500 font-bold"
+                    className="w-full pl-12 pr-4 pt-6 pb-2 bg-slate-50 border border-slate-100 rounded-2xl outline-none focus:ring-2 focus:ring-yellow-400 font-bold"
                     value={formData.tags}
                     onChange={handleChange}
                   />
@@ -217,7 +217,7 @@ export const CreateEventPage = () => {
           <button
             type="submit"
             disabled={loading}
-            className="w-full py-4 bg-blue-600 text-white rounded-2xl font-black text-lg hover:bg-blue-700 transition-all shadow-xl shadow-blue-100 disabled:opacity-50 disabled:shadow-none"
+            className="w-full py-4 bg-yellow-400 text-slate-900 rounded-2xl font-black text-lg hover:bg-yellow-500 transition-all shadow-xl shadow-yellow-100 disabled:opacity-50 disabled:shadow-none"
           >
             {loading ? 'Публикуем...' : 'Опубликовать событие'}
           </button>

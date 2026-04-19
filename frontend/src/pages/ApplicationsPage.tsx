@@ -155,7 +155,7 @@ export const ApplicationsPage = () => {
             </div>
             <h3 className="text-2xl font-black text-slate-900 mb-2">Заявок пока нет</h3>
             <p className="text-slate-500 font-medium mb-8">Вы еще не подавали заявки на участие в мероприятиях.</p>
-            <Link to="/" className="inline-flex items-center gap-2 px-8 py-4 bg-blue-600 text-white rounded-2xl font-black hover:bg-blue-700 transition-all shadow-xl shadow-blue-100">
+            <Link to="/" className="inline-flex items-center gap-2 px-8 py-4 bg-yellow-400 text-slate-900 rounded-2xl font-black hover:bg-yellow-500 transition-all shadow-xl shadow-yellow-100">
               Найти мероприятие <ChevronRight className="w-5 h-5" />
             </Link>
           </div>
@@ -192,15 +192,15 @@ export const ApplicationsPage = () => {
                           </div>
                         ) : event ? (
                           <>
-                            <h3 className="text-xl font-black text-slate-900 mb-2 truncate group-hover:text-blue-600 transition-colors">
+                            <h3 className="text-xl font-black text-slate-900 mb-2 truncate group-hover:text-amber-600 transition-colors">
                               {event.title}
                             </h3>
                             <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm font-bold uppercase tracking-wider">
                               <span className="text-slate-400 flex items-center gap-1.5">
-                                <Calendar className="w-4 h-4 text-blue-500" /> {event.event_date}
+                                <Calendar className="w-4 h-4 text-amber-600" /> {event.event_date}
                               </span>
                               <span className="text-slate-400 flex items-center gap-1.5">
-                                <Clock className="w-4 h-4 text-blue-500" /> {event.start_time}
+                                <Clock className="w-4 h-4 text-amber-600" /> {event.start_time}
                               </span>
                               <span className={`${eventInfo?.color} ml-1`}>
                                 {eventInfo?.text}
@@ -247,7 +247,7 @@ export const ApplicationsPage = () => {
                 <button
                   onClick={() => fetchNextPage()}
                   disabled={isFetchingNextPage}
-                  className="px-8 py-4 bg-white border border-slate-200 text-slate-600 rounded-2xl font-black text-xs uppercase tracking-widest hover:border-blue-500 hover:text-blue-600 transition-all shadow-xl shadow-slate-100/50 disabled:opacity-50"
+                  className="px-8 py-4 bg-white border border-slate-200 text-slate-600 rounded-2xl font-black text-xs uppercase tracking-widest hover:border-blue-500 hover:text-amber-600 transition-all shadow-xl shadow-slate-100/50 disabled:opacity-50"
                 >
                   {isFetchingNextPage ? 'Загрузка...' : 'Загрузить ещё'}
                 </button>

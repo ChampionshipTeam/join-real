@@ -120,7 +120,7 @@ export const ScannerModal: React.FC<ScannerModalProps> = ({ eventId, eventTitle,
 
         <div className="p-8 pb-4">
           <h3 className="text-3xl font-black text-slate-900 tracking-tight">Проверка билетов</h3>
-          <p className="text-blue-600 font-bold text-sm uppercase tracking-wider mt-1 truncate pr-8">{eventTitle}</p>
+          <p className="text-amber-600 font-bold text-sm uppercase tracking-wider mt-1 truncate pr-8">{eventTitle}</p>
         </div>
 
         {/* Сканер ВСЕГДА в DOM, но скрыт, когда есть результат */}
@@ -130,8 +130,8 @@ export const ScannerModal: React.FC<ScannerModalProps> = ({ eventId, eventTitle,
             
             {!isCameraReady && !readerError && (
               <div className="absolute inset-0 flex flex-col items-center justify-center bg-slate-900 z-10">
-                <div className="w-20 h-20 bg-blue-500/10 rounded-full flex items-center justify-center mb-4 animate-pulse">
-                  <Camera className="w-10 h-10 text-blue-500" />
+                <div className="w-20 h-20 bg-yellow-500/10 rounded-full flex items-center justify-center mb-4 animate-pulse">
+                  <Camera className="w-10 h-10 text-amber-600" />
                 </div>
                 <Loader2 className="w-8 h-8 text-white animate-spin mb-4" />
                 <p className="text-white font-black text-sm uppercase tracking-tighter">Запуск камеры...</p>
@@ -201,7 +201,7 @@ export const ScannerModal: React.FC<ScannerModalProps> = ({ eventId, eventTitle,
             <div className="flex gap-4 pt-2">
               <button 
                 onClick={resetScanner}
-                className="flex-1 bg-blue-600 text-white py-5 rounded-[1.5rem] font-black uppercase tracking-widest text-sm hover:bg-blue-700 transition-all shadow-xl shadow-blue-100 active:scale-95 flex items-center justify-center gap-2"
+                className="flex-1 bg-yellow-400 text-slate-900 py-5 rounded-[1.5rem] font-black uppercase tracking-widest text-sm hover:bg-yellow-500 transition-all shadow-xl shadow-yellow-100 active:scale-95 flex items-center justify-center gap-2"
               >
                 Сканировать еще
               </button>

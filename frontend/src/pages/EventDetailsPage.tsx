@@ -148,7 +148,7 @@ export const EventDetailsPage = () => {
 
   return (
     <Layout>
-      <button onClick={() => navigate(-1)} className="flex items-center gap-1.5 text-slate-400 hover:text-blue-600 mb-6 font-bold transition-all group">
+      <button onClick={() => navigate(-1)} className="flex items-center gap-1.5 text-slate-400 hover:text-amber-600 mb-6 font-bold transition-all group">
         <ChevronLeft className="w-5 h-5 transition-transform group-hover:-translate-x-1" /> Назад к ленте
       </button>
 
@@ -164,10 +164,10 @@ export const EventDetailsPage = () => {
                     <button
                       onClick={() => favoriteMutation.mutate()}
                       disabled={favoriteMutation.isPending}
-                      className={`w-12 h-12 flex items-center justify-center rounded-2xl transition-all shadow-lg ${
+                      className={`w-12 h-12 flex items-center justify-center transition-all ${
                         event.is_favourite 
-                          ? 'bg-amber-50 text-amber-500 shadow-amber-100' 
-                          : 'bg-slate-50 text-slate-300 hover:text-amber-400 hover:bg-amber-50 shadow-slate-100'
+                          ? 'text-red-600' 
+                          : 'text-slate-300 hover:text-red-500'
                       }`}
                       title={event.is_favourite ? "Удалить из избранного" : "Добавить в избранное"}
                     >
@@ -194,8 +194,8 @@ export const EventDetailsPage = () => {
             </p>
 
             <div className="flex flex-wrap gap-3 mb-6">
-              <div className="flex items-center gap-2 bg-blue-50/50 px-5 py-2.5 rounded-2xl border border-blue-100/50">
-                <Calendar className="w-5 h-5 text-blue-500" />
+              <div className="flex items-center gap-2 bg-yellow-50/50 px-5 py-2.5 rounded-2xl border border-yellow-100/50">
+                <Calendar className="w-5 h-5 text-amber-600" />
                 <span className="text-sm font-bold text-blue-700">{event.event_date} в {event.start_time}</span>
               </div>
               <div className="flex items-center gap-2 bg-red-50/50 px-5 py-2.5 rounded-2xl border border-red-100/50">
@@ -232,7 +232,7 @@ export const EventDetailsPage = () => {
                     >
                       <QrCode className="w-4 h-4" /> Сканер
                     </button>
-                    <span className="px-4 py-1.5 bg-blue-50 text-blue-600 rounded-2xl text-xs font-black uppercase tracking-widest border border-blue-100/50">
+                    <span className="px-4 py-1.5 bg-yellow-50 text-amber-600 rounded-2xl text-xs font-black uppercase tracking-widest border border-yellow-100/50">
                       Загружено: {applications.length}
                     </span>
                   </div>
@@ -255,7 +255,7 @@ export const EventDetailsPage = () => {
                                    <Avatar userId={req.user_id} size="md" />
                                 </Link>
                                 <div className="min-w-0 flex flex-col">
-                                   <Link to={`/profile/${req.user_id}`} className="font-black text-slate-900 tracking-tight text-lg truncate hover:text-blue-600 transition-colors">
+                                   <Link to={`/profile/${req.user_id}`} className="font-black text-slate-900 tracking-tight text-lg truncate hover:text-amber-600 transition-colors">
                                       <UserNickname userId={req.user_id} />
                                    </Link>
                                    {req.applicant_comment && (
@@ -324,7 +324,7 @@ export const EventDetailsPage = () => {
                                    </label>
                                    <div className="flex gap-2">
                                       <textarea 
-                                         className="flex-1 p-3 bg-white border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-blue-500 font-medium min-h-[50px] resize-none text-sm"
+                                         className="flex-1 p-3 bg-white border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-yellow-400 font-medium min-h-[50px] resize-none text-sm"
                                          placeholder="Ваше сообщение игроку..."
                                          autoFocus
                                          value={organizerComment}
@@ -363,7 +363,7 @@ export const EventDetailsPage = () => {
                         <button
                           onClick={() => fetchNextApps()}
                           disabled={isFetchingNextApps}
-                          className="px-8 py-3 bg-white border border-slate-200 text-slate-600 rounded-2xl font-black text-xs uppercase tracking-widest hover:border-blue-500 hover:text-blue-600 transition-all shadow-xl shadow-slate-100/50 disabled:opacity-50"
+                          className="px-8 py-3 bg-white border border-slate-200 text-slate-600 rounded-2xl font-black text-xs uppercase tracking-widest hover:border-blue-500 hover:text-amber-600 transition-all shadow-xl shadow-slate-100/50 disabled:opacity-50"
                         >
                           {isFetchingNextApps ? 'Загрузка...' : 'Загрузить ещё заявки'}
                         </button>
@@ -447,7 +447,7 @@ export const EventDetailsPage = () => {
                 <div className="w-full max-w-md space-y-2">
                   <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1 text-left block">Ваш комментарий к заявке... (необязательно)</label>
                   <textarea 
-                    className="w-full p-4 bg-slate-50 border border-slate-100 rounded-2xl outline-none focus:ring-2 focus:ring-blue-500 font-medium min-h-[100px] resize-none text-sm"
+                    className="w-full p-4 bg-slate-50 border border-slate-100 rounded-2xl outline-none focus:ring-2 focus:ring-yellow-400 font-medium min-h-[100px] resize-none text-sm"
                     placeholder="Ваш комментарий к заявке..."
                     value={applicantComment}
                     onChange={(e) => setApplicantComment(e.target.value)}
@@ -458,7 +458,7 @@ export const EventDetailsPage = () => {
                 <button 
                   onClick={() => joinMutation.mutate()}
                   disabled={joinMutation.isPending || event.status !== 'OPEN'}
-                  className="w-full max-w-md bg-blue-600 hover:bg-blue-700 text-white py-6 rounded-3xl font-black text-xl shadow-xl shadow-blue-200 transition-all active:scale-[0.98] disabled:opacity-50"
+                  className="w-full max-w-md bg-yellow-400 hover:bg-yellow-500 text-white py-6 rounded-3xl font-black text-xl shadow-xl shadow-yellow-100 transition-all active:scale-[0.98] disabled:opacity-50"
                 >
                   {joinMutation.isPending ? 'Отправка...' : event.status !== 'OPEN' ? 'Приём заявок закрыт' : 'Отправить заявку'}
                 </button>
