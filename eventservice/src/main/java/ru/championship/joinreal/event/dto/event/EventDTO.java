@@ -96,4 +96,10 @@ public class EventDTO {
             example = "true",
             accessMode = Schema.AccessMode.READ_ONLY)
     private boolean subscribedToOwner;
+
+    @JsonProperty("sync_status")
+    @Schema(description = "Статус синхронизации с внешней системой",
+            example = "SYNCED",
+            accessMode = Schema.AccessMode.READ_ONLY)
+    private String syncStatus;
 }

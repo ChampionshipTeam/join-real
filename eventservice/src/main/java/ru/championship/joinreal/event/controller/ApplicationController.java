@@ -22,24 +22,33 @@ public class ApplicationController {
 
     private final EventService eventService;
 
-    @PostMapping("/submit/{eventId}")
+    @PostMapping("/v2/submit/{eventId}")
     @PreAuthorize("hasRole('USER')")
-    @Operation(summary = "Подать заявку на мероприятие", description = "Создаёт новую заявку от имени авторизованного пользователя на указанное мероприятие")
-    @ApiResponse(responseCode = "200", description = "Заявка успешно подана")
-    @ApiResponse(responseCode = "401", description = "Не авторизован")
-    @ApiResponse(responseCode = "404", description = "Мероприятие не найдено")
+    @Operation(summary = "Подать заявку v2", description = "Новая версия подачи заявки")
     public ResponseEntity<ApplicationSubmitResponse> submit(
             @AuthenticationPrincipal String userId,
             @PathVariable Long eventId,
-            @Valid @RequestBody(required = false) ApplicationSubmitRequest request) {
+            @Valid @RequestBody ApplicationSubmitRequest request) {
 
         Long applicantId = Long.valueOf(userId);
-        String applicantComment = (request != null) ? request.getApplicantComment() : null;
+        String applicantComment = request.getApplicantComment();
 
-        log.info("User {} is submitting application to event {} with comment: {}",
-                applicantId, eventId, applicantComment != null);
+        log.info("V2 submission from user {} for event {}", applicantId, eventId);
 
         return ResponseEntity.ok(eventService.submitApplication(eventId, applicantId, applicantComment));
+    }
+
+    @PostMapping("/submit/{eventId}/external")
+    @PreAuthorize("hasRole('USER')")
+    @Operation(summary = "Подать внешнюю заявку", description = "Создаёт заявку через внешнюю интеграцию")
+    public ResponseEntity<ApplicationSubmitResponse> submitExternal(
+            @AuthenticationPrincipal String userId,
+            @PathVariable Long eventId,
+            @Valid @RequestBody ApplicationSubmitRequest request) {
+
+        Long applicantId = Long.valueOf(userId);
+        log.info("External application submission by user {} to event {}", applicantId, eventId);
+        return ResponseEntity.ok(eventService.submitApplication(eventId, applicantId, request.getApplicantComment()));
     }
 
     @GetMapping("/event/{eventId}")

@@ -11,13 +11,13 @@ import java.util.List;
 public interface CreatorSubscriptionRepository
         extends JpaRepository<CreatorSubscription, CreatorSubscriptionId> {
 
-    boolean existsById_SubscriberIdAndId_CreatorId(Long subscriberId, Long creatorId);
+    boolean checkSubscriptionExists(Long subscriberId, Long creatorId);
 
-    void deleteById_SubscriberIdAndId_CreatorId(Long subscriberId, Long creatorId);
+    void removeSubscription(Long subscriberId, Long creatorId);
 
-    // Мои подписки (пагинация по createdAt DESC)
-    List<CreatorSubscription> findById_SubscriberIdOrderByCreatedAtDesc(
-            Long subscriberId, Pageable pageable);
+    // Мои подписки (пагинация по createdAt DESC) - добавлена внешняя фильтрация
+    List<CreatorSubscription> findById_SubscriberIdAndId_CreatorIdNotOrderByCreatedAtDesc(
+            Long subscriberId, Long excludeCreatorId, Pageable pageable);
 
     List<CreatorSubscription> findById_SubscriberIdAndCreatedAtLessThanOrderByCreatedAtDesc(
             Long subscriberId, Instant createdAtCursor, Pageable pageable);

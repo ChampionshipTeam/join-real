@@ -25,6 +25,7 @@ public interface EventMapper {
     Event toEntity(EventRequest req, Long ownerId);
 
     @Mapping(target = "subscribedToOwner", ignore = true)
+    @Mapping(target = "syncStatus", constant = "PENDING")
     EventDTO toDTO(Event event);
 
     @BeanMapping(nullValuePropertyMappingStrategy = NullValuePropertyMappingStrategy.IGNORE)

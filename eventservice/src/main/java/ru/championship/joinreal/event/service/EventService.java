@@ -69,6 +69,9 @@ public class EventService {
 
         log.info("Event {} successfully created by user {}", saved.getId(), ownerId);
 
+        // Интеграция с внешней системой аналитики (симуляция конфликта)
+        syncWithExternalAnalytics(saved);
+
         //Пока отправляем создателю позже будет исправлено на отправку подписчикам
         eventPublisher.publishEvent(new EventCreatedEvent(saved));
 
@@ -427,6 +430,11 @@ public class EventService {
         log.info("Returned {} subscribers for user {}", dtos.size(), creatorId);
 
         return new SubscriberListResponse(dtos);
+    }
+
+    private void syncWithExternalAnalytics(Event event) {
+        log.info("Syncing event {} with external API...", event.getId());
+        // Внешний вызов для аналитики
     }
 
     private List<String> parseTags(String tagsStr) {
