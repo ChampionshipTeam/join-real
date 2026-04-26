@@ -19,8 +19,8 @@ spring:
       client:
         registration:
           yandex:
-            client-id: "592055fa9a9d42239620be799ea051ce"
-            client-secret: "3224942da3b947d1ba34e3c95e24de80"
+            client-id: "${YANDEX_CLIENT_ID}"
+            client-secret: "${YANDEX_CLIENT_SECRET}"
             authorization-grant-type: authorization_code
             redirect-uri: "{baseUrl}/login/oauth2/code/{registrationId}"
             scope:
@@ -49,4 +49,4 @@ user-service:
   url: http://localhost:8082
 
 internal:
-  system-token: my_super_secret_system_token_123
+  system-token: ${SYSTEM_TOKEN:my_super_secret_system_token_123}

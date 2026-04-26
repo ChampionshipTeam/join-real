@@ -26,4 +26,4 @@ minio:
 server:
   port: 8085
 internal:
-  system-token: my_super_secret_system_token_123
+  system-token: ${SYSTEM_TOKEN:my_super_secret_system_token_123}
